@@ -15,32 +15,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: '3.12'
 
       - name: Instalar dependencias
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: uv sync --frozen
 
       - name: Revisar sintaxis
-        run: python -m compileall -q .
+        run: uv run --no-sync python -m compileall -q .
 
       - name: Lint
-        run: ruff check .
+        run: uv run --no-sync ruff check .
 
       - name: Tests
-        run: python -m pytest tests -q
+        run: uv run --no-sync python -m pytest tests -q
 
       - name: Test de arranque
         env:
-          DISCORD_TOKEN: "MTIzNDU2Nzg5MDEyMzQ1Njc4OQ.X.abcde"
+          DISCORD_TOKEN: "fake"
           VT_API_KEY: "test_key"
           SIGHTENGINE_API_USER: "test_user"
           SIGHTENGINE_API_KEY: "test_key"
         run: |
-          timeout 15s python bot.py > bot_output.log 2>&1 || code=$?
+          timeout 15s uv run --no-sync python bot.py > bot_output.log 2>&1 || code=$?
           cat bot_output.log
           if grep -qE "LoginFailure|Unauthorized" bot_output.log || [ "${code:-0}" -eq 124 ]; then
             exit 0

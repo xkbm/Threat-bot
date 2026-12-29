@@ -91,21 +91,20 @@ con botones para **Banear usuario**, **Expulsar usuario** o **Ignorar**.
 
 ## Puesta en marcha
 
-Requisitos: **Python 3.12+** y un bot creado en el
+Requisitos: [uv](https://docs.astral.sh/uv/) y un bot creado en el
 [Discord Developer Portal](https://discord.com/developers/applications) con el intent
-**Message Content** activado.
+**Message Content** activado. uv instala el Python 3.12+ que haga falta.
 
 ```bash
 git clone https://github.com/xkbm/Threat-bot.git
 cd Threat-bot
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
+uv sync
 cp .env.example .env
 # edita .env con tu DISCORD_TOKEN y las claves de API que tengas
-python bot.py
+uv run python bot.py
 ```
+
+Las dependencias viven en `pyproject.toml` y `uv.lock` fija las versiones exactas.
 
 Sin claves de VirusTotal o SightEngine el bot arranca igual, pero esas comprobaciones
 quedan como **sin comprobar** (no como seguras).
@@ -131,9 +130,9 @@ por variables de entorno.
 ### Tests y lint
 
 ```bash
-python -m compileall -q .
-ruff check .
-python -m pytest tests -q
+uv run python -m compileall -q .
+uv run ruff check .
+uv run pytest tests -q
 ```
 
 El workflow **Bot Check** ejecuta lo mismo en cada push a `dev`/`main` y en cada pull

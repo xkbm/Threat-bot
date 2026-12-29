@@ -260,10 +260,10 @@ class TestServerHostname:
 
     def test_aiohttp_esta_por_encima_de_la_version_con_el_parche(self):
         """CVE-2026-54275: hasta 3.14.0 el server_hostname no entraba en la clave del pool, así que una conexión reutilizada se saltaba la comprobación SNI."""
-        with open(os.path.join(RAIZ, "requirements.txt"), encoding="utf-8") as fh:
+        with open(os.path.join(RAIZ, "pyproject.toml"), encoding="utf-8") as fh:
             requisitos = fh.read()
-        match = re.search(r"^aiohttp==(\d+)\.(\d+)\.(\d+)", requisitos, re.M)
-        assert match, "aiohttp sin pinchar en requirements.txt"
+        match = re.search(r"aiohttp==(\d+)\.(\d+)\.(\d+)", requisitos)
+        assert match, "aiohttp sin pinchar en pyproject.toml"
         mayor, menor, parche = (int(g) for g in match.groups())
         assert (mayor, menor, parche) >= (3, 14, 1), f"aiohttp {match.group(0)} es vulnerable a CVE-2026-54275"
 

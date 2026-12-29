@@ -105,9 +105,9 @@ funciones que `bot.py` inyecta en la instancia del bot.
 ## Pruebas
 
 ```bash
-python -m compileall -q .
-ruff check .
-python -m pytest tests -q
+uv run python -m compileall -q .
+uv run ruff check .
+uv run pytest tests -q
 ```
 
 Los tests leen en ocasiones el código fuente (`inspect.getsource`) para fijar invariantes
