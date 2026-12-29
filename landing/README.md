@@ -3,11 +3,13 @@
 Web pública del bot (`tbot-dc.vercel.app`). Astro 6 + Tailwind 4, SSR en Vercel.
 
 ```sh
-pnpm install
-pnpm run dev
-pnpm run build
+bun install
+bun run dev
+bun run build
 ```
 
-`pnpm add <pkg>` lleva `-w` porque hay `pnpm-workspace.yaml`. En Windows `pnpm build`
-falla al empaquetar para Vercel con un EPERM de symlinks; Vercel construye en Linux y
-funciona.
+`bun.lock` fija las versiones. `trustedDependencies` en `package.json` permite los
+scripts de instalación de `esbuild` y `sharp`, que Bun bloquea por defecto.
+
+En Windows el build con el adaptador de Vercel puede fallar al empaquetar por symlinks;
+Vercel construye en Linux y funciona.
