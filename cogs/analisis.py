@@ -79,8 +79,9 @@ class AnalisisCog(commands.Cog):
             permitido, espera = await comprobar_antispam(self.bot, guild_id, interaction.user.id)
             if not permitido:
                 await interaction.edit_original_response(
-                    content=f"{self.bot.EMOJI_COOLDOWN} Límite de {self.bot.ANTISPAM_ANALYSIS_PER_HOUR} análisis/hora "
-                    f"(o cooldown de {self.bot.ANTISPAM_COOLDOWN}s). Disponible en **{formatear_espera(espera)}**."
+                    content=f"{self.bot.EMOJI_COOLDOWN} Alcanzado el límite de {self.bot.ANTISPAM_ANALYSIS_PER_HOUR} "
+                    f"análisis por hora (con {self.bot.ANTISPAM_COOLDOWN}s mínimos entre análisis). "
+                    f"Podrás analizar de nuevo en **{formatear_espera(espera)}**."
                 )
                 return
 
@@ -106,10 +107,10 @@ class AnalisisCog(commands.Cog):
                     content_type = resp.headers.get('Content-Type', '').lower()
                     if archivo.filename.lower().endswith('.jpg') or archivo.filename.lower().endswith('.jpeg'):
                         if content_type not in ('image/jpeg', 'image/jpg'):
-                            warning_mime = f"El archivo tiene extensión .jpg pero el tipo real es `{content_type}`."
+                            warning_mime = f"El archivo tiene extensión .jpg pero su contenido es `{content_type}`."
                     elif archivo.filename.lower().endswith('.png'):
                         if content_type != 'image/png':
-                            warning_mime = f"El archivo tiene extensión .png pero el tipo real es `{content_type}`."
+                            warning_mime = f"El archivo tiene extensión .png pero su contenido es `{content_type}`."
             except Exception as e:
                 log.error(f"SCAN ARCHIVO ERROR DESCARGA → {archivo.filename}: {e}")
                 embed = emb.error_conexion(
@@ -135,8 +136,6 @@ class AnalisisCog(commands.Cog):
 
             if embed_cache is not None:
                 embed = embed_cache.copy()
-                # Sin infracción: en `/scan` no hay un mensaje al que atribuirla. Quien
-                # escanea está consultando, no publicando la amenaza.
                 if doble_ext:
                     embed.add_field(name=f"{self.bot.EMOJI_WARNING} Doble extensión", value=f"`{archivo.filename}` podría ser peligroso.", inline=False)
                 if warning_mime:
@@ -146,8 +145,6 @@ class AnalisisCog(commands.Cog):
 
             async def _analizar_archivo() -> tuple[str, discord.Embed, int]:
                 log.debug(f"SCAN ARCHIVO ANALIZANDO → {archivo.filename}")
-                # Sin ANALYSIS_SEMAPHORE: ver la nota de `_llamar_api`. `analizar_archivo`
-                # también sondea con esperas de 55s.
                 return await self.bot.analizar_archivo(
                     archivo, file_bytes=file_bytes, file_hash=file_hash,
                     guild_id=guild_id, guardar_cache=True, registrar_para=interaction.user
@@ -166,7 +163,7 @@ class AnalisisCog(commands.Cog):
 
             if doble_ext and not any("Doble extensión" in f.name for f in embed.fields):
                 embed.add_field(name=f"{self.bot.EMOJI_WARNING} Doble extensión", value=f"`{archivo.filename}` podría ser peligroso.", inline=False)
-            if warning_mime and not any("Verificación MIME" in f.name for f in embed.fields):
+            if warning_mime and not any("Tipo de archivo" in f.name for f in embed.fields):
                 embed.add_field(name=f"{self.bot.EMOJI_WARNING} Verificación MIME", value=warning_mime, inline=False)
 
             await interaction.edit_original_response(content=None, embed=embed)
@@ -200,21 +197,16 @@ class AnalisisCog(commands.Cog):
             await interaction.edit_original_response(content=None, embed=embed.copy())
             return
 
-        # El antispam va antes de la API y por fuera del vuelo: el límite es personal
-        # y cada invocación consume el suyo, comparta o no el análisis.
         permitido, espera = await comprobar_antispam(self.bot, guild_id, interaction.user.id)
         if not permitido:
             await interaction.edit_original_response(
-                content=f"{self.bot.EMOJI_COOLDOWN} Límite de {self.bot.ANTISPAM_ANALYSIS_PER_HOUR} análisis/hora "
-                f"(o cooldown de {self.bot.ANTISPAM_COOLDOWN}s). Disponible en **{formatear_espera(espera)}**."
+                content=f"{self.bot.EMOJI_COOLDOWN} Alcanzado el límite de {self.bot.ANTISPAM_ANALYSIS_PER_HOUR} "
+                f"análisis por hora (con {self.bot.ANTISPAM_COOLDOWN}s mínimos entre análisis). "
+                f"Podrás analizar de nuevo en **{formatear_espera(espera)}**."
             )
             return
 
         async def _llamar_api() -> tuple[str, discord.Embed, int]:
-            # Sin ANALYSIS_SEMAPHORE a propósito. `analizar_url` y `analizar_archivo`
-            # duermen 55s entre sondeos de VirusTotal; retener un hueco del pool
-            # durante el sueño bloqueaba el análisis del resto del bot. La concurrencia
-            # de verdad ya la limita `adquirir_vt()`, que es la cuota de VT.
             if tipo.value == "url":
                 log.debug(f"SCAN URL ANALIZANDO → {valor}")
                 return await self.bot.analizar_url(valor, guild_id=guild_id, guardar_cache=True, registrar_para=interaction.user)
@@ -226,10 +218,6 @@ class AnalisisCog(commands.Cog):
 
         _t0 = time.time()
         try:
-            # El vuelo deduplica solo la llamada a la API: si dos moderadores escanean
-            # lo mismo a la vez, el segundo recibe el resultado del primero sin gastar
-            # una segunda vez la cuota. Los efectos por invocación (antispam, embed con
-            # la redirección) quedan fuera a propósito.
             tipo_res, embed, mal = await vuelo(clave, _llamar_api)
         except Exception as e:
             log.error(f"SCAN ERROR → tipo={tipo.value} valor={valor}: {e} t={time.time()-_t0:.1f}s")
@@ -252,7 +240,6 @@ class AnalisisCog(commands.Cog):
         log.debug(f"SCAN FINAL → tipo={tipo.value} resultado={tipo_res} mal={mal} t={time.time()-_t0:.1f}s")
         await interaction.edit_original_response(content=None, embed=embed)
 
-
     async def _safe_followup(self, interaction: discord.Interaction, *args, **kwargs) -> None:
         try:
             await interaction.followup.send(*args, **kwargs)
@@ -264,8 +251,7 @@ class AnalisisCog(commands.Cog):
         if isinstance(error, app_commands.CommandOnCooldown):
             log.warning(f"SCAN COOLDOWN → usuario={interaction.user.id} retry_after={error.retry_after:.1f}s")
             await interaction.response.send_message(
-                f"{self.bot.EMOJI_WARNING} **¡Cuidado!** Estás usando el comando muy rápido. "
-                f"Inténtalo de nuevo en **{error.retry_after:.1f}s**.",
+                f"{self.bot.EMOJI_WARNING} Espera **{error.retry_after:.1f}s** antes de usar `/scan` de nuevo.",
                 ephemeral=True
             )
         else:

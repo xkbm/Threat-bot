@@ -1,4 +1,3 @@
-# Commit: 5aec13e
 import discord
 from discord.ext import commands
 import aiohttp
@@ -13,7 +12,7 @@ from dotenv import load_dotenv
 MAX_ANALYSIS_TASKS = 100
 
 from core import state
-from core.config import TOKEN, VT_API_KEYS, SE_API_KEYS_PAIRS, OWNER_ID, ANTISPAM_ANALYSIS_PER_HOUR
+from core.config import TOKEN, VT_API_KEYS, SE_API_KEYS_PAIRS, OWNER_ID, GUILD_LOG_CHANNEL_ID, ANTISPAM_ANALYSIS_PER_HOUR
 from core.database import init_db, cargar_datos, guardar_datos
 
 class StructuredFormatter(logging.Formatter):
@@ -45,10 +44,6 @@ load_dotenv()
 
 intents = discord.Intents.default()
 intents.message_content = True
-# `members` es un intent privilegiado y el bot no lee miembros en ningún sitio
-# (ni `on_member_join` ni iteraciones sobre `guild.members`). Pedirlo obligaba a
-# habilitarlo en el developer portal sin ningún beneficio: si el portal no lo tiene,
-# el gateway lo rechaza y el bot no arranca.
 bot = commands.Bot(command_prefix="-", intents=intents, allowed_mentions=discord.AllowedMentions.none())
 state.bot = bot
 
@@ -76,7 +71,6 @@ bot.se_key_daily_usage = {}
 bot.se_key_monthly_usage = {}
 bot.se_key_count = 0
 
-# ========== EXPORTACIONES A COGS ==========
 from api.virustotal import analizar_url, analizar_hash, analizar_ip, analizar_archivo, enviar_log_guild
 bot.analizar_url = analizar_url
 bot.analizar_hash = analizar_hash
@@ -157,12 +151,10 @@ bot.CACHE_DURATION = CACHE_DURATION
 bot.DATA_FILE = DATA_FILE
 bot.DB_FILE = DB_FILE
 
-# ========== SETUP ==========
 @bot.event
 async def setup_hook():
     await load_cogs()
 
-# ========== EVENTOS ==========
 @bot.event
 async def on_ready():
     if bot._ready_done:
@@ -190,9 +182,6 @@ async def _limpiar_cron():
         await asyncio.sleep(3600)
         try:
             await limpiar_db_expirados()
-            # Las infracciones y los eventos vivían en listas/JSON que crecían sin
-            # límite. Ahora son tablas y se pueden purgar por fecha. Sin esto, cada
-            # elemento distinto que alguien publica añade una fila para siempre.
             await purgar_infracciones(90)
             await purgar_eventos(30)
             ahora = time.time()
@@ -209,11 +198,6 @@ async def _limpiar_cron():
             for k in expired_vt:
                 del bot.vt_user_requests[k]
             expirados_huella = limpiar_cache_procesados()
-            # F5: los contadores de uso de API y el antispam solo vivían en RAM y se
-            # perdían en cada reinicio, así que /stats volvía a 0% de cuota consumida.
-            # El volcado es siempre completo ahora; antes hacía falta `include_runtime`,
-            # y como la mayoría de los llamantes no lo pasaban, un solo análisis bastaba
-            # para borrar los contadores que este mismo guardado acababa de escribir.
             await guardar_datos(inmediato=True)
             if expired_history or expired_anti or expired_vt or expirados_huella:
                 log.debug(
@@ -224,22 +208,14 @@ async def _limpiar_cron():
             log.error(f"Error limpiando caché: {e}")
 
 def _es_emisor_que_ignoramos(message: discord.Message) -> bool:
-    """Mensajes que no disparan análisis.
-
-    Otros bots y webhooks se filtran porque sus mensajes son casi siempre automáticos:
-    analizarlos consume cuota de SightEngine y VirusTotal para nada y puede disparar el
-    antispam de un usuario que solo está pegando lo que le devuelve otra herramienta.
-    """
+    """Mensajes que no disparan análisis."""
     if message.author == bot.user:
         return True
     if getattr(message.author, "bot", False):
         return True
-    # `webhook_id` no se rellena en todos los caminos de la librería; se comprueba sin
-    # asumir que existe.
     if getattr(message, "webhook_id", None):
         return True
     return False
-
 
 @bot.event
 async def on_message(message):
@@ -271,7 +247,9 @@ async def on_message_edit(before, after):
     task.add_done_callback(lambda t: log.error(f"Task error: {t.exception()}", exc_info=t.exception()) if t.exception() else None)
 
 async def _enviar_guild_log(guild: discord.Guild, accion: str, color: int):
-    canal = bot.get_channel(758876871173079060)
+    if not GUILD_LOG_CHANNEL_ID:
+        return
+    canal = bot.get_channel(GUILD_LOG_CHANNEL_ID)
     if not canal:
         return
     embed = emb.aviso(accion, con_pie=False, color=color)
@@ -289,21 +267,7 @@ async def _enviar_guild_log(guild: discord.Guild, accion: str, color: int):
         log.error(f"_enviar_guild_log: error enviando embed: {e}")
 
 async def _saludar_owner(guild: discord.Guild) -> None:
-    """DM al owner al entrar: qué hace el bot y cómo configurarlo.
-
-    Es una bienvenida, no un paso de onboarding. No guarda nada, no deja el servidor en
-    ningún estado pendiente y se puede borrar entero sin que el bot se entere.
-
-    `guild.owner` es `self.get_member(self.owner_id)`, una búsqueda **solo en caché**, y
-    este bot no pide el intent `members` (`bot.py`, arriba): pedirlo hacía que el gateway
-    rechazara el arranque. Sin ese intent la caché de miembros va medio vacía, así que
-    `owner` sale `None` con facilidad en un servidor grande recién añadido — justo donde
-    más hace falta el mensaje. Por eso el fallback a REST, que va por HTTP y no depende
-    del intent.
-
-    Nada de esto puede propagarse: que el owner tenga los DMs cerrados es lo más normal
-    del mundo, no un fallo del bot.
-    """
+    """DM al owner al entrar: qué hace el bot y cómo configurarlo."""
     try:
         owner = guild.owner
         if owner is None:
@@ -312,9 +276,9 @@ async def _saludar_owner(guild: discord.Guild) -> None:
             f"Gracias por añadirme a **{guild.name}**",
             "Reviso cada mensaje: los enlaces (incluidos los que imitan a una marca "
             "conocida), los archivos adjuntos y las imágenes.\n\n"
-            "**De momento no borro nada.** Cuando encuentro algo peligroso te aviso con "
-            "un embed y un emoji, y el mensaje sigue donde estaba. Si quieres que borre "
-            "el malware y el NSFW confirmados, lo activas en /settings, en Moderación.\n\n"
+            "**De momento no borro nada.** Si encuentro algo peligroso, aviso con un "
+            "mensaje y una reacción; el mensaje sigue publicado. Para borrar malware y "
+            "NSFW confirmados, activa el modo estricto en `/settings` → Moderación.\n\n"
             "Si quieres silenciarme, cambiar lo que te aviso o excluir tus dominios, "
             "está todo en `/settings`.\n"
             "Y si quieres saber qué estoy haciendo aquí ahora mismo: `/setup`.",
@@ -325,14 +289,11 @@ async def _saludar_owner(guild: discord.Guild) -> None:
         await owner.send(embed=embed)
         log.info(f"Bienvenida enviada al owner de {guild.id} ({guild.name})")
     except discord.errors.Forbidden:
-        # Los DMs cerrados son la causa más habitual de que esto no salga. No es un error
-        # que merezca un warning: es un owner al que no se le puede escribir.
         log.info(f"Owner de {guild.id} ({guild.name}) tiene los DM cerrados: sin bienvenida")
     except discord.errors.NotFound:
         log.debug(f"Owner de {guild.id} no encontrado al entrar")
     except Exception as e:
         log.error(f"_saludar_owner: fallo inesperado en {guild.id}: {e}")
-
 
 @bot.event
 async def on_guild_join(guild):
@@ -341,14 +302,7 @@ async def on_guild_join(guild):
 
 @bot.event
 async def on_guild_remove(guild):
-    """El bot salió del servidor: se borra su rastro entero.
-
-    Antes solo se quitaba de RAM y de `data.json`. Las filas de SQLite (config,
-    whitelist, infracciones, eventos) se quedaban, así que si el bot volvía a ser
-    invitado `/usercheck` seguía mostrando infracciones del periodo en que no estaba, y
-    una whitelist que un admin había borrado reaparecía. Confiar en la purga por fecha no
-    vale: 90 días de infracciones y 30 de eventos son mucho.
-    """
+    """El bot salió del servidor: se borra su rastro entero."""
     guild_id = guild.id
     if guild_id in bot.guilds_data:
         bot.guilds_data.pop(guild_id, None)
@@ -380,9 +334,6 @@ async def close_with_cleanup():
 bot.close = close_with_cleanup
 
 async def load_cogs():
-    # Ruta basada en __file__ y no en "./cogs": si el proceso se arranca con otro
-    # directorio de trabajo, os.listdir("./cogs") fallaba y el bot cargaba cero cogs
-    # sin ningún error visible.
     ruta_cogs = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cogs")
     if not os.path.isdir(ruta_cogs):
         log.error(f"load_cogs: no se encontró el directorio {ruta_cogs}")
@@ -405,5 +356,4 @@ if __name__ == "__main__":
     if not SE_API_KEYS_PAIRS:
         log.warning("No hay pares Sightengine. Detección NSFW no funcionará.")
     bot.run(TOKEN)
-
 

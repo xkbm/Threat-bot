@@ -18,7 +18,6 @@ from ui.message_handler import (
     limpiar_cache_procesados,
 )
 
-
 def fake_message(content="hola", attachments=None, author_name="Ana", message_id=1):
     return types.SimpleNamespace(
         id=message_id,
@@ -27,13 +26,11 @@ def fake_message(content="hola", attachments=None, author_name="Ana", message_id
         author=types.SimpleNamespace(mention=f"<@{author_name}>"),
     )
 
-
 @pytest.fixture(autouse=True)
 def limpiar_huellas():
     _procesados.clear()
     yield
     _procesados.clear()
-
 
 class TestHuellaDeMensaje:
     def test_mismo_contenido_misma_huella(self):
@@ -58,7 +55,6 @@ class TestHuellaDeMensaje:
         x = _huella_mensaje(fake_message("x", attachments=[a1, a2]))
         y = _huella_mensaje(fake_message("x", attachments=[a2, a1]))
         assert x == y
-
 
 class TestMarcarProcesado:
     def test_primera_vez_se_procesa(self):
@@ -105,10 +101,8 @@ class TestMarcarProcesado:
         assert limpiar_cache_procesados() == 1
         assert _procesados == {}
 
-
 class TestRedireccion:
-    """La redirección se deduce de UrlResult.redireccion, no de parámetros sueltos.
-    Antes solo se rellenaba en la rama de URL única, así que con varias URLs se perdía."""
+    """La redirección se deduce de UrlResult.redireccion, no de parámetros sueltos."""
 
     @pytest.mark.asyncio
     async def test_sin_redireccion_no_hay_campo(self):
@@ -135,9 +129,7 @@ class TestRedireccion:
         assert campo.name.endswith("Redirecciones"), campo.name
         assert "https://evil.com/falsa" in campo.value
         assert "https://destino.example/promo" in campo.value
-        # La que no redirige no debe aparecer.
         assert "github.com" not in campo.value
-
 
 class TestUrlResult:
     def test_es_una_tupla_named(self):
@@ -158,7 +150,6 @@ class TestUrlResult:
         assert r.redireccion == "http://b"
         assert r.es_redireccion is True
 
-
 class TestImgUrlResult:
     def test_campos(self):
         r = ImgUrlResult("http://i.png", "nsfw", "Desnudez 80%", "nsfw:abc")
@@ -170,19 +161,12 @@ class TestImgUrlResult:
     def test_elemento_id_opcional(self):
         assert ImgUrlResult("http://i.png", "seguro", "").elemento_id == ""
 
-
 def construir(urls=(), imgs_url=(), imgs=(), archs=(), omitidos=0, **kw):
-    """Adapta las tuplas de siempre a `Senales` y llama al embed.
-
-    El embed recibe `Senales` (una sola fuente de verdad para veredicto, título, color e
-    icono) en vez de las cuatro listas de tuplas. El helper traduce para que los tests
-    sigan describiendo el caso con la forma que ya usaban.
-    """
+    """Adapta las tuplas de siempre a `Senales` y llama al embed."""
     senales = desde_tuplas(list(urls), list(imgs_url), list(imgs), list(archs))
     senales.omitidos = omitidos
     senales.whitelist_omitidos = kw.get("whitelist_omitidos", 0)
     return _construir_embed_unificado(fake_message(), senales)
-
 
 class TestEmbedUnificado:
     @pytest.mark.asyncio
@@ -245,8 +229,6 @@ class TestEmbedUnificado:
         ])
         nombres = [f.name for f in e.fields]
         assert any("URLs" in n for n in nombres)
-        # Las URLs maliciosas ya salen en el campo URLs con su icono y su informe;
-        # no debe existir un segundo campo que las repita.
         assert not any("Enlaces maliciosos" in n for n in nombres)
 
     @pytest.mark.asyncio
@@ -308,7 +290,6 @@ class TestEmbedUnificado:
         for f in e.fields:
             assert len(f.value) <= 1024
 
-
 class TestSospechosoEnElEmbedUnificado:
     @pytest.mark.asyncio
     async def test_url_sospechosa(self):
@@ -319,8 +300,7 @@ class TestSospechosoEnElEmbedUnificado:
 
     @pytest.mark.asyncio
     async def test_no_cuenta_como_seguro(self):
-        """El fallo original de leer solo `malicious`: un sospechoso salía como
-        'Sin detecciones' y con el contador de seguros a 1."""
+        """El fallo original de leer solo `malicious`: un sospechoso salía como 'Sin detecciones' y con el contador de seguros a 1."""
         e = await construir(urls=[UrlResult("http://a.com", "sospechoso", 0, "http://vt", "u", False)])
         assert "Seguros: **0**" in e.description
         assert "Sospechosos: **1**" in e.description
@@ -333,25 +313,19 @@ class TestSospechosoEnElEmbedUnificado:
         ])
         assert "Amenazas detectadas" in e.title
         assert e.color == discord.Color(emb.COLOR_MALICIOSO)
-        # Los dos contadores aparecen: el sospechoso no desaparece por estar junto a
-        # un malicioso.
         assert "Maliciosos: **1**" in e.description
         assert "Sospechosos: **1**" in e.description
 
     @pytest.mark.asyncio
     async def test_el_sospechoso_manda_al_error(self):
-        """Un sospechoso es un hallazgo; un error es "no se pudo comprobar". Si hay
-        ambos, el hallazgo manda: el moderador tiene algo que mirar aunque otro
-        elemento se quedara sin analizar."""
+        """Un sospechoso es un hallazgo; un error es "no se pudo comprobar"."""
         e = await construir(urls=[
             UrlResult("http://a.com", "sospechoso", 0, "http://vt", "u1", False),
             UrlResult("http://b.com", "error", 0, None, "u2", False),
         ])
         assert e.color == discord.Color(emb.COLOR_SOSPECHOSO)
-        # El error no desaparece: sigue contado.
         assert "Errores: **1**" in e.description
         assert "Sospechosos: **1**" in e.description
-
 
 class TestDobleExtensionYMime:
     @pytest.mark.asyncio
@@ -374,23 +348,8 @@ class TestDobleExtensionYMime:
         assert "Doble extensión" in campo.value
         assert "text/html" in campo.value
 
-
 class TestElDetalleLlegaAlLog:
-    """El `detalle` de una imagen se calculaba y se tiraba.
-
-    `evaluar_contenido` devuelve `(veredicto, confianza, detalle)`, y `_procesar_imagen`
-    guardaba el veredicto pero el detalle se quedaba en una variable local: lo que
-    devolvía era el dict de probabilidades, sin clave `detalle`. El log de amenaza leía
-    `models.get("detalle") or "Detectado en análisis múltiple"`, así que **siempre** caía
-    al texto genérico: el mismo para una cerveza que para desnudez explícita, que es
-    justo la diferencia por la que alguien lee ese log.
-
-    Es preexistente, no lo introdujo el arreglo de umbrales: `git log -S 'models["detalle"]'`
-    no encuentra ninguna versión donde la línea existiera.
-
-    Antes de decidirse que es imposible: una imagen limpia no lleva detalle, y no es un
-    fallo que no lo lleve.
-    """
+    """El `detalle` de una imagen se calculaba y se tiraba."""
 
     @pytest.mark.asyncio
     async def test_una_imagen_marcada_devuelve_el_detalle(self, monkeypatch):
@@ -401,7 +360,6 @@ class TestElDetalleLlegaAlLog:
         from core import state
         import ui.message_handler as mh
 
-        # PNG 1x1 válido.
         png = bytes.fromhex(
             "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
             "1f15c4890000000a49444154789c6360000002000100ffff03000006000557bfabd4"
@@ -473,38 +431,22 @@ class TestElDetalleLlegaAlLog:
         assert veredicto.value == "seguro"
         assert detalle == ""
 
-
 class TestDebeBorrar:
-    """El modo estricto leía el slot del MIMEMismatch creyendo que era el de la doble
-    extensión, así que borraba por el motivo equivocado y nunca por doble extensión.
-    """
+    """El modo estricto leía el slot del MIMEMismatch creyendo que era el de la doble extensión, así que borraba por el motivo equivocado y nunca por..."""
 
     @pytest.mark.parametrize("amenaza,doble_ext,mime,estricto,esperado", [
-        # Con el modo estricto apagado nunca se borra.
         (True, True, True, False, False),
         (True, False, False, False, False),
-        # Amenaza confirmada: siempre borra con el modo estricto puesto.
         (True, False, False, True, True),
-        # Doble extensión real: este es el caso que antes NUNCA borraba.
         (False, True, False, True, True),
-        # MIMEMismatch: el que sí borraba antes, y sigue borrando.
         (False, False, True, True, True),
-        # Un archivo limpio no se toca.
         (False, False, False, True, False),
     ])
     def test_todas_las_combinaciones(self, amenaza, doble_ext, mime, estricto, esperado):
         assert debe_borrar(amenaza, doble_ext, mime, estricto) is esperado
 
-
 class TestLosAdjuntosQueFallanSeVen:
-    """Un adjunto que revienta no puede desaparecer en silencio.
-
-    `asyncio.gather(..., return_exceptions=True)` mete la excepción en la lista como
-    objeto, y el filtro `if isinstance(r, tuple)` la tiraba sin mirar. El usuario veía un
-    error en Discord y la consola no decía nada: el fallo existía pero nadie podía saber
-    cuál. En producción era una imagen de 3 MB que no llegaba a analizarse y no aparecía ni
-    un error.
-    """
+    """Un adjunto que revienta no puede desaparecer en silencio."""
 
     def test_lo_que_no_es_tupla_se_loguea(self, caplog):
         import logging
@@ -546,7 +488,6 @@ class TestLosAdjuntosQueFallanSeVen:
             r.message for r in caplog.records
         ]
 
-
 class _AdjuntoHashable:
     """Un adjunto tiene que ser hashable: `_detecciones` los usa como claves de un dict."""
 
@@ -556,17 +497,8 @@ class _AdjuntoHashable:
     url = "http://x/g.png"
     content_type = "image/png"
 
-
 class TestElFalloDeUnAdjuntoLlegaAlLog:
-    """El cableado, no la función suelta.
-
-    Los tests de `_separar_adjuntos` pasaban aunque nadie la llamara: el fallo estaba en
-    los call sites, que filtraban en silencio. Este va por `_analizar_adjuntos`, que es
-    donde estaba el agujero.
-
-    Es el caso que se vio en producción: una imagen de 3 MB que no llegaba a analizarse y
-    no dejaba ni una línea en la consola.
-    """
+    """El cableado, no la función suelta."""
 
     @pytest.mark.asyncio
     async def test_un_adjunto_que_reventa_aparece_en_el_log(self, monkeypatch, caplog):

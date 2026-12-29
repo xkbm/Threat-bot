@@ -1,15 +1,4 @@
-"""Enrutado de adjuntos según su contenido real, no su nombre.
-
-El bug que fija este archivo: `_analizar_adjuntos` partía los adjuntos con `es_imagen()`,
-que mira la extensión y el `Content-Type` que Discord deduce del nombre. Un ejecutable
-llamado `malware.png` salía como imagen, iba solo a SightEngine y el malware no se
-escaneaba nunca. Al revés, un `foto.exe.png` entraba como imagen y se saltaba la
-verificación MIME y la detección de doble extensión.
-
-Aquí se comprueba **a qué analizador llega cada adjunto**, sustituyendo los dos
-analizadores por centinelas. Lo que importa no es qué dicen las APIs, sino que el
-archivo malicioso llegue al motor de malware.
-"""
+"""Enrutado de adjuntos según su contenido real, no su nombre."""
 
 import hashlib
 import types
@@ -18,10 +7,8 @@ import pytest
 
 from ui import message_handler as mh
 
-# Contenido de un ejecutable PE (cabecera MZ) y de una imagen PNG real.
 PE = b"MZ\x90\x00\x03" + b"\x00" * 300
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 300
-
 
 class _Contenido:
     """Flujo que solo entrega los primeros bytes, como hace el Range real."""
@@ -31,7 +18,6 @@ class _Contenido:
 
     async def read(self, n=-1):
         return self._datos if n < 0 else self._datos[:n]
-
 
 class _Respuesta:
     def __init__(self, datos, content_type):
@@ -48,7 +34,6 @@ class _Respuesta:
     async def read(self):
         return self.content._datos
 
-
 class _Sesion:
     def __init__(self, por_adjunto, content_type_por_defecto="application/octet-stream"):
         self._por_adjunto = por_adjunto
@@ -59,14 +44,12 @@ class _Sesion:
         ct = self._por_adjunto.get(url + "::ct", self._por_defecto)
         return _Respuesta(datos, ct)
 
-
 class _Sem:
     async def __aenter__(self):
         return self
 
     async def __aexit__(self, *a):
         return False
-
 
 class _Mensaje:
     def __init__(self, attachments):
@@ -84,12 +67,9 @@ class _Mensaje:
     async def remove_reaction(self, emoji, user):
         pass
 
-
 def _adjunto(nombre, tamano, ident):
-    # `content_type` es lo que Discord deduce del nombre, no del contenido.
     ct = "image/png" if nombre.lower().endswith(".png") else "application/octet-stream"
     return types.SimpleNamespace(filename=nombre, size=tamano, url=f"u{ident}", id=ident, content_type=ct)
-
 
 @pytest.fixture
 def spies(monkeypatch):
@@ -108,7 +88,6 @@ def spies(monkeypatch):
     monkeypatch.setattr(mh, "_procesar_archivo", _fake_archivo)
     return vistos
 
-
 def _bot_para(adjuntos_por_url):
     class Bot:
         def __init__(self):
@@ -117,7 +96,6 @@ def _bot_para(adjuntos_por_url):
             self._reaction_controllers = {}
             self.user = None
     return Bot()
-
 
 class TestEnrutadoPorBytes:
     @pytest.mark.asyncio
@@ -189,18 +167,13 @@ class TestEnrutadoPorBytes:
 
     @pytest.mark.asyncio
     async def test_si_no_se_puede_leer_cae_a_la_pista_por_extension(self, spies):
-        """Sin bytes no se puede decidir: se usa la extensión, que es lo de antes.
-
-        Peor que mirar los bytes, pero nunca rompe el análisis.
-        """
+        """Sin bytes no se puede decidir: se usa la extensión, que es lo de antes."""
         a = _adjunto("foto.png", 10, 1)
-        # El servidor no devuelve nada: la detección por bytes falla.
         bot = _bot_para({})
 
         await mh._analizar_adjuntos(bot, _Mensaje([a]), 1)
 
         assert spies["imagen"] == ["foto.png"], "sin bytes, manda la extensión"
-
 
 class TestCacheDeDetecciones:
     @pytest.mark.asyncio

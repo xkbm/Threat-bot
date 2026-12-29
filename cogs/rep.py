@@ -14,15 +14,10 @@ class ReputacionCog(commands.Cog):
     @app_commands.describe(usuario="Usuario a consultar")
     @app_commands.default_permissions(manage_messages=True)
     async def usercheck(self, interaction: discord.Interaction, usuario: discord.Member) -> None:
-        # Sin guild no hay config que leer, y antes de esto se reventaba al leer
-        # interaction.guild.id. Se comprueba ANTES del defer para poder responder con
-        # la forma correcta.
         if interaction.guild is None:
             await interaction.response.send_message("Este comando solo funciona dentro de un servidor.", ephemeral=True)
             return
 
-        # `default_permissions` solo oculta el comando en el cliente: no impide que se
-        # invoque. El expediente de seguridad de una persona no es público.
         if not interaction.permissions.moderator:
             await interaction.response.send_message("Necesitas ser moderador para usar este comando.", ephemeral=True)
             return
@@ -30,8 +25,6 @@ class ReputacionCog(commands.Cog):
         await interaction.response.defer(ephemeral=True)
 
         guild_id = interaction.guild.id
-        # Las infracciones viven en su tabla, no dentro del JSON de configuración: así
-        # se pueden purgar por fecha y el contador nunca se desincroniza de las filas.
         from core.guild_config import contar_infracciones
         count = await contar_infracciones(guild_id, usuario.id)
 

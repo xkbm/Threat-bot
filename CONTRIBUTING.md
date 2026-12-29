@@ -23,9 +23,13 @@ Abrir un issue con la etiqueta `enhancement` describiendo:
 
 1. Hacer fork del repositorio
 2. Crear una rama (`git checkout -b feature/nombre`)
-3. Hacer las modificaciones
-4. Verificar que pasan `python -m compileall .`, `ruff check .` y `python -m pytest tests -q`
-5. Abrir un Pull Request describiendo el cambio
+3. Instalar Python 3.12+ y las dependencias: `pip install -r requirements.txt`
+4. Hacer las modificaciones
+5. Verificar que pasan `python -m compileall -q .`, `ruff check .` y `python -m pytest tests -q`
+6. Abrir un Pull Request describiendo el cambio
+
+Antes de tocar el código, echa un vistazo a [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md)
+para ver dónde vive cada cosa.
 
 ## Licencia
 

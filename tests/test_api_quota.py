@@ -1,9 +1,4 @@
-"""Regresión de la cuota de API: selección y conteo deben ser atómicos.
-
-Un test que solo compruebe "cuenta bien" pasa también con el código roto, porque
-`obtener_siguiente_key` reservaba por su cuenta. Lo que hay que verificar es que N
-tareas concurrentes no consigan la misma key por encima del tope.
-"""
+"""Regresión de la cuota de API: selección y conteo deben ser atómicos."""
 
 import asyncio
 
@@ -12,7 +7,6 @@ import pytest
 from api import virustotal as vt
 from core import state
 from core.config import VT_MAX_ANALYSES_PER_DAY, VT_MAX_ANALYSES_PER_MINUTE
-
 
 class FakeBot:
     def __init__(self) -> None:
@@ -26,7 +20,6 @@ class FakeBot:
         self.se_key_daily_usage = {}
         self.se_key_monthly_usage = {}
 
-
 @pytest.fixture
 def fake_bot(monkeypatch):
     original = state.bot
@@ -35,11 +28,9 @@ def fake_bot(monkeypatch):
     yield bot
     state.bot = original
 
-
 @pytest.fixture
 def una_key(monkeypatch):
     monkeypatch.setattr(vt, "VT_API_KEYS", ["k" * 48])
-
 
 class TestAdquirirVt:
     @pytest.mark.asyncio
@@ -54,10 +45,7 @@ class TestAdquirirVt:
 
     @pytest.mark.asyncio
     async def test_concurrencia_no_rompe_el_tope(self, fake_bot, una_key):
-        """El bug original: 20 tareas concurrentes obtenían la misma key sin_lock.
-
-        Con un solo key y tope 4, como máximo 4 deben conseguir cuota.
-        """
+        """El bug original: 20 tareas concurrentes obtenían la misma key sin_lock."""
         resultados = await asyncio.gather(*[vt.adquirir_vt() for _ in range(20)])
         concedidas = [r for r in resultados if r is not None]
         assert len(concedidas) == VT_MAX_ANALYSES_PER_MINUTE
@@ -117,15 +105,8 @@ class TestAdquirirVt:
         obtenidos = [await vt.adquirir_vt() for _ in range(3)]
         assert sorted(obtenidos) == sorted(keys)
 
-
 class TestObtenerSiguienteSeKey:
-    """La selección ya no reserva; la reserva va por petición.
-
-    Antes se reservaban las operaciones al ELEGIR el par, una vez por análisis. Con el
-    reintento de modelos un mismo análisis puede emitir hasta cinco peticiones, cada una
-    con su propio número de operaciones, así que el contador local se quedaba corto y
-    `pudiéramos` pasarnos del tope diario sin enterarnos.
-    """
+    """La selección ya no reserva; la reserva va por petición."""
 
     @pytest.mark.asyncio
     async def test_seleccionar_no_gasta_por_si_solo(self, fake_bot, monkeypatch):
@@ -155,13 +136,7 @@ class TestObtenerSiguienteSeKey:
 
     @pytest.mark.asyncio
     async def test_lo_que_la_api_rechaza_no_se_cobra(self, fake_bot, monkeypatch):
-        """Un 400 de SightEngine no cuesta operaciones, así que no debe contar.
-
-        Es lo que hace inútil el sobrecoste del reintento: si a la cuenta le falta
-        `nudity-2.1`, el análisis emite cinco peticiones, cuatro se rechazan y solo una
-        cuesta algo. Sin devolver las reservadas, el contador subía 15 por una imagen que
-        cuesta una, y con el tope mensual eso son 133 imágenes al mes en vez de 400.
-        """
+        """Un 400 de SightEngine no cuesta operaciones, así que no debe contar."""
         par = ("user", "secret")
         monkeypatch.setattr(vt, "SE_API_KEYS_PAIRS", [par])
         await vt.obtener_siguiente_se_key()
@@ -190,18 +165,8 @@ class TestObtenerSiguienteSeKey:
         await vt.liberar_se_key(par, -5)
         assert fake_bot.se_key_daily_usage["user"]["count"] == 4
 
-
 class TestElTopeMensualSeAplica:
-    """El tope que de verdad manda en el plan gratuito, y que no se comprobaba.
-
-    El plan es 2.000 ops al mes con un tope duro de 500/día. Aplicando solo el diario, el
-    bot gastaba las 2.000 en cuatro días y a partir del quinto lo bloqueaba SightEngine
-    sin enterarse: 26 días de "no funciona". Con el mensual comprobado, ese mismo
-    presupuesto se reparte en ~13 imágenes al día hasta final de mes.
-
-    La constante `SE_MAX_OPS_PER_MONTH` estaba escrita en `core/config.py` y solo la
-    usaban los tests, que además affirmaban que sí se cumplía.
-    """
+    """El tope que de verdad manda en el plan gratuito, y que no se comprobaba."""
 
     @staticmethod
     def _par(monkeypatch):
@@ -213,7 +178,6 @@ class TestElTopeMensualSeAplica:
         from core.config import SE_MAX_OPS_PER_MONTH, SE_OPS_PER_CALL
 
         assert SE_MAX_OPS_PER_MONTH == 2000
-        # 2000 ops / 4 por imagen = 500 imágenes al mes.
         assert SE_MAX_OPS_PER_MONTH // SE_OPS_PER_CALL == 500
 
     @pytest.mark.asyncio
@@ -272,25 +236,15 @@ class TestElTopeMensualSeAplica:
         assert SE_OPS_PER_CALL == 4
 
 class TestCuotaDelPlanGratuito:
-    """Los números que importan, calculados desde la lista real de modelos.
-
-    Sirven para que `/stats` y cualquier decisión sobre cuántos modelos pedir se
-    apoyen en estos valores y no en un número escrito a mano que se queda viejo.
-    """
+    """Los números que importan, calculados desde la lista real de modelos."""
 
     def test_imagenes_por_mes_con_los_4_modelos(self):
         from core.config import SE_MAX_OPS_PER_MONTH, SE_OPS_PER_CALL
 
-        # El tope que manda es el mensual: 2000/4 = 500 imágenes.
         assert SE_MAX_OPS_PER_MONTH // SE_OPS_PER_CALL == 500
 
     def test_el_tope_que_manda_es_el_mensual(self):
-        """500/día permitirían 3000 al mes, pero el plan solo da 2000.
-
-        Por eso el número real son ~13 imágenes al día de media, no 125: quien lea
-        `SE_MAX_OPS_PER_DAY` y concluya que puede analysing 125 imágenes diarias se
-        queda sin SightEngine a mitad de mes.
-        """
+        """500/día permitirían 3000 al mes, pero el plan solo da 2000."""
         from core.config import SE_MAX_OPS_PER_DAY, SE_MAX_OPS_PER_MONTH, SE_OPS_PER_CALL
 
         por_dia = SE_MAX_OPS_PER_DAY // SE_OPS_PER_CALL
@@ -300,7 +254,6 @@ class TestCuotaDelPlanGratuito:
         assert por_dia == 125
         assert techo_si_solo_contara_el_dia == 3750
         assert real_por_mes == 500
-        # El mensual es el que corta antes.
         assert real_por_mes < techo_si_solo_contara_el_dia
 
     def test_cada_modelo_cuesta_un_25_por_ciento_de_la_capacidad(self):

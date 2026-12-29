@@ -1,18 +1,4 @@
-"""Arranque y flujo completo del bot, sin red ni token.
-
-Los tests de `test_e2e_defectos.py` comprueban piezas. Estos comprueban que **el
-montaje entero** encaja:
-
-- que `bot.py` se ejecute de verdad hasta el punto de arranque, y que sus exportaciones
-  a los cogs estén montadas. Un cog con un error en `setup()`, o un atributo que `bot.py`
-  dejó de exportar, no lo detecta ni `import` — y rompe en producción.
-- que los 10 cogs carguen y que el árbol de comandos slash se construya entero, que es
-  lo que Discord recibe al desplegar los comandos.
-- que `procesar_analisis` recorra el camino completo con un mensaje simulado: URLs,
-  caché, embed, reacción, log de amenaza e infracción.
-
-Sin token ni red: es integración, no end-to-end.
-"""
+"""Arranque y flujo completo del bot, sin red ni token."""
 
 import asyncio
 import os
@@ -29,7 +15,6 @@ from discord.ext import commands
 from core import database as db
 from core import state
 
-
 class _Autor:
     def __init__(self, id=42):
         self.id = id
@@ -37,7 +22,6 @@ class _Autor:
 
     def __getattr__(self, _):
         return None
-
 
 class _Mensaje:
     """Lo mínimo de `discord.Message` para que `procesar_analisis` llegue al final."""
@@ -70,27 +54,14 @@ class _Mensaje:
     async def delete(self):
         self.borrado = True
 
-
 def _embed_malicioso():
     from ui import embed as emb
     return emb.resultado("url", {"valor": "https://ejemplo.com/malo", "vt_link": None,
                                  "top_text": None, "veredicto": "malicioso", "susp": 0}, 3)
 
-
 @pytest.fixture(scope="module")
 def _bot_cargado():
-    """Ejecuta `bot.py` de verdad, cortado justo antes de arrancar.
-
-    Se ejecuta el fichero entero en vez de replicar sus exportaciones a mano: si esta
-    copia se desincronizara del arranque real, la comprobación dejaría de servir.
-
-    `scope="module"`: `bot.py` construye el bot una sola vez y todos los tests lo
-    comparten. Si se re-ejecutara por test, cada uno tendría un bot distinto y las
-    aserciones sobre el árbol de comandos no probarían nada.
-
-    Solo construye el bot; la sesión HTTP se crea en `bot_arrancado`, que sí corre
-    dentro del event loop (una `ClientSession` nace atada al loop activo).
-    """
+    """Ejecuta `bot.py` de verdad, cortado justo antes de arrancar."""
     import importlib
 
     if "threat_bot_test" in sys.modules:
@@ -106,7 +77,6 @@ def _bot_cargado():
     assert corte != -1, "no se encontró el punto de corte en bot.py"
 
     cuerpo = fuente[:corte]
-    # Se sustituye la construcción del bot real por uno local, sin intents ni token.
     cuerpo = cuerpo.replace(
         'commands.Bot(command_prefix="!", intents=intents, help_command=None)',
         "bot = commands.Bot(command_prefix='!', help_command=None)")
@@ -118,53 +88,37 @@ def _bot_cargado():
     except SystemExit:
         pass
     sys.modules["threat_bot_test"] = entorno["bot"]
-    # El espacio de nombres completo, para poder probar funciones de `bot.py` sin
-    # reejecutar el fichero entero en cada test.
     sys.modules["threat_bot_entorno"] = entorno
     return entorno["bot"]
 
-
 @pytest_asyncio.fixture
 async def bot_arrancado(_bot_cargado):
-    """El bot de `bot.py` con la sesión y los semáforos que monta `setup_hook`.
-
-    `setup_hook` no corre sin conectar a Discord, pero `procesar_analisis` los necesita.
-    El fixture es async porque una `ClientSession` nace atada al loop activo.
-    """
+    """El bot de `bot.py` con la sesión y los semáforos que monta `setup_hook`."""
     bot = _bot_cargado
     original = state.bot
     state.bot = bot
     bot.session = aiohttp.ClientSession()
     bot.ANALYSIS_SEMAPHORE = asyncio.Semaphore(5)
-    bot._user = types.SimpleNamespace(id=1)  # `user` es de solo lectura
+    bot._user = types.SimpleNamespace(id=1)
     yield bot
     state.bot = original
     await bot.session.close()
 
-
 COGS = ["about", "analisis", "configuracion", "eval", "help", "historial",
         "reboot", "rep", "stats"]
 
-
 async def _cargar_cogs(bot):
-    """Carga los cogs que falten. El bot es de scope module, así que entre tests ya
-    pueden estar cargados y `load_extension` falla si se repite.
-
-    `bot.extensions` lleva el nombre completo del módulo; `bot.cogs` lleva el nombre de
-    la clase y no sirve para esto.
-    """
+    """Carga los cogs que falten. El bot es de scope module, así que entre tests ya pueden estar cargados y `load_extension` falla si se repite."""
     for cog in COGS:
         if f"cogs.{cog}" not in bot.extensions:
             await bot.load_extension(f"cogs.{cog}")
-
 
 class TestArranque:
     def test_bot_py_construye_el_bot(self, bot_arrancado):
         assert isinstance(bot_arrancado, commands.Bot)
 
     def test_las_exportaciones_a_cogs_estan_montadas(self, bot_arrancado):
-        """Si `bot.py` deja de exportar algo, el fallo aparece en el cog y en
-        producción, no aquí."""
+        """Si `bot.py` deja de exportar algo, el fallo aparece en el cog y en producción, no aquí."""
         for atributo in ("analizar_url", "analizar_hash", "analizar_ip", "analizar_archivo",
                          "obtener_config_guild", "obtener_stats_globales", "update_stats_guild",
                          "get_from_cache_mem", "set_cache_mem", "obtener_analisis_db",
@@ -183,8 +137,6 @@ class TestArranque:
     async def test_el_arbol_de_comandos_se_construye(self, bot_arrancado):
         await _cargar_cogs(bot_arrancado)
         comandos = {c.name for c in bot_arrancado.tree.get_commands()}
-        # La configuración ya no tiene comandos propios: todo pasa por el panel. Estos
-        # sequitaron a propósito, y que un test los exigiera los habría vuelto a poner.
         esperados = {"scan", "usercheck", "stats", "settings", "help", "about", "history"}
         assert esperados <= comandos, f"faltan: {esperados - comandos}"
 
@@ -211,7 +163,6 @@ class TestArranque:
                        if c.name in de_config and not c.default_permissions]
         assert not sin_permiso, f"sin permiso: {sin_permiso}"
 
-
 class TestVistas:
     def test_la_vista_de_amenaza_es_persistente(self):
         """`timeout=None` es lo que hace que los botones sobrevivan a un reinicio."""
@@ -232,17 +183,14 @@ class TestVistas:
         v = LogActionView(1, 42, "url:x")
         assert RazonModal("ban", v, None) is not None
 
-
 @pytest_asyncio.fixture
 async def bot_analisis(bot_arrancado, tmp_path):
     """Bot con base de datos temporal y la API sustituida."""
     from core import guild_config as gc
 
     pool_original = db.POOL
-    # Un pool nuevo por test: el anterior queda cerrado y `DatabasePool` no se puede
-    # volver a arrancar, así que reutilizarlo daría IndexError en `_read_conn`.
     db.POOL = db.DatabasePool(str(tmp_path / "flow.db"))
-    await db.init_db()  # abre las conexiones y cuelga el pool en state.bot
+    await db.init_db()
     guardar_original = gc.guardar_datos
     gc.guardar_datos = lambda *a, **k: asyncio.sleep(0)
     state.bot.guilds_data = {}
@@ -255,26 +203,13 @@ async def bot_analisis(bot_arrancado, tmp_path):
     await db.POOL.stop()
     db.POOL = pool_original
     bot_arrancado.db_pool = pool_original
-    # `_procesados` es un dict a nivel de módulo: sin limpiarlo, el siguiente test
-    # vería estos mensajes como ya procesados y los omitiría.
     import ui.message_handler as mh
     mh.limpiar_cache_procesados()
-
 
 class TestFlujoCompleto:
     @pytest.mark.asyncio
     async def test_el_log_lleva_el_enlace_al_mensaje_si_no_se_borro(self, bot_analisis):
-        """El log lleva el enlace al mensaje mientras siga existiendo, y no si no.
-
-        El enlace es lo que convierte el log en un registro: sin él hay que buscar el
-        mensaje a mano. Y si el mensaje ya se borró, un enlace a él manda al moderador a
-        una pantalla de "mensaje no encontrado" justo cuando está leyendo una amenaza.
-
-        Antes esto lo decidía `_on_threat_found`, en plena carrera con el borrado del
-        handler: una ruta ganaba el `delete` y la otra recibía `NotFound`, así que con dos
-        URLs en un mensaje solo uno de los dos logs llevaba el enlace. Ahora lo decide un
-        único sitio, después de borrar, y sale igual en todos.
-        """
+        """El log lleva el enlace al mensaje mientras siga existiendo, y no si no."""
         from core import guild_config as gc
         await gc.actualizar_config(1, log_channel_id=555)
         enviados = self._captura_log()
@@ -362,13 +297,7 @@ class TestFlujoCompleto:
 
     @pytest.mark.asyncio
     async def test_restringido_no_sale_como_malware_en_el_log(self):
-        """El bug de la captura: "CONTENIDO RESTRINGIDO resultó malicioso" con botón de banear.
-
-        Se prueba contra `enviar_log_guild` y no contra el handler porque un URL nunca es
-        `restringido`: solo lo son las imágenes. Lo que decide mal es el embed, que
-        escribía "resultó malicioso" en el texto y se usaba para todo veredicto que no
-        fuera NSFW.
-        """
+        """El bug de la captura: "CONTENIDO RESTRINGIDO resultó malicioso" con botón de banear."""
         import api.virustotal as vt
         from core import state
 
@@ -436,15 +365,12 @@ class TestFlujoCompleto:
         from core.utils import clave_analisis
         import ui.message_handler as mh
 
-        # El borrado ya no es el default (ver `test_defaults_guild_nueva.py`): los tests
-        # que prueban ese camino tienen que activarlo, o no prueban nada.
         await gc.actualizar_config(1, strict_mode=True)
 
         msg = _Mensaje("mira esto https://ejemplo.com/malo y https://ejemplo.com/limpio")
 
         async def _analizar_falso(url, *a, **k):
-            """Sustituye a la API. Guarda en caché como haría la de verdad: sin esto
-            el cache-hit de la ronda siguiente no se puede comprobar."""
+            """Sustituye a la API. Guarda en caché como haría la de verdad: sin esto el cache-hit de la ronda siguiente no se puede comprobar."""
             msg.analizadas.append(url)
             await cache_mod.set_cache_mem(
                 clave_analisis("url", url), "malicioso", mal=3,
@@ -459,29 +385,15 @@ class TestFlujoCompleto:
         await asyncio.sleep(0.05)
 
         assert len(msg.analizadas) == 2, msg.analizadas
-        # Modo estricto: el mensaje se borra, así que NO lleva reacción. Reaccionar a un
-        # mensaje que el `delete` de después se lleva era una llamada a la API inútil, y
-        # en un canal con mucho contenido peligroso esas llamadas se suman justo cuando
-        # Discord está más cerca de devolver 429. Antes este test exigía el ⚠️ aquí, o
-        # sea fijaba el desperdicio.
         assert msg.borrado, "el modo estricto tenía que borrar el mensaje"
         assert not any("Warning" in r for r in msg.reacciones), msg.reacciones
-        # El embed sí se manda, y es lo que avisa al canal de que hubo una amenaza.
         assert len(msg.enviados) == 1
         assert "Amenazas" in msg.enviados[0].title
         assert len(msg.enviados[0].fields) > 0
 
     @pytest.mark.asyncio
     async def test_si_no_se_puede_borrar_la_reaccion_sigue_puesta(self, bot_analisis):
-        """El caso revés, que es el que evita que el arreglo se lleve por delante la
-        señal.
-
-        Si al bot le falta permiso de borrar, el mensaje sigue ahí y visible: la reacción
-        pasa a ser lo único que dice "esto se ha mirado y es malo". Quitar la reacción
-        siempre, sin mirar si el borrado funcionó, dejaría los mensajes Dangerous a la
-        vista sin ninguna marca. Por eso la reacción se decide con el resultado real del
-        `delete` y no con la intención de borrar.
-        """
+        """El caso revés, que es el que evita que el arreglo se lleve por delante la señal."""
         from core.utils import clave_analisis
         import ui.message_handler as mh
 
@@ -560,12 +472,7 @@ class TestFlujoCompleto:
 
     @pytest.mark.asyncio
     async def test_el_fallo_de_borrado_avisa_en_el_log_y_no_en_el_canal(self, bot_analisis):
-        """El aviso va al log de amenazas, no al embed del canal.
-
-        Es un dato de infraestructura —permisos del bot en un canal—, le interesa al que
-        administra el bot y no a quien está en el canal viendo un aviso de contenido. En el
-        embed solo añadía ruido.
-        """
+        """El aviso va al log de amenazas, no al embed del canal."""
         from core import guild_config as gc
         await gc.actualizar_config(1, log_channel_id=555, strict_mode=True)
         enviados = self._captura_log()
@@ -578,18 +485,12 @@ class TestFlujoCompleto:
             f"el aviso de permisos es ruido en el canal de contenido: {texto}"
         )
         assert enviados, "no se envió nada al log de amenazas"
-        # El título dice qué pasó y la descripción por qué.
         assert "no ha podido" in (enviados[0].title or "").lower(), enviados[0].title
         assert (enviados[0].description or "").strip(), "sin motivo no sirve de nada"
 
     @pytest.mark.asyncio
     async def test_el_motivo_se_pregunta_no_se_inventa(self, bot_analisis):
-        """Si `Manage Messages` ya está puesto y aun así falla, decirlo.
-
-        Antes el aviso afirmaba siempre que faltaba ese permiso. `Forbidden` también
-        salta por una sobrescritura de permisos, un hilo archivado o un foro, así que un
-        administrador podía cambiar un permiso que ya tenía y seguir viendo lo mismo.
-        """
+        """Si `Manage Messages` ya está puesto y aun así falla, decirlo."""
         import discord as _d
         from core import guild_config as gc
         await gc.actualizar_config(1, log_channel_id=555, strict_mode=True)
@@ -655,15 +556,12 @@ class TestFlujoCompleto:
 
     @pytest.mark.asyncio
     async def test_la_cache_hace_acierto_de_verdad(self, bot_analisis):
-        """F1 comprobado en el flujo real: la segunda vez el resultado sale de la
-        caché y no se vuelve a llamar a la API."""
+        """F1 comprobado en el flujo real: la segunda vez el resultado sale de la caché y no se vuelve a llamar a la API."""
         from core import cache as cache_mod
         from core.utils import clave_analisis
         import ui.message_handler as mh
 
         llamadas = []
-        # Un texto propio de este test: la deduplicación de `procesar_analisis` es
-        # por huella de contenido, así que reutilizar el de otro test lo omitiría.
         url = "https://ejemplo-cache.test/malo"
         msg = _Mensaje(f"otro mensaje con {url}")
 
@@ -705,8 +603,7 @@ class TestFlujoCompleto:
 
     @pytest.mark.asyncio
     async def test_la_ronda_final_manda_el_log_de_la_cache(self, bot_analisis):
-        """Cuando el resultado sale de la caché, la API no mandó ningún log: quien
-        tiene que mandarlo es la ronda final de `procesar_analisis`."""
+        """Cuando el resultado sale de la caché, la API no mandó ningún log: quien tiene que mandarlo es la ronda final de `procesar_analisis`."""
         from core import cache as cache_mod
         from core import guild_config as gc
         from core.utils import clave_analisis
@@ -723,8 +620,6 @@ class TestFlujoCompleto:
                        "veredicto": "malicioso", "susp": 0})
             return "malicioso", _embed_malicioso(), 3
 
-        # Los parches van en el namespace de `message_handler`: hizo `from ... import`,
-        # así que cambiar el módulo de origen no surte efecto aquí.
         mh.analizar_url = _analizar_falso
         mh.expandir_url = lambda bot, url: asyncio.sleep(0, result=url)
         mh.enviar_log_agrupado = lambda *a, **k: asyncio.sleep(0, result=logs.append(a))
@@ -736,29 +631,16 @@ class TestFlujoCompleto:
         logs.clear()
         infracciones.clear()
 
-        # Misma URL, otro autor: cae en caché y la ronda final actúa.
         segundo = _Mensaje("https://ejemplo.com/malo", id=2001, autor_id=43)
         await mh.procesar_analisis(bot_analisis, segundo)
         await asyncio.sleep(0.05)
 
         assert len(logs) == 1, f"la ronda final no mandó el log: {logs}"
         assert len(infracciones) == 1
-        # La infracción es del autor del SEGUNDO mensaje, no del que escaneó primero.
         assert infracciones[0][1] == 43
 
-
 class TestUnMensajeSoloTieneUnAnalisisEnVuelo:
-    """Editar un mensaje mientras se analiza lanzaba un segundo análisis en paralelo.
-
-    `_marcar_procesado` solo bloquea el re-análisis si el contenido NO cambió. Al editar,
-    la huella cambia, el guard deja pasar el segundo, y los dos analizan a la vez —el
-    primero tarda segundos—. Los dos llegaban al borrado del modo estricto: el primero lo
-    hacía bien y el segundo recibía `NotFound`.
-
-    Con eso, un `NotFound` acabó reportado como "al bot le falta `Manage Messages`" en el
-    canal del contenido, que era mentira y mandaba a un administrador a tocar un permiso
-    que ya tenía. Es el aviso que se veía, y la causa era esto y no los permisos.
-    """
+    """Editar un mensaje mientras se analiza lanzaba un segundo análisis en paralelo."""
 
     @pytest.mark.asyncio
     async def test_el_guard_deja_pasar_una_edicion(self):
@@ -773,7 +655,6 @@ class TestUnMensajeSoloTieneUnAnalisisEnVuelo:
 
         assert mh._marcar_procesado(_msg("https://a.test")) is True
         assert mh._marcar_procesado(_msg("https://a.test")) is False
-        # Editar: la huella cambia y vuelve a pasar, aunque el primero siga corriendo.
         assert mh._marcar_procesado(_msg("https://a.test https://b.test")) is True
 
     def test_la_generacion_invalida_al_anterior(self):
@@ -817,9 +698,6 @@ class TestUnMensajeSoloTieneUnAnalisisEnVuelo:
                 clave_analisis("url", url), "malicioso", mal=3,
                 datos={"valor": url, "vt_link": None, "top_text": None,
                        "veredicto": "malicioso", "susp": 0})
-            # Justo mientras este análisis pide el veredicto, entra el del contenido
-            # editado. Es la carrera: `on_message_edit` arranca su propio análisis del
-            # mismo mensaje mientras el primero sigue esperando a la API.
             mh._abrir_generacion(msg.id)
             return "malicioso", _embed_malicioso(), 3
 
@@ -833,23 +711,8 @@ class TestUnMensajeSoloTieneUnAnalisisEnVuelo:
             f"un análisis ya superado no debe borrar: {borrados}"
         )
 
-
 class TestUnSoloLogPorMensaje:
-    """Todas las detecciones de un mismo mensaje van en UN solo aviso.
-
-    Antes cada detección mandaba su propio embed, y además lo mandaban dos sitios que
-    competían: `analizar_url` por su cuenta y el handler para el resto. Con dos URLs
-    maliciosas en un mensaje, el canal de logs recibía dos avisos casi idénticos que se
-    leen como mensajes de dos personas distintas, y solo uno llevaba el enlace al
-    original —la carrera del borrado decidía cuál se lo ganaba—.
-
-    Y el borrado en modo estricto estaba duplicado en los mismos dos sitios: uno lo
-    borraba y el otro recibía `NotFound` mientras el handler seguía analizando.
-
-    Se captura en `enviar_log_agrupado`, no en el canal. Capturar el canal dependía de
-    `state.bot`, que es un objeto compartido que otros tests rehacen, y el test pasaba
-    solo o fallaba solo según lo que se hubiera ejecutado antes. Eso no es un test.
-    """
+    """Todas las detecciones de un mismo mensaje van en UN solo aviso."""
 
     @staticmethod
     def _captura_agrupado(monkeypatch):
@@ -963,11 +826,7 @@ class TestUnSoloLogPorMensaje:
 
     @pytest.mark.asyncio
     async def test_ignorar_quita_todas_las_infracciones_del_mensaje(self):
-        """Un log agrupado con tres detecciones tiene tres infracciones.
-
-        Si el botón solo descontara la primera, el log seguiría mintiendo sobre las
-        otras dos, que es justo lo que se quería evitar al agrupar.
-        """
+        """Un log agrupado con tres detecciones tiene tres infracciones."""
         import ui.views as views
 
         vista = views.LogActionView(
@@ -984,14 +843,8 @@ class TestUnSoloLogPorMensaje:
         vista = views.LogActionView(1, 7)
         assert vista.ignorar_btn not in vista.children
 
-
 class TestIgnorarDescuentaTodasLasInfracciones:
-    """El "Ignorar" de un log agrupado tiene que quitar todas, no solo la primera.
-
-    Un aviso con tres detecciones tiene tres infracciones. Si el botón solo descontara la
-    primera, el log seguiría mintiendo sobre las otras dos, que es justo lo que se quería
-    evitar al agruparlos en uno.
-    """
+    """El "Ignorar" de un log agrupado tiene que quitar todas, no solo la primera."""
 
     @pytest.mark.asyncio
     async def test_el_boton_recorre_todas(self, monkeypatch):
@@ -1023,20 +876,8 @@ class TestIgnorarDescuentaTodasLasInfracciones:
         )
         assert {q[2] for q in quitadas} == {"url:https://a.test/1", "url:https://a.test/2"}
 
-
 class TestCacheHitNoTocaLaRed:
-    """Un acierto de caché no debería costar un segundo.
-
-    `expandir_url` hace DNS y un HEAD contra la IP real, y se llamaba ANTES de mirar la
-    caché. Con lo que hasta se vio en producción: dos enlaces ya en memoria tardaban dos
-    segundos en "no mirar nada" — 04:02:13 → 04:02:16, con un `MEM HIT` por URL.
-
-    Y el `erome.com` sin `www` no encontraba nunca lo de `www.erome.com`, porque solo se
-    guardaba la clave de la URL expandida: se veía un `MEM MISS` y un `SQLITE MISS` en cada
-    reaparición de la misma URL, y se volvía a pagar la expansión.
-
-    Aquí se mide con la red simulada como lenta, que es lo que pasa de verdad.
-    """
+    """Un acierto de caché no debería costar un segundo."""
 
     @pytest.mark.asyncio
     async def test_dos_urls_en_cache_no_llaman_a_expandir(self, monkeypatch, bot_analisis):
@@ -1047,7 +888,6 @@ class TestCacheHitNoTocaLaRed:
 
         await gc.actualizar_config(1, log_channel_id=555, strict_mode=False)
 
-        # Se siembra la caché como si ya se hubieran analizado.
         embed = _embed_malicioso()
         for url in ("https://erome.com/", "https://www.erome.com/"):
             await cache_mod.set_cache_mem(clave_analisis("url", url), "malicioso", embed, 1)
@@ -1055,7 +895,6 @@ class TestCacheHitNoTocaLaRed:
         llamadas = []
 
         async def _expandir_lenta(bot, url):
-            # 1 segundo por URL, como el HEAD real.
             await asyncio.sleep(1)
             llamadas.append(url)
             return url
@@ -1076,19 +915,7 @@ class TestCacheHitNoTocaLaRed:
 
     @pytest.mark.asyncio
     async def test_la_url_sin_www_deja_alias_para_la_siguiente_vez(self, monkeypatch, bot_analisis):
-        """`erome.com` tiene que encontrar lo de `www.erome.com` sin volver a expandir.
-
-        Antes solo se guardaba la clave de la URL expandida —`normalizar_url` NO quita el
-        `www`, así que son claves distintas— y la forma sin `www` pagaba la resolución en
-        cada mensaje. El log de producción lo delataba: un `MEM MISS` y un `SQLITE MISS`
-        por cada reaparición de la misma URL.
-
-        Se comprueba la clave directamente en vez de medir tiempos: un test que depende de
-        la red es un test que falla cuando la red va mal y no cuando el código va mal.
-
-        Usa dos URLs porque el alias se escribe en la ruta de varias. En la de una sola no
-        se puede: decidir si la URL es una imagen sin mirar la red no es posible.
-        """
+        """`erome.com` tiene que encontrar lo de `www.erome.com` sin volver a expandir."""
         from core import cache as cache_mod
         from core import guild_config as gc
         from core.utils import clave_analisis
@@ -1123,14 +950,8 @@ class TestCacheHitNoTocaLaRed:
             "siguiente vuelve a pagar la resolución"
         )
 
-
 class TestLosContadoresNoDicenDeteccionesDeMas:
-    """"1 detecciones" es ruido, y sobre todo hace dudar de si el contador es real.
-
-    En un panel o en un log de amenazas, un número mal concordado no se lee como un
-    descuido de texto: se lee como un bug del contador, que es justo lo que hace que un
-    moderador deje de fiarse de la cifra.
-    """
+    """"1 detecciones" es ruido, y sobre todo hace dudar de si el contador es real."""
 
     @pytest.mark.asyncio
     async def test_una_deteccion_en_el_log_agrupado(self, monkeypatch, bot_analisis):

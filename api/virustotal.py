@@ -27,14 +27,7 @@ _vt_lock = asyncio.Lock()
 _se_lock = asyncio.Lock()
 
 async def _consumir_vt(key: str) -> bool:
-    """Registra el consumo de UNA petición HTTP a VT, de forma atómica.
-
-    El corte de la ventana de 60s y la acumulación ocurren en la misma sección crítica
-    que la selección, de modo que N tareas concurrentes no pueden pasar juntas el mismo
-    hueco de cuota (esto producía 429 de VT).
-
-    Devuelve False si la key ya agotó su ventana de 60s o su cupo diario.
-    """
+    """Registra el consumo de UNA petición HTTP a VT, de forma atómica."""
     async with _vt_lock:
         ahora = time.time()
         hoy = time.strftime("%Y-%m-%d", time.gmtime())
@@ -44,8 +37,6 @@ async def _consumir_vt(key: str) -> bool:
         if diario is None or diario["date"] != hoy:
             diario = {"count": 0, "date": hoy}
             state.bot.vt_key_daily_usage[key] = diario
-        # Los límites se comprueban ANTES de contar: una petición rechazada no debe
-        # inflar el contador diario, o la key quedaría inutilizable de forma permanente.
         if len(ventana) >= VT_MAX_ANALYSES_PER_MINUTE:
             log.debug(f"VT key rate-limited: {key[:8]}... ({len(ventana)} req in 60s)")
             return False
@@ -57,13 +48,8 @@ async def _consumir_vt(key: str) -> bool:
         state.bot.vt_key_total_requests[key] = state.bot.vt_key_total_requests.get(key, 0) + 1
         return True
 
-
 async def obtener_siguiente_key() -> Optional[str]:
-    """Devuelve la siguiente key de VT en round-robin que todavía tenga cuota.
-
-    No reserva: la reserva la hace `adquirir_vt()` justo antes de cada petición, para
-    que selección y conteo sean la misma operación.
-    """
+    """Devuelve la siguiente key de VT en round-robin que todavía tenga cuota."""
     async with _vt_lock:
         if not VT_API_KEYS:
             return None
@@ -84,25 +70,15 @@ async def obtener_siguiente_key() -> Optional[str]:
         log.warning("Todas las keys de VT están rate-limited")
         return None
 
-
 async def adquirir_vt() -> Optional[str]:
-    """Devuelve una key lista para hacer UNA petición, o None si no hay cuota.
-
-    Es el único punto por el que deben pasar las peticiones a VirusTotal: cada llamada
-    reserva su propio hueco de cuota de forma atómica.
-    """
+    """Devuelve una key lista para hacer UNA petición, o None si no hay cuota."""
     for _ in range(len(VT_API_KEYS)):
         key = await obtener_siguiente_key()
         if key is not None and await _consumir_vt(key):
             return key
     return None
 
-
-# El plan gratuito de SightEngine permite 1 petición por segundo. Sin esto, cada
-# respuesta de la API la devuelve con 429 y el fallo no distingue "límite de tasa" de
-# "API caída", así que una racha de 429 no se cachea y se repite.
 _se_ultima_peticion: float = 0.0
-
 
 async def esperar_turno_se() -> None:
     """Espaciala las peticiones a SightEngine según `SE_MAX_REQUESTS_PER_SECOND`."""
@@ -118,10 +94,8 @@ async def esperar_turno_se() -> None:
             await asyncio.sleep(espera)
         _se_ultima_peticion = time.time()
 
-
 def _mes_utc() -> str:
     return time.strftime("%Y-%m", time.gmtime())
-
 
 def _contador_mensual(api_key: str, mes: str) -> int:
     """Operaciones ya gastadas por esta clave en el mes UTC en curso."""
@@ -130,29 +104,8 @@ def _contador_mensual(api_key: str, mes: str) -> int:
         return 0
     return int(registro.get("count", 0))
 
-
 async def obtener_siguiente_se_key() -> Optional[tuple[str, str]]:
-    """Selecciona el siguiente par de SightEngine con cuota y RESERVA sus operaciones.
-
-    Antes la reserva era de `SE_OPS_PER_CALL` operaciones por llamada de la API, y la
-    docstring daba por hecho "una llamada = una petición". Eso era cierto hasta que se
-    añadió el reintento con menos modelos: un mismo análisis puede emitir hasta
-    `len(MODELOS_CON_FALLBACK)` peticiones, cada una cobrando su propio número de
-    operaciones. Reservar una sola vez hacía que el contador local se quedara corto y
-    `pudiéramos` pasarnos del tope diario sin enterarnos.
-
-    Ahora hay dos funciones: `obtener_siguiente_se_key` elige par y comprueba cupos SIN
-    reservar, y `reservar_se_key` consume las operaciones de la petición que va a salir.
-    Así el contador cuadra con las peticiones realmente emitidas.
-
-    Se comprueban los TRES topes del plan gratuito: por segundo (lo impone la API), por
-    día y **por mes**. El mensual es el que de verdad manda, y no se aplicaba el
-    check mensual —la constante `SE_MAX_OPS_PER_MONTH` estaba escrita y sin usar—, así que el bot
-    gastaba los 2.000 ops del mes en cuatro días (500/día) y a partir del día 5 lo
-    bloqueaba SightEngine sin que el bot supiera por qué. Aplicando el mensual, ese mismo
-    presupuesto se reparte en ~13 imágenes al día hasta final de mes y nadie se queda sin
-    servicio a mitad.
-    """
+    """Selecciona el siguiente par de SightEngine con cuota y RESERVA sus operaciones."""
     async with _se_lock:
         if not SE_API_KEYS_PAIRS:
             return None
@@ -176,7 +129,6 @@ async def obtener_siguiente_se_key() -> Optional[tuple[str, str]]:
                 log.debug(f"SE key daily limit: {api_key[:8]}... ({SE_MAX_OPS_PER_DAY} ops/day)")
                 continue
 
-            # El tope que manda. Se comprueba antes de gastar, como los otros dos.
             if _contador_mensual(api_key, mes) + SE_OPS_PER_CALL > SE_MAX_OPS_PER_MONTH:
                 log.warning(
                     f"SE key monthly limit: {api_key[:8]}... "
@@ -191,25 +143,8 @@ async def obtener_siguiente_se_key() -> Optional[tuple[str, str]]:
         log.warning("Todas las keys de SightEngine están rate-limited o sin cuota mensual")
         return None
 
-
 async def reservar_se_key(pair: tuple[str, str], operaciones: Optional[int] = None) -> int:
-    """Consume las operaciones de UNA petición a SightEngine.
-
-    Se llama justo antes de cada POST, no una vez por análisis, para que el contador
-    local refleje lo que la API va a cobrar de verdad. Con el reintento de modelos, un
-    análisis pueden ser varias peticiones.
-
-    Devuelve las operaciones reservadas para que `liberar_se_key` pueda devolverlas si la
-    petición se rechaza. Devolverlas no es un descuento: **un 400 de
-    SightEngine no se cobra**. Antes sí se contaba, y con el reintento de modelos eso
-    inflaba el contador hasta 15 operaciones por imagen (5+4+3+2+1) cuando la real costaba
-    una. Con el tope mensual aplicado, ese sobrecoste se traducía en servir 133 imágenes
-    al mes en vez de 400.
-
-    El patrón es el mismo que ya usa VirusTotal, que sí lo tenía bien: *"una petición
-    rechazada no debe inflar el contador diario, o la key quedaría inutilizable de forma
-    permanente"*.
-    """
+    """Consume las operaciones de UNA petición a SightEngine."""
     ops = SE_OPS_PER_CALL if operaciones is None else operaciones
     api_key = pair[0]
     async with _se_lock:
@@ -230,15 +165,8 @@ async def reservar_se_key(pair: tuple[str, str], operaciones: Optional[int] = No
         state.bot.se_key_total_requests[api_key] = state.bot.se_key_total_requests.get(api_key, 0) + ops
     return ops
 
-
 async def liberar_se_key(pair: tuple[str, str], operaciones: int) -> None:
-    """Devuelve operaciones reservadas de una petición que SightEngine no cobró.
-
-    Se llama cuando la API rechaza la petición antes de hacer nada (un 400 por modelo no
-    disponible, tamaño, etc.). Los contadores se guardan con `max(0, ...)` porque una
-    corrección que dejara el contador en negativo dejaría la clave con capacidad de sobra
-    que ya no se puede justificar.
-    """
+    """Devuelve operaciones reservadas de una petición que SightEngine no cobró."""
     if operaciones <= 0:
         return
     api_key = pair[0]
@@ -262,13 +190,7 @@ async def liberar_se_key(pair: tuple[str, str], operaciones: int) -> None:
 
 async def enviar_log_agrupado(guild_id: int, detecciones: list[tuple[str, str, str, str]],
                               usuario: discord.User, origen: str = "") -> Optional[discord.Message]:
-    """Un único log con todas las detecciones de un mismo mensaje.
-
-    Reemplaza al envío uno por detección. Antes un mensaje con tres URLs maliciosas
-    producía tres embeds en el canal de logs: se leían como tres mensajes de tres
-    personas, y el enlace al mensaje original no aparecía más que en algunos según qué
-    ruta de borrado hubiera ganado la carrera.
-    """
+    """Un único log con todas las detecciones de un mismo mensaje."""
     if not detecciones:
         return None
     config = await obtener_config_guild(guild_id)
@@ -293,30 +215,19 @@ async def enviar_log_agrupado(guild_id: int, detecciones: list[tuple[str, str, s
         log.error(f"enviar_log_agrupado falló: {type(e).__name__}: {e}")
         return None
 
-
 async def enviar_log_guild(guild_id: int, tipo: str, valor: str, detalles: str, usuario: discord.User, url_vt: Optional[str] = None, elemento_id: Optional[str] = None, veredicto: str = "malicioso", mensaje: Optional[str] = None) -> Optional[discord.Message]:
     config = await obtener_config_guild(guild_id)
     log_channel_id = config["log_channel_id"]
     if log_channel_id is None:
         return None
-    # Interruptor explícito. Antes la única forma de callar este log era dejar el canal
-    # vacío, y en el panel eso se lee igual que "todavía no lo he configurado", que son
-    # dos intenciones opuestas. Ahora se puede tener el canal puesto y no querer avisos, o
-    # no quererlos ahora y activarlos luego sin volver a buscar el canal.
     if not config.get("avisar_amenazas", True):
         return None
     channel = state.bot.get_channel(log_channel_id)
     if channel is None:
         return None
     if veredicto == "nsfw":
-        # El usuario va también aquí. Antes este embed no lo llevaba y los botones de
-        # Ban/Kick sí apuntaban a él: un moderador podía banear a alguien que el log no
-        # nombraba.
         embed = emb.nsfw(tipo, valor, detalles, usuario, mensaje=mensaje or "")
     else:
-        # `restringido` también acaba aquí, y antes salía como "resultó malicioso" con un
-        # botón de banear. El veredicto viaja explícito para que el texto lo diga, en vez
-        # de suponer que todo lo que no es NSFW es malware.
         embed = emb.amenaza(tipo, valor, detalles, usuario, vt_link=url_vt,
                             veredicto=veredicto, mensaje=mensaje or "")
     view = LogActionView(guild_id, usuario.id, elemento_id=elemento_id)
@@ -333,18 +244,12 @@ async def enviar_log_guild(guild_id: int, tipo: str, valor: str, detalles: str, 
 async def _sin_cuota() -> tuple[str, discord.Embed, int]:
     return "error", emb.error_cuota(), 0
 
-
 def _error_red() -> discord.Embed:
-    """Fallo de red o respuesta ilegible. Distinto de "sin cuota" y de "demasiado grande".
-
-    Los tres son `error` como veredicto, pero el motivo distinto es lo que permite al
-    usuario entender si esperar, pagar o mandar otro archivo.
-    """
+    """Fallo de red o respuesta ilegible. Distinto de "sin cuota" y de "demasiado grande"."""
     return emb.error_analisis(
         "No se pudo completar el análisis.",
         detalle="Fallo de red o respuesta ilegible de VirusTotal.",
     )
-
 
 def _error_tamanio(filename: str) -> discord.Embed:
     return emb.error_analisis(
@@ -352,20 +257,8 @@ def _error_tamanio(filename: str) -> discord.Embed:
         detalle=f"Límite de {MAX_FILE_SIZE // (1024 * 1024)} MB por archivo.",
     )
 
-
 async def reputacion_hash(file_hash: str) -> tuple[str, int, Optional[str], Optional[str]]:
-    """Solo consulta la reputación de un hash, sin subir nada.
-
-    Devuelve `(veredicto, detecciones, vt_link, top_text)`. El veredicto es
-    `"desconocido"` cuando VirusTotal no ha visto ese archivo: no se sube, porque subir
-    gastaría una request extra del plan gratuito y porque un archivo recién subido no
-    tiene análisis todavía.
-
-    Existe para las imágenes, que hasta ahora solo pasaban por SightEngine: una imagen
-    marcada como malware por el hash se reportaba como "NSFW limpio". Con el plan
-    gratuito el coste es una request por imagen, y solo cuando el hash no está ya en
-    caché de disco.
-    """
+    """Solo consulta la reputación de un hash, sin subir nada."""
     key = await adquirir_vt()
     if not key:
         return "sin_cuota", 0, None, None
@@ -397,7 +290,6 @@ async def reputacion_hash(file_hash: str) -> tuple[str, int, Optional[str], Opti
         log.error(f"VT HASH EXCEPTION → {file_hash}: {e}")
         return "error", 0, None, None
 
-
 async def analizar_url(url: str, guild_id: Optional[int] = None, mensaje_original: Optional[discord.Message] = None, guardar_cache: bool = True, registrar_para: Optional[discord.abc.User] = None) -> tuple[str, discord.Embed, int]:
     _t0 = time.time()
     log.debug(f"VT URL INICIO → {url}")
@@ -408,11 +300,6 @@ async def analizar_url(url: str, guild_id: Optional[int] = None, mensaje_origina
         log.debug(f"VT URL ERROR → no hay keys disponibles t={time.time()-_t0:.1f}s")
         return await _sin_cuota()
     _t = time.time()
-    # Este GET va dentro del `try` a propósito. Estaba fuera: cualquier timeout, error de
-    # red o JSON malformado en la *primera* consulta escapaba de `analizar_url`, se saltaba
-    # `_finalizar_error` y la excepción subía por `vuelo()` hasta el `done_callback` del
-    # bot. Ese mensaje se quedaba sin embed, sin reacción, sin registro en /history y sin
-    # evento, sin ninguna señal visible más que una línea de log.
     try:
         async with state.bot.session.get(
             f"https://www.virustotal.com/api/v3/urls/{url_id}",
@@ -513,7 +400,6 @@ async def analizar_url(url: str, guild_id: Optional[int] = None, mensaje_origina
         log.error(f"VT URL EXCEPTION → {url}: {e} t={time.time()-_t0:.1f}s")
         await _finalizar_error(guild_id, "url", url)
         return "error", emb.error_conexion("No se pudo contactar con VirusTotal.", detalle=type(e).__name__), 0
-
 
 async def analizar_hash(hash_valor: str, guild_id: Optional[int] = None, mensaje_original: Optional[discord.Message] = None, guardar_cache: bool = True, registrar_para: Optional[discord.abc.User] = None) -> tuple[str, discord.Embed, int]:
     _t0 = time.time()
@@ -747,22 +633,12 @@ async def analizar_archivo(archivo: discord.Attachment, file_bytes: Optional[byt
             f"No se pudo analizar `{archivo.filename}`.", detalle=type(e).__name__), 0
 
 def _veredicto(stats: dict) -> str:
-    """Traduce `last_analysis_stats` de VT a uno de nuestros tres veredictos.
-
-    VT separa `suspicious` de `malicious` en su esquema, y leer solo `malicious` —como
-    se hacía hasta ahora— hacía que un enlace con tres engines que lo marcan como
-    sospechoso y ninguno que lo confirme saliera con el veredicto "seguro".
-
-    No se suman: `suspicious` no es "malicioso pero menos", es una categoría propia. Por
-    eso un sospechoso se informa pero no genera infracción ni borra el mensaje, que es
-    justo lo que distingue este veredicto de los otros dos.
-    """
+    """Traduce `last_analysis_stats` de VT a uno de nuestros tres veredictos."""
     if stats.get("malicious", 0) > 0:
         return "malicioso"
     if stats.get("suspicious", 0) > 0:
         return "sospechoso"
     return "seguro"
-
 
 async def _procesar_resultado_vt(analysis: dict, tipo: str, valor: str, guild_id: Optional[int], mensaje_original: Optional[discord.Message], guardar_cache: bool, registrar_para: Optional[discord.abc.User] = None) -> tuple[str, discord.Embed, int]:
     stats = analysis["data"]["attributes"]["stats"]
@@ -819,23 +695,10 @@ async def _procesar_analisis_archivo(analysis: dict, archivo: discord.Attachment
     return tipo_str, embed, mal
 
 async def _post_threat_side_effects(guild_id: int, tipo_str: str, valor: str, mal: int, autor: discord.abc.User, vt_link: Optional[str], eid: str, mensaje_original: Optional[discord.Message] = None) -> None:
-    """Estadística, log de amenaza, y —solo si hubo mensaje— infracción y borrado.
-
-    La infracción va contra quien **publicó** la amenaza, que solo existe en el
-    autoescaneo. Con `/scan` no hay tal persona: quien invoca el comando está
-    consultando, no distribuyendo, así que recibe el log pero no se le cuenta nada.
-    """
+    """Estadística, log de amenaza, y —solo si hubo mensaje— infracción y borrado."""
     try:
         await update_stats(guild_id, "malicioso")
         if mensaje_original is None:
-            # Escaneo manual (`/scan` o menú contextual): no hay un análisis de mensaje
-            # al que agrupárselo, así que este sitio manda su propio log.
-            #
-            # Y NO borra: el modo estricto solo borra desde el handler, una vez por
-            # mensaje. Antes se borraba aquí también, una vez por cada URL, y las dos
-            # rutas compiten: la primera en borrar y la segunda recibe `NotFound`. De ahí
-            # salía el síntoma de que un log llevaba el enlace al mensaje y el otro no,
-            # y de que el mensaje desapareciera mientras el análisis seguía corriendo.
             if vt_link:
                 await enviar_log_guild(guild_id, tipo_str, valor, f"{mal} detecciones",
                                        autor, vt_link, elemento_id=eid)
@@ -844,28 +707,11 @@ async def _post_threat_side_effects(guild_id: int, tipo_str: str, valor: str, ma
                                        autor, elemento_id=eid)
             return
 
-        # Autoescaneo: aquí no se manda log ni se borra. De las dos cosas se encarga el
-        # handler, una sola vez y con todas las detecciones del mensaje juntas.
-        #
-        # La infracción tampoco se registra aquí. Registrarla en los dos sitios la
-        # contaba dos veces, porque el handler la registra para todas las URLs
-        # maliciosas del mensaje y esta función también.
     except Exception as e:
         log.error(f"Error en post-threat side effects: {e}")
 
-
 async def _on_threat_found(tipo_str: str, valor: str, mal: int, guild_id: Optional[int], mensaje_original: Optional[discord.Message], vt_link: Optional[str] = None, results: Optional[dict] = None, guardar_cache: bool = True, elemento_id: Optional[str] = None, registrar_para: Optional[discord.abc.User] = None) -> None:
-    """Lanza los efectos de una amenaza: estadística, log, y con mensaje también
-    infracción y borrado.
-
-    Actúa si hay `mensaje_original` (autoescaneo) o si `registrar_para` trae a alguien
-    a quien atribuir el escaneo (el caso de `/scan`). Antes solo miraba el mensaje, así
-    que escanear a mano una URL maliciosa no dejaba ni log ni cambiaba `/stats`: el
-    comando y el autoescaneo discrepaban del mismo veredicto.
-
-    `registrar_para` es a quién se nombra en el log, no a quién se le cuenta la
-    infracción: esa siempre va contra el autor del mensaje, si lo hay.
-    """
+    """Lanza los efectos de una amenaza: estadística, log, y con mensaje también infracción y borrado."""
     if not guild_id:
         return
     if mensaje_original is None and registrar_para is None:

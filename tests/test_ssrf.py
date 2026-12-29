@@ -5,25 +5,23 @@ import pytest
 from core.utils import _ip_permitida, _url_a_ip, dominio_en_whitelist, normalizar_url
 from ui.message_handler import _limpiar_url
 
-
-# IPs que NUNCA deben alcanzarse desde el contenedor del bot.
 BLOQUEADAS = [
-    "127.0.0.1",          # loopback
-    "0.0.0.0",            # sin especificar
-    "0.0.0.1",            # bloque 0.0.0.0/8
-    "10.0.0.1",           # RFC 1918
-    "172.16.0.1",         # RFC 1918
-    "192.168.1.1",        # RFC 1918
-    "169.254.169.254",    # link-local: metadatos de cloud
-    "100.64.0.1",         # CGNAT: is_private=False e is_global=False
-    "224.0.0.1",          # multicast (is_private=False)
-    "240.0.0.1",          # reservado
-    "255.255.255.255",    # broadcast
-    "::1",                # loopback v6
-    "::",                 # sin especificar v6
-    "fe80::1",            # link-local v6
-    "fc00::1",            # ULA v6
-    "ff02::1",            # multicast v6
+    "127.0.0.1",
+    "0.0.0.0",
+    "0.0.0.1",
+    "10.0.0.1",
+    "172.16.0.1",
+    "192.168.1.1",
+    "169.254.169.254",
+    "100.64.0.1",
+    "224.0.0.1",
+    "240.0.0.1",
+    "255.255.255.255",
+    "::1",
+    "::",
+    "fe80::1",
+    "fc00::1",
+    "ff02::1",
 ]
 
 PERMITIDAS = [
@@ -32,7 +30,6 @@ PERMITIDAS = [
     "208.67.222.222",
     "2606:4700:4700::1111",
 ]
-
 
 class TestIpPermitida:
     @pytest.mark.parametrize("ip", BLOQUEADAS)
@@ -54,7 +51,6 @@ class TestIpPermitida:
         ip = ipaddress.ip_address("224.0.0.1")
         assert ip.is_private is False
         assert _ip_permitida(ip) is False
-
 
 class TestUrlAIp:
     """`_url_a_ip` es corrutina porque delega en `_resolve_url`, que hace getaddrinfo."""
@@ -101,14 +97,12 @@ class TestUrlAIp:
         assert err is None
         assert url == "https://[2606:4700::1111]:8443/x"
 
-
 class TestDominioEnWhitelist:
     def test_sufijo_truncado_no_cuadra(self):
         assert dominio_en_whitelist("notyoutube.com", ["youtube.com"]) is False
 
     def test_dominio_como_sufijo_no_cuadra(self):
         assert dominio_en_whitelist("youtube.com.evil.io", ["youtube.com"]) is False
-
 
 class TestNormalizarUrl:
     def test_puerto_http_por_defecto(self):
@@ -125,7 +119,6 @@ class TestNormalizarUrl:
 
     def test_hostname_en_minusculas(self):
         assert normalizar_url("https://EJEMPLO.com/A") == "https://ejemplo.com/A"
-
 
 class TestLimpiarUrl:
     def test_quita_puntuacion_final(self):

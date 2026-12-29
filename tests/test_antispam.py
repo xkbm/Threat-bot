@@ -11,7 +11,6 @@ from core.config import (
 )
 from core.utils import comprobar_antispam, check_vt_user_limit, formatear_espera
 
-
 class FakeBot:
     """Sustituto mínimo del Bot para probar el antispam sin Discord."""
 
@@ -20,11 +19,9 @@ class FakeBot:
         self.antispam_scan = {}
         self.vt_user_requests = {}
 
-
 @pytest.fixture
 def bot() -> FakeBot:
     return FakeBot()
-
 
 @pytest.fixture(autouse=True)
 def sin_estado_real():
@@ -33,7 +30,6 @@ def sin_estado_real():
     state.bot = None
     yield
     state.bot = original
-
 
 class TestComprobarAntispam:
     @pytest.mark.asyncio
@@ -68,7 +64,6 @@ class TestComprobarAntispam:
 
     @pytest.mark.asyncio
     async def test_limite_por_hora(self, bot):
-        # Se simula el paso del cooldown en cada iteración para aislar el límite horario.
         base = 1_000_000.0
         reloj = {"t": base}
         with patch("core.utils.time") as mock_time:
@@ -91,7 +86,6 @@ class TestComprobarAntispam:
             for _ in range(ANTISPAM_ANALYSIS_PER_HOUR):
                 reloj["t"] += ANTISPAM_COOLDOWN + 1
                 await comprobar_antispam(bot, 1, 2)
-            # Pasada la ventana de una hora, la cuenta vuelve a cero.
             reloj["t"] += ANTISPAM_WINDOW + 1
             permitido, _ = await comprobar_antispam(bot, 1, 2)
         assert permitido is True
@@ -125,7 +119,7 @@ class TestComprobarAntispam:
             for _ in range(ANTISPAM_ANALYSIS_PER_HOUR):
                 reloj["t"] += ANTISPAM_COOLDOWN + 1
                 await comprobar_antispam(bot, 1, 2)
-            reloj["t"] += 1  # dentro del cooldown: debe ser rechazado
+            reloj["t"] += 1
             antes = len(bot.user_scan_history[(1, 2)])
             permitido, _ = await comprobar_antispam(bot, 1, 2)
         assert permitido is False
@@ -135,7 +129,6 @@ class TestComprobarAntispam:
     async def test_sin_guild_usa_clave_plana(self, bot):
         await comprobar_antispam(bot, None, 2)
         assert 2 in bot.user_scan_history
-
 
 class TestCheckVtUserLimit:
     @pytest.mark.asyncio
@@ -167,7 +160,6 @@ class TestCheckVtUserLimit:
         for guild_id in (1, 2, 3, 4, 5):
             assert await check_vt_user_limit(bot, guild_id, 2) is True
 
-
 class TestFormatearEspera:
     def test_solo_segundos(self):
         assert formatear_espera(12) == "12s"
@@ -184,11 +176,8 @@ class TestFormatearEspera:
     def test_asyncio_sleep_no_rompe(self):
         assert asyncio.iscoroutinefunction(comprobar_antispam)
 
-
 class TestPersistenciaDeClaves:
-    """La clave en memoria es una tupla (guild_id, user_id). Si al recargar del JSON
-    quedara como lista, (1, 2) y [1, 2] serían claves distintas y el límite horario se
-    perdería en cada reinicio."""
+    """La clave en memoria es una tupla (guild_id, user_id)."""
 
     def test_roundtrip_de_tupla(self):
         from core.database import _restaurar_claves_antispam, _serializar_clave_antispam
@@ -212,9 +201,7 @@ class TestPersistenciaDeClaves:
     def test_ignora_claves_corruptas(self):
         from core.database import _restaurar_claves_antispam
 
-        # "[roto" no es JSON válido y "abc" no es un int: se descartan.
         assert _restaurar_claves_antispam({"[roto": [], "abc": []}) == {}
-        # Un entero sí es una clave válida (formato antiguo, cuando no había tuplas).
         assert _restaurar_claves_antispam({"5": [1.0]}) == {5: [1.0]}
 
     @pytest.mark.asyncio
@@ -229,7 +216,6 @@ class TestPersistenciaDeClaves:
                 reloj["t"] += ANTISPAM_COOLDOWN + 1
                 await comprobar_antispam(bot, 1, 2)
 
-        # Simular un reinicio: volcar a JSON y recargar en otro bot.
         volcado = {_serializar_clave_antispam(k): v for k, v in bot.user_scan_history.items()}
         reiniciado = FakeBot()
         reiniciado.user_scan_history = _restaurar_claves_antispam(volcado)

@@ -25,15 +25,12 @@ DATOS_FILE = {"valor": "documento.pdf", "vt_link": None, "top_text": None}
 import core.config as _cfg
 _EMOJI = [v for v in vars(_cfg).values() if isinstance(v, str) and v.startswith("<:")]
 
-
 def texto_pie(embed) -> str:
     return (embed.footer.text or "") if embed.footer else ""
-
 
 def nombres_campos(embed):
     """Los nombres de campo llevan el emoji del bot como prefijo."""
     return [f.name for f in embed.fields]
-
 
 def etiqueta(nombre: str) -> str:
     """Quita el prefijo de emoji a un nombre de campo."""
@@ -41,7 +38,6 @@ def etiqueta(nombre: str) -> str:
         if nombre.startswith(e):
             return nombre[len(e):].strip()
     return nombre
-
 
 class TestPieDeMarca:
     """El pie es lo que hace identificable al bot. Debe estar en todos."""
@@ -88,7 +84,6 @@ class TestPieDeMarca:
     def test_sin_avatar_no_thumbnail(self):
         assert emb.aviso("t", "d").thumbnail.url is None
 
-
 class TestPrefijoDeMarca:
     @pytest.mark.parametrize("construir", [
         lambda: emb.resultado("url", DATOS_URL, 3),
@@ -97,7 +92,6 @@ class TestPrefijoDeMarca:
     ])
     def test_escudo_en_el_titulo(self, construir):
         assert construir().title.startswith(EMOJI_SHIELD), construir().title
-
 
 class TestPaletaPorSeveridad:
     def test_malicioso_es_ambar(self):
@@ -114,9 +108,7 @@ class TestPaletaPorSeveridad:
 
     @pytest.mark.parametrize("tipo", ["url", "hash", "ip", "file"])
     def test_sospechoso_en_todos_los_tipos(self, tipo):
-        """El color de severidad tiene que distinguir sospechoso de malicioso: es la
-        barra lateral lo primero que se lee, y es la diferencia entre "borra esto" y
-        "mira esto"."""
+        """El color de severidad tiene que distinguir sospechoso de malicioso: es la barra lateral lo primero que se lee, y es la diferencia entre "borra..."""
         datos = {"url": DATOS_URL, "hash": DATOS_HASH, "ip": DATOS_IP, "file": DATOS_FILE}[tipo]
         e = emb.resultado(tipo, {**datos, "veredicto": "sospechoso", "susp": 2}, 0)
         assert e.color == discord.Color(COLOR_SOSPECHOSO)
@@ -149,7 +141,6 @@ class TestPaletaPorSeveridad:
         e = emb.aviso("t", "d", color=emb.COLOR_MALICIOSO)
         assert e.color == discord.Color(COLOR_MALICIOSO)
 
-
 class TestTitulos:
     @pytest.mark.parametrize("tipo,datos,mal,esperado", [
         ("url", DATOS_URL, 3, TITULOS["url_maliciosa"]),
@@ -160,8 +151,6 @@ class TestTitulos:
         ("ip", DATOS_IP, 0, TITULOS["ip_segura"]),
         ("file", DATOS_FILE, 5, TITULOS["archivo_malicioso"]),
         ("file", DATOS_FILE, 0, TITULOS["archivo_seguro"]),
-        # El veredicto viaja en `datos`, no se deduce de `mal`: con 0 detecciones
-        # maliciosas y varias sospechosa el elemento no está limpio.
         ("url", {**DATOS_URL, "veredicto": "sospechoso", "susp": 3}, 0, TITULOS["url_sospechosa"]),
         ("hash", {**DATOS_HASH, "veredicto": "sospechoso", "susp": 1}, 0, TITULOS["hash_sospechoso"]),
         ("ip", {**DATOS_IP, "veredicto": "sospechoso", "susp": 2}, 0, TITULOS["ip_sospechosa"]),
@@ -176,8 +165,7 @@ class TestTitulos:
         assert emb.error_cuota().title.endswith(TITULOS["error_cuota"])
 
     def test_los_tres_errores_llevan_el_mismo_icono(self):
-        """La severidad la comunican el color rojo y el texto; el icono del título
-        se reserva para la marca, así que los tres errores llevan el escudo."""
+        """La severidad la comunican el color rojo y el texto; el icono del título se reserva para la marca, así que los tres errores llevan el escudo."""
         titulos = {
             emb.error_analisis("x").title,
             emb.error_conexion("x").title,
@@ -187,9 +175,7 @@ class TestTitulos:
         assert prefijos == {EMOJI_SHIELD}, f"iconos inconsistentes: {titulos}"
 
     def test_sentence_case_en_titulos(self):
-        """Sentence case: se capitaliza la primera palabra y los ACRÓNIMOS.
-        El resto de palabras van en minúscula, así que "Hash malicioso detectado"
-        es correcto y "Hash Malicioso Detectado" no."""
+        """Sentence case: se capitaliza la primera palabra y los ACRÓNIMOS."""
         for clave, texto in TITULOS.items():
             assert texto[0].isupper(), f"{clave}: {texto!r} no capitaliza la primera palabra"
             for palabra in texto.split()[1:]:
@@ -203,7 +189,6 @@ class TestTitulos:
 
     def test_titulos_unicos(self):
         assert len(set(TITULOS.values())) == len(TITULOS)
-
 
 class TestGuardiaDeTitulosViejos:
     """Si un título viejo reaparece en el código, el rediseño se ha deshecho."""
@@ -243,11 +228,7 @@ class TestGuardiaDeTitulosViejos:
             assert "\\u200b" not in texto, f"el truco \\u200b sigue en {ruta}"
 
     def test_sin_emoji_unicode(self):
-        """Solo emojis personalizados. Un emoji unicode se vería plano y distinto
-        al resto del set, que es justo lo que rompe la identidad visual."""
-        # Rangos de emoji unicode y símbolo. Un rango amplio a propósito: mejor un
-        # falso positivo que dejar pasar uno, como el U+23F0 del cronómetro que
-        # había en reboot.py.
+        """Solo emojis personalizados. Un emoji unicode se vería plano y distinto al resto del set, que es justo lo que rompe la identidad visual."""
         patron = re.compile(
             "[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U00002B00-\U00002BFF"
             "\U00002300-\U000023FF\U00002190-\U000021FF\U0000FE0F]"
@@ -256,7 +237,6 @@ class TestGuardiaDeTitulosViejos:
             if ruta.endswith("ui/embed.py"):
                 continue
             encontrados = set(patron.findall(texto))
-            # La flecha "→" se usa como separador en los log.debug(); no es un emoji.
             encontrados.discard("→")
             assert not encontrados, f"emoji unicode en {ruta}: {encontrados}"
 
@@ -268,23 +248,18 @@ class TestGuardiaDeTitulosViejos:
             assert valor.startswith("<:") and valor.endswith(">"), f"{nombre} no es personalizado: {valor!r}"
             assert ":" in valor[2:-1], f"{nombre} mal formado: {valor!r}"
 
-
 class TestServerHostname:
-    """Conectar por IP rompe el TLS salvo que se diga a aiohttp cuál es el
-    hostname real: sin esto, cualquier CDN (media.discordapp.net) falla con
-    CERTIFICATE_VERIFY_FAILED y el embed muestra un traceback crudo."""
+    """Conectar por IP rompe el TLS salvo que se diga a aiohttp cuál es el hostname real: sin esto, cualquier CDN (media.discordapp.net) falla con..."""
 
     def test_las_tres_rutas_pasan_server_hostname(self):
         with open(os.path.join(RAIZ, "core/utils.py"), encoding="utf-8") as fh:
             fuente = fh.read()
-        # url_es_imagen, expandir_url y descargar_url_segura
         for fn in ("url_es_imagen", "expandir_url", "descargar_url_segura"):
             bloque = fuente.split(f"async def {fn}")[1].split("\nasync def")[0].split("\ndef ")[0]
             assert "server_hostname=hostname" in bloque, f"{fn} conecta por IP sin server_hostname"
 
     def test_aiohttp_esta_por_encima_de_la_version_con_el_parche(self):
-        """CVE-2026-54275: hasta 3.14.0 el server_hostname no entraba en la clave del
-        pool, así que una conexión reutilizada se saltaba la comprobación SNI."""
+        """CVE-2026-54275: hasta 3.14.0 el server_hostname no entraba en la clave del pool, así que una conexión reutilizada se saltaba la comprobación SNI."""
         with open(os.path.join(RAIZ, "requirements.txt"), encoding="utf-8") as fh:
             requisitos = fh.read()
         match = re.search(r"^aiohttp==(\d+)\.(\d+)\.(\d+)", requisitos, re.M)
@@ -302,8 +277,6 @@ class TestServerHostname:
     def test_motivo_legible_nunca_devuelve_el_traceback(self):
         from core.utils import _motivo_legible
 
-        # Se usan excepciones propias en vez de las de aiohttp: sus constructores
-        # exigen objetos de conexión válidos y aquí solo importa el mapeo por tipo.
         class _TooManyRedirects(aiohttp.TooManyRedirects):
             def __init__(self):
                 Exception.__init__(self, "too many redirects")
@@ -318,8 +291,7 @@ class TestServerHostname:
             pass
 
         class _Explosivo(Exception):
-            """Su __str__ revienta, como el de ClientConnectorError de aiohttp
-            cuando el objeto no tiene _conn_key."""
+            """Su __str__ revienta, como el de ClientConnectorError de aiohttp cuando el objeto no tiene _conn_key."""
 
             def __str__(self):
                 raise AttributeError("no tiene _conn_key")
@@ -341,16 +313,8 @@ class TestServerHostname:
             assert "_ssl.c" not in motivo, motivo
             assert len(motivo) < 80, motivo
 
-
 class TestElLogSiempreDiceQuien:
-    """Ningún log de amenaza puede salir sin el autor.
-
-    El log del canal es donde un moderador decide a quién banea. `emb.amenaza` ya lo
-    llevaba, pero `emb.nsfw` no lo recibía: el embed salía con el elemento y el motivo
-    y nada más, mientras los botones de Ban/Kick sí apuntaban al autor correcto. Es decir,
-    un moderador podía banear a alguien que el propio log no nombraba, y sin el ID no
-    había forma de comprobar si eran la misma persona.
-    """
+    """Ningún log de amenaza puede salir sin el autor."""
 
     @staticmethod
     def _usuario():
@@ -369,12 +333,7 @@ class TestElLogSiempreDiceQuien:
         assert any("Usuario" in f.name for f in e.fields)
 
     def test_ambos_formatean_el_usuario_igual(self):
-        """Un moderador no debería aprender dos formatos para leer quién publicó qué.
-
-        Los nombres del resto de campos sí difieren, y a propósito: un threat de URL y
-        una imagen no tienen la misma información. Lo que tiene que ser igual es cómo se
-        identifica a la persona, que es lo que se lee en los dos.
-        """
+        """Un moderador no debería aprender dos formatos para leer quién publicó qué."""
         u = self._usuario()
         n = emb.nsfw("Imagen NSFW", "foto.png", "d", u)
         a = emb.amenaza("URL", "http://x", "d", u)
@@ -388,25 +347,13 @@ class TestElLogSiempreDiceQuien:
         assert _autor(n), "el embed de NSFW tiene que identificar al autor"
 
     def test_el_elemento_va_en_code_block(self):
-        """Un nombre de archivo o una URL es texto de atacante: sin code block puede
-        inyectar markdown y romper la maquetación del log."""
+        """Un nombre de archivo o una URL es texto de atacante: sin code block puede inyectar markdown y romper la maquetación del log."""
         e = emb.nsfw("Imagen NSFW", "`inyeccion`", "d", self._usuario())
         elemento = next(f for f in e.fields if "Elemento" in f.name)
         assert elemento.value.startswith("```") and elemento.value.endswith("```")
 
-
 class TestElLogDiceLoQueRealmentePasa:
-    """El texto del log tiene que salir del veredicto, no de que "no sea NSFW".
-
-    El embed que sale en tu captura decía "**CONTENIDO RESTRINGIDO** resultó
-    **malicioso**", con un botón de banear debajo. `emb.amenaza` escribía "resultó
-    malicioso" en el texto y se usaba para TODO veredicto que no fuera NSFW, así que el
-    contenido restringido —que el bot define como "avisa pero no borra"— salía como
-    malware. Un moderador que se fiara del texto podía banear a alguien por una cerveza.
-
-    Estos tests fijan que el texto siga al veredicto, incluido el color: el rojo de
-    "requiere acción" no es el mismo aviso que un dislike por una foto de arma en un juego.
-    """
+    """El texto del log tiene que salir del veredicto, no de que "no sea NSFW"."""
 
     @staticmethod
     def _usuario():
@@ -437,17 +384,13 @@ class TestElLogDiceLoQueRealmentePasa:
         assert e is not None and e.description
 
     def test_el_pie_no_sigue_diciendo_amenaza_a_todo(self):
-        """El pie dice "Amenaza · Contenido restringido", que sí es un poco incoherente,
-        pero cambiarlo rompería el contrato de títulos; lo que no puede pasar es que el
-        cuerpo diga una cosa y el veredicto otra."""
+        """El pie dice "Amenaza · Contenido restringido", que sí es un poco incoherente, pero cambiarlo rompería el contrato de títulos; lo que no puede..."""
         e = emb.amenaza("Contenido restringido", "i.png", "Alcohol", self._usuario(),
                         veredicto="restringido")
         assert "Amenaza" in (e.footer.text if e.footer else "")
 
-
 class TestEnlaceAlMensaje:
-    """El log de amenaza es un registro, y un registro sin el mensaje al que se refiere
-    obliga a buscarlo a mano."""
+    """El log de amenaza es un registro, y un registro sin el mensaje al que se refiere obliga a buscarlo a mano."""
 
     def test_el_enlace_lleva_a_guild_canal_y_mensaje(self):
         enlace = emb.enlace_mensaje(1, 10, 100)
@@ -470,7 +413,6 @@ class TestEnlaceAlMensaje:
         e = emb.amenaza("URL", "http://x", "d", u, mensaje="")
         assert not any("Origen" in f.name for f in e.fields), [f.name for f in e.fields]
 
-
 class TestCampos:
     def test_vocabulario_cerrado_de_campos(self):
         permitidos = {"URL", "Hash", "IP", "Archivo", "Detectado por", "VirusTotal", "Detalle"}
@@ -483,7 +425,6 @@ class TestCampos:
     def test_campos_valor_que_ya_ordena(self):
         e = emb.resultado("url", DATOS_URL, 3)
         assert [etiqueta(n) for n in nombres_campos(e)] == ["URL", "Detectado por", "VirusTotal"]
-        # El elemento se identifica con el emoji de huella y el link con el de enlace.
         assert nombres_campos(e)[0].startswith(EMOJI_FINGERPRINT)
         assert nombres_campos(e)[2].startswith(EMOJI_LINK)
 
@@ -512,14 +453,12 @@ class TestCampos:
         assert "12345" in next(f.value for f in e.fields if f.name == "ID")
 
     def test_amenaza_escapa_el_valor_en_code_block(self):
-        """El valor viene de un mensaje de usuario: si no va en code block podría
-        inyectar markdown y romper la maquetación del embed de moderación."""
+        """El valor viene de un mensaje de usuario: si no va en code block podría inyectar markdown y romper la maquetación del embed de moderación."""
         malicioso = "http://x\n**inyectado**"
         u = type("U", (), {"mention": "<@1>", "id": 1})()
         e = emb.amenaza("URL", malicioso, "d", u)
         campo = next(f for f in e.fields if f.name.endswith("Valor"))
         assert campo.value.startswith("```") and campo.value.endswith("```")
-
 
 class TestRenderOnRead:
     def test_resultado_es_puro(self):
@@ -554,7 +493,6 @@ class TestRenderOnRead:
         assert hidratado.color == e.color
         assert [f.name for f in hidratado.fields] == [f.name for f in e.fields]
 
-
 class TestBarra:
     def test_barra_rellena(self):
         assert emb.resultado_barra(100.0, 10, 10).startswith("█" * 10)
@@ -569,17 +507,8 @@ class TestBarra:
     def test_barra_acota_por_encima_de_100(self):
         assert emb.resultado_barra(150, 15, 10).count("░") == 0
 
-
 class TestAmenazaAgrupada:
-    """El log agrupado se veía mal en producción: el campo salía
-    `Urlhttps://www.erome.com/ · URL`.
-
-    La causa era un desajuste de contrato entre quien construye la lista y quien la
-    dibuja: el handler mete `(tipo, valor, detalle, elemento_id)` y esta función lo
-    desempaquetaba como `(tipo, valor, detalle, veredicto)`. Así que `veredicto` recibía
-    `url:https://www.erome.com/`, y de `veredicto.capitalize()` salía el texto entero
-    pegado al nombre del campo.
-    """
+    """El log agrupado se veía mal en producción: el campo salía `Urlhttps://www.erome.com/ · URL`."""
 
     @staticmethod
     def _usuario():
@@ -634,12 +563,7 @@ class TestAmenazaAgrupada:
         assert len(usuarios) == 1, [f.name for f in e.fields]
 
     def test_no_supera_el_limite_de_campos_de_discord(self):
-        """Discord da 25 campos por embed y un mensaje puede traer más detecciones.
-
-        Lo que no cabe se cuenta en un campo propio. Callárselo sería peor que
-        recortarlo: el moderador vería un aviso con seis detecciones de un mensaje que
-        tenía catorce y no tendría forma de saberlo.
-        """
+        """Discord da 25 campos por embed y un mensaje puede traer más detecciones."""
         e = self._embed([("URL", f"https://a.test/{i}", "3 detecciones", f"url:{i}")
                          for i in range(20)])
         assert len(e.fields) <= 25, len(e.fields)
@@ -647,14 +571,8 @@ class TestAmenazaAgrupada:
         assert restante is not None, [f.name for f in e.fields]
         assert "10" in restante.name, restante.name
 
-
 class TestElLogAgrupadoSeLeeBien:
-    """Layout y pluralización del aviso agrupado.
-
-    Lo que se veía en producción: el detalle ("1 detecciones") colgaba debajo del recuadro
-    del code block, como si estuviese fuera del campo, y con una sola detección el texto
-    decía "1 detecciones", que hace dudar de si el contador es real.
-    """
+    """Layout y pluralización del aviso agrupado."""
 
     @staticmethod
     def _usuario():

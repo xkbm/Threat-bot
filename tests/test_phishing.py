@@ -1,20 +1,8 @@
-"""Anti-phishing local.
-
-Dos cosas difíciles, y las dos están cubiertas aquí:
-
-1. `rnicrosoft.com` NO se detectaba cuando se comparaba primero el texto normalizado: al
-   aplicarle los homoglifos se convierte en "microsoft", y eso se leía como la marca
-   legítima. El orden correcto es comparar **crudo** primero, y si en crudo no es la marca
-   pero normalizado sí, eso es precisamente una imitación.
-2. Los dominios reales que contienen la marca (`cdn.discordapp.com`,
-   `store.steampowered.com`) salían como phishing. Sin lista de dominios legítimos, el
-   detector marca ruido y un moderador acaba ignorándolo.
-"""
+"""Anti-phishing local."""
 
 import pytest
 
 from core.phishing import DOMINIOS_LEGITIMOS, MARCAS, _host_de, detectar, es_phishing
-
 
 class TestVerdaderosPositivos:
     @pytest.mark.parametrize(
@@ -44,7 +32,6 @@ class TestVerdaderosPositivos:
         r = detectar("https://xn--discord-ypa.com/gift")
         assert r.es_phishing is True
         assert "punycode" in r.razon
-
 
 class TestVerdaderosNegativos:
     """La parte que importa: un detector que marca de más acaba ignorándose."""
@@ -87,14 +74,9 @@ class TestVerdaderosNegativos:
         assert es_phishing("https://blog.tk/post") is False
 
     def test_credenciales_en_la_url_se_ignoran(self):
-        """`https://discord.com@evil.io` lleva realmente a evil.io.
-
-        Discord y los navegadores muestran `evil.io` como destino, así que no suplanta a
-        Discord visualmente. Lo importante es que el host que se analiza es el de verdad.
-        """
+        """`https://discord.com@evil.io` lleva realmente a evil.io."""
         assert _host_de("https://discord.com@evil.io/gift") == "evil.io"
         assert es_phishing("https://discord.com@evil.io/gift") is False
-
 
 class TestDominiosOficiales:
     def test_todo_dominio_legitimo_pasa_el_filtro(self):
@@ -105,7 +87,6 @@ class TestDominiosOficiales:
         for dominio in DOMINIOS_LEGITIMOS:
             assert dominio == dominio.lower() and dominio == dominio.strip()
 
-
 class TestMarcas:
     def test_ninguna_marca_esta_repetida(self):
         assert len(MARCAS) == len(set(MARCAS))
@@ -113,7 +94,6 @@ class TestMarcas:
     def test_las_marcas_no_son_dominios_completos(self):
         for m in MARCAS:
             assert "." not in m, m
-
 
 class TestRobustez:
     @pytest.mark.parametrize(
@@ -139,16 +119,8 @@ class TestRobustez:
         for url in ("https://discord.com", "https://rnicrosoft.com", "http://8.8.8.8"):
             assert es_phishing(url) is detectar(url).es_phishing
 
-
 class TestNoBloqueaElBot:
-    """El detector corre en serie, dentro del bucle de URLs y antes de la API.
-
-    Medido antes del tope: una URL con una etiqueta de 200 caracteres pasaba de 2 ms a
-    33 ms, y `discord.com.` seguido de 300 caracteres llegaba a 59 ms. Con cinco enlaces en
-    un mensaje son ~300 ms de CPU en el event loop, lo que atasca el resto del bot: otros
-    mensajes, reacciones y comandos. Es un fallo de rendimiento silencioso: nada falla, todo
-    va lento.
-    """
+    """El detector corre en serie, dentro del bucle de URLs y antes de la API."""
 
     @pytest.mark.parametrize(
         "url",
@@ -167,8 +139,6 @@ class TestNoBloqueaElBot:
         t = time.perf_counter()
         detectar(url)
         ms = (time.perf_counter() - t) * 1000
-        # El presupuesto es holgado a propósito: en un portátil esto son microsegundos
-        # siendo generoso. Antes este mismo test tardaba 59 ms.
         assert ms < 25, f"{url[:40]}... tardó {ms:.1f} ms"
 
     def test_el_tope_no_pierde_detecciones_reales(self):
@@ -176,7 +146,6 @@ class TestNoBloqueaElBot:
         assert detectar("https://rnicrosoft.com/gift").es_phishing
         assert detectar("https://netfliix-to-free.club").es_phishing
         assert detectar("https://paypa1-secure.tk/login").es_phishing
-        # Y una marca preceded de relleno largo sigue detectándose por el prefijo.
         assert detectar("https://discord.com." + "x" * 300 + ".io").es_phishing
 
     def test_una_etiqueta_larga_no_puede_reventar_el_coste(self):
@@ -185,14 +154,12 @@ class TestNoBloqueaElBot:
 
         from core.phishing import _distancia
 
-        # El tope de 32 chars es la garantia: mas alla, no se compara por similitud.
         assert 32 > len("microsoft")
         t = time.perf_counter()
         for _ in range(33):
             _distancia("a" * 32, "discord")
         ms = (time.perf_counter() - t) * 1000
         assert ms < 50, f"33 comparaciones tardaron {ms:.1f} ms"
-
 
 class TestNoGastaCuota:
     """El detector es local a propósito: con plan gratis cada request cuenta."""

@@ -1,28 +1,10 @@
-"""SightEngine: parseo de respuestas y veredictos.
-
-Cada test usa una respuesta con la forma real que documenta SightEngine. Cuatro defectos
-quedan fijados aquí:
-
-- `nudity` se leía solo por `raw` (material tipo X) y se descartaba `partial`, que es
-  bikini, lencería y escote: lo que de verdad llega a un servidor.
-- `weapon` tomaba el máximo de todas sus clases, incluidas `firearm_toy` y
-  `firearm_gesture`: un juguete marcaba contenido restringido.
-- Cualquier fallo devolvía `models = {}`, y un dict vacío se leía como "seguro".
-- `nudity-2.1` se leía con las claves de `nudity-1.x` (`raw`/`partial`), que en el 2.1 no
-  existen. Como `_a_float(None)` da `0.0`, la detección de desnudez llevaba desde la
-  migración al 2.1 puntuando 0.0 en todas las imágenes del mundo. Ver
-  `TestNudity21`.
-"""
+"""SightEngine: parseo de respuestas y veredictos."""
 
 import pytest
 
 from api import sightengine as se
 from core.veredictos import Veredicto
 
-# Respuesta de `nudity-2.1` tal como la publica SightEngine, campo por campo. Los nombres
-# de este dict son la contrato: si algún día se cambian, este test falla y hay que ir a
-# la documentación, no a adivinar. `suggestive_classes` trae dentro
-# `cleavage_categories` con un `none: 0.99` que es "no hay escote", no "escote al 99%".
 NUDITY_2_1_LIMPIA = {
     "status": "success",
     "nudity": {
@@ -63,7 +45,6 @@ NUDITY_2_1_LIMPIA = {
     "offensive": {"prob": 0.001},
 }
 
-
 def _nudity_2_1(**cambios):
     """Copia de la respuesta real con los campos de `nudity` modificados."""
     respuesta = {k: (dict(v) if isinstance(v, dict) else v) for k, v in NUDITY_2_1_LIMPIA.items()}
@@ -71,14 +52,8 @@ def _nudity_2_1(**cambios):
     respuesta["nudity"].update(cambios)
     return respuesta
 
-
 class TestNudity21:
-    """El esquema real de `nudity-2.1`, que no tiene `raw` ni `partial`.
-
-    Estos tests son la razón de que la suite no lo pillara: TODOS los de parseo de
-    nudity usaban respuestas de `nudity-1.x`, así que la suite validaba el esquema viejo y
-    la migración al 2.1 se dio por buena sin comprobar nunca una respuesta del 2.1.
-    """
+    """El esquema real de `nudity-2.1`, que no tiene `raw` ni `partial`."""
 
     def test_una_respuesta_del_2_1_no_tiene_raw_ni_partial(self):
         """El contrato de entrada. Si esto deja de ser cierto, el esquema cambió."""
@@ -86,23 +61,14 @@ class TestNudity21:
         assert "partial" not in NUDITY_2_1_LIMPIA["nudity"]
 
     def test_imagen_limpia_no_es_un_cero_artificial(self):
-        """Antes salía 0.0 exacto, la firma de `_a_float(None)` sobre un campo inexistente.
-
-        Con el esquema real, una imagen limpia da el ruido de fondo del detector (0.01),
-        no un cero. La diferencia parece pequeña pero es la diferencia entre "el detector
-        dijo que no" y "no supimos leer al detector".
-        """
+        """Antes salía 0.0 exacto, la firma de `_a_float(None)` sobre un campo inexistente."""
         m = se.parsear_modelos(_nudity_2_1())
         assert m["nudity_raw"] > 0.0
         assert m["nudity_partial"] > 0.0
         assert se.evaluar_contenido(m)[0] is Veredicto.SEGURO
 
     def test_el_none_de_las_categorias_no_cola_como_desnudez(self):
-        """`cleavage_categories` lleva un `none: 0.99` que significa "no hay escote".
-
-        Leerlo como si fuera una señal de contenido marcaría TODAS las imágenes del mundo
-        como desnudez parcial, y en modo estricto borraría fotos normales.
-        """
+        """`cleavage_categories` lleva un `none: 0.99` que significa "no hay escote"."""
         m = se.parsear_modelos(_nudity_2_1())
         assert m["nudity_partial"] < 0.5, m["nudity_partial"]
 
@@ -130,8 +96,7 @@ class TestNudity21:
         assert (m["nudity_raw"], m["nudity_partial"]) == (0.9, 0.1)
 
     def test_esquema_desconocido_es_ilegible_y_no_un_cero(self):
-        """Un bloque presente con un esquema que no se reconoce es peor que uno ausente:
-        aparenta estar mirado. Tiene que salir como ilegible."""
+        """Un bloque presente con un esquema que no se reconoce es peor que uno ausente: aparenta estar mirado. Tiene que salir como ilegible."""
         assert se._modelos_ilegibles({"nudity": {"campo_inventado": 0.5}}, ["nudity-2.1"]) == [
             "nudity-2.1"
         ]
@@ -141,15 +106,13 @@ class TestNudity21:
         assert se._modelos_ilegibles(NUDITY_2_1_LIMPIA, pedidos) == []
 
     def test_modelo_que_no_vuelve_es_ilegible(self):
-        """La comprobación es por modelo, no "al menos uno": antes bastaba con que volviera
-        cualquiera para dar el análisis por bueno y rellenar el resto de ceros."""
+        """La comprobación es por modelo, no "al menos uno": antes bastaba con que volviera cualquiera para dar el análisis por bueno y rellenar el resto de..."""
         respuesta = {k: v for k, v in NUDITY_2_1_LIMPIA.items() if k != "nudity"}
         ilegibles = se._modelos_ilegibles(respuesta, ["nudity-2.1", "weapon"])
         assert ilegibles == ["nudity-2.1"]
 
     def test_la_comprobacion_usa_lo_que_se_pidio_de_verdad(self):
-        """Tras reintentar con menos modelos, exigir el `nudity` original daría error
-        siempre en una cuenta que no lo tenga."""
+        """Tras reintentar con menos modelos, exigir el `nudity` original daría error siempre en una cuenta que no lo tenga."""
         respuesta = {k: v for k, v in NUDITY_2_1_LIMPIA.items() if k != "nudity"}
         assert se._modelos_ilegibles(respuesta, ["weapon", "alcohol", "offensive"]) == []
 
@@ -157,7 +120,6 @@ class TestNudity21:
         """La documentación muestra `alcohol` en las dos formas según la página."""
         assert se.parsear_modelos({"alcohol": {"prob": 0.8}})["alcohol"] == 0.8
         assert se.parsear_modelos({"alcohol": 0.8})["alcohol"] == 0.8
-
 
 class TestParseoNudity:
     def test_ambos_campos_se_leen(self):
@@ -187,7 +149,6 @@ class TestParseoNudity:
         m = se.parsear_modelos({"nudity": {"raw": 0.02, "partial": 0.05, "safe": 0.93}})
         assert se.evaluar_contenido(m)[0] is Veredicto.SEGURO
 
-
 class TestParseoWeapon:
     def test_arma_real_cuenta(self):
         m = se.parsear_modelos({"weapon": {"classes": {"firearm": 0.95, "knife": 0.01}}})
@@ -215,7 +176,6 @@ class TestParseoWeapon:
         })
         assert m["weapon"] == 0.88
         assert se.evaluar_contenido(m)[0] is Veredicto.RESTRINGIDO
-
 
 class TestParseoOtros:
     def test_gore(self):
@@ -253,7 +213,6 @@ class TestParseoOtros:
         assert set(m) == set(se.CLAVES_CONTENIDO)
         assert all(v == 0.0 for v in m.values())
 
-
 class TestSeparacionDeVeredictos:
     def test_alcohol_es_restringido_no_nsfw(self):
         """Una cerveza no es pornografía: antes borraba el mensaje."""
@@ -290,7 +249,6 @@ class TestSeparacionDeVeredictos:
     def test_umbrales_desconocidos_no_rompen(self):
         m = se.parsear_modelos({"nudity": {"raw": 0.1, "partial": 0.1}})
         assert se.evaluar_contenido(m, {"clave_inventada": 0.0})[0] is Veredicto.SEGURO
-
 
 class TestNuncaSeguroPorOmision:
     """El defecto más grave: un fallo se reportaba como "seguro"."""
@@ -330,7 +288,6 @@ class TestNuncaSeguroPorOmision:
         _, _, models, _ = se._fallo(se.ERROR_SIN_MODELOS, "la respuesta no incluye los modelos pedidos")
         assert se.evaluar_contenido(models)[0] is Veredicto.ERROR
 
-
 class TestSinClavesConfiguradas:
     @staticmethod
     def _sin_cache(monkeypatch):
@@ -351,7 +308,6 @@ class TestSinClavesConfiguradas:
         assert is_nsfw is False
         assert se.es_error(models) is True
         assert models["error"] == se.ERROR_SIN_CLAVES
-        # Lo que hay que comprobar: NO es "seguro".
         assert se.evaluar_contenido(models)[0] is Veredicto.ERROR
 
     @pytest.mark.asyncio
@@ -376,14 +332,8 @@ class TestSinClavesConfiguradas:
         assert models["error"] == se.ERROR_SIN_CUOTA
         assert se.evaluar_contenido(models)[0] is Veredicto.ERROR
 
-
 class TestClaseDeError400:
-    """Un 400 de SightEngine puede ser varias cosas y cada una necesita su mensaje.
-
-    Antes todo 400 se traducía a `too_large`. Si la cuenta no tenía `gore-2.0`, todas
-    las imágenes se reportaban como "demasiado grandes", que además de ser falso
-    impedíadiagnosticarlo.
-    """
+    """Un 400 de SightEngine puede ser varias cosas y cada una necesita su mensaje."""
 
     def test_modelo_no_disponible(self):
         cuerpo = {"error": {"type": "BadRequest", "message": "Model gore-2.0 is not supported"}}
@@ -409,7 +359,6 @@ class TestClaseDeError400:
         cuerpo = {"error": "unsupported model"}
         assert se._clasificar_400(cuerpo)[0] == se.ERROR_MODELO_NO_DISPONIBLE
 
-
 class TestListaDeModelosConFallback:
     def test_el_primero_es_el_que_usa_el_calculo_de_cuota(self):
         """Si divergieran, la cuota contaría modelos que nunca se piden."""
@@ -429,15 +378,12 @@ class TestListaDeModelosConFallback:
         assert se.MODELOS_CON_FALLBACK[-1] in ("offensive", "nudity-2.1")
 
     def test_todos_empiezan_por_nudity_mientras_se_pueda(self):
-        """`nudity` es el motivo de usar SightEngine: no debe desaparecer antes que
-        los demás."""
+        """`nudity` es el motivo de usar SightEngine: no debe desaparecer antes que los demás."""
         for lista in se.MODELOS_CON_FALLBACK[:-1]:
             assert "nudity-2.1" in lista
-
 
 class TestClaveDeCache:
     def test_la_clave_cambio_de_version(self):
         """Las entradas viejas guardan otra forma de `models` y no se pueden reparsear."""
         assert "nsfw2:" in "nsfw2:abc"
-        # La clave nueva no debe colisionar con la antigua.
         assert "nsfw:abc" != "nsfw2:abc"

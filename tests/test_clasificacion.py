@@ -1,16 +1,10 @@
-"""Detección por magic bytes.
-
-El caso que motiva el módulo: `malware.png` con cabecera PE. Discord lo sirve como
-`image/png`, la clasificación por extensión lo llama imagen y el malware nunca llega a
-VirusTotal.
-"""
+"""Detección por magic bytes."""
 
 import pytest
 
 from core import filetypes as F
 from core.filetypes import TipoContenido
 from core.utils import verificar_nombre
-
 
 class TestImagenes:
     @pytest.mark.parametrize(
@@ -41,7 +35,6 @@ class TestImagenes:
     def test_svg_sin_xml_previo_tambien(self):
         assert F.detectar(b'<svg viewBox="0 0 1 1"></svg>').formato == "svg"
 
-
 class TestElBugDeMalwarePng:
     def test_png_con_cabecera_pe_es_ejecutable(self):
         """El caso del que sale todo el módulo: extensión .png, bytes de ejecutable."""
@@ -52,7 +45,6 @@ class TestElBugDeMalwarePng:
 
     def test_extension_png_por_defecto_ios_y_bytes_pe(self):
         """Lo que hacía Discord: content_type image/png y contenido malicioso."""
-        # `es_imagen` (por extensión) dice que sí; los bytes dicen que no.
         import os
 
         from core.utils import es_imagen
@@ -61,9 +53,7 @@ class TestElBugDeMalwarePng:
             filename = "malware.png"
             content_type = "image/png"
 
-        # La pista por extensión sigue diciendo "imagen": por eso no puede decidir.
         extension_dice_imagen = F.mime_de_extension(AdjuntoFalso.filename) == "image/png"
-        # Pero los bytes mandan.
         assert extension_dice_imagen
         assert F.detectar(b"MZ\x90\x00").tipo is TipoContenido.EJECUTABLE
         assert os.path.exists("core/filetypes.py")
@@ -71,7 +61,6 @@ class TestElBugDeMalwarePng:
     def test_pe_tiene_prioridad_sobre_ole_ambos_documentos_visibles(self):
         assert F.detectar(b"MZ\x00\x00").formato == "pe"
         assert F.detectar(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 40).formato == "ole"
-
 
 class TestEjecutables:
     @pytest.mark.parametrize(
@@ -88,7 +77,6 @@ class TestEjecutables:
         deteccion = F.detectar(datos)
         assert deteccion.tipo is TipoContenido.EJECUTABLE
         assert deteccion.formato == formato
-
 
 class TestDocumentos:
     @pytest.mark.parametrize(
@@ -110,14 +98,12 @@ class TestDocumentos:
         datos = b"PK\x03\x04" + b"[Content_Types].xml" + b"\x00" * 40
         assert F.detectar(datos).formato == "ooxml"
 
-
 class TestDesconocido:
     @pytest.mark.parametrize("datos", [b"", b"hola mundo", b"\x01\x02\x03\x04\x05", b"{}"])
     def test_bytes_sin_firma_no_se_inventan_tipo(self, datos):
         """Ante la duda, desconocido: es lo que lleva el archivo a VirusTotal."""
         assert F.detectar(datos).tipo is TipoContenido.DESCONOCIDO
         assert not F.detectar(datos).es_imagen
-
 
 class TestMismatchMime:
     def test_png_que_sirve_ejecutable_se_marca(self):
@@ -144,7 +130,6 @@ class TestMismatchMime:
         deteccion = F.detectar(b"%PDF-1.7")
         assert F.hay_mismatch_mime(deteccion, "image/png") == "image/png"
 
-
 class TestSoloLeeCabecera:
     def test_no_necesita_el_archivo_entero(self):
         """Solo mira los primeros 4KB: un archivo de 32MB se clasifica igual de rápido."""
@@ -155,13 +140,8 @@ class TestSoloLeeCabecera:
         datos = b"\x00" * 4096 + b"\x89PNG\r\n\x1a\n"
         assert F.detectar(datos).tipo is TipoContenido.DESCONOCIDO
 
-
 class TestVerificarNombreCompartida:
-    """`_procesar_archivo` e `_procesar_imagen` deben sacar las mismas señales.
-
-    Antes estas comprobaciones vivían dentro del handler de archivos, así que una
-    imagen nunca las obtenía: un `foto.exe.png` se colaba sin aviso.
-    """
+    """`_procesar_archivo` e `_procesar_imagen` deben sacar las mismas señales."""
 
     def test_extension_que_miente_sobre_el_tipo_declarado(self):
         """`.png` pero Discord sirve `text/html`: el scam de la página falsa."""
@@ -214,13 +194,8 @@ class TestVerificarNombreCompartida:
     @pytest.mark.parametrize(
         "nombre,content_type",
         [
-            # El código antiguo comprobaba .jpg y .jpeg explícitamente. Sin el alias
-            # "jpg" en el mapa de MIMEs, `foto.jpg` se saltaba la comprobación entera.
             ("foto.jpg", "text/html"),
             ("foto.jpeg", "text/html"),
-            # `application/octet-stream` ya no está aquí a propósito: es "no lo sé",
-            # no una contradicción, y Discord lo devuelve para subidas legítimas.
-            # Y las demás que tampoco deben colarse.
             ("foto.bmp", "image/png"),
             ("foto.webp", "image/png"),
             ("foto.gif", "image/png"),
@@ -228,11 +203,7 @@ class TestVerificarNombreCompartida:
         ],
     )
     def test_toda_extension_conocida_se_comprueba(self, nombre, content_type):
-        """Cada extensión con MIME conocido tiene que poder dar aviso.
-
-        Regresión: `mime_de_extension` devolvía None para `.jpg` porque el mapa solo
-        tenía "jpeg", y con None la comparación se saltaba sin avisar.
-        """
+        """Cada extensión con MIME conocido tiene que poder dar aviso."""
         _, wm = verificar_nombre(nombre, content_type)
         assert wm != "", f"{nombre} con {content_type} debería dar aviso"
 
@@ -254,16 +225,7 @@ class TestVerificarNombreCompartida:
         assert verificar_nombre(nombre, content_type) == (False, "")
 
 class TestElAvisoDeNombreNoSeDisparaEnFalsosPositivos:
-    """Regresión: una imagen normal marcada como nombre sospechoso.
-
-    La comparación era nombre contra `Content-Type`, que es lo que *declara* Discord, no
-    lo que el archivo contiene. Discord sirve `application/octet-stream` para montones de
-    subidas legítimas, así que cualquier imagen normal acababa con el aviso puesto y con
-    un icono de sospecha en vez del check verde.
-
-    Ahora, si se pudieron leer los bytes, esos son la verdad y se comparan contra el
-    nombre. `octet-stream` solo se acepta como "no lo sé", nunca como contradicción.
-    """
+    """Regresión: una imagen normal marcada como nombre sospechoso."""
 
     PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
     JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 40

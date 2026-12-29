@@ -1,20 +1,10 @@
-"""Cuota de SightEngine: espaciado por segundo y caché de fallos.
-
-Dos cosas que costaban cuota sin que se notara:
-
-1. `SE_MAX_REQUESTS_PER_SECOND` estaba declarado y no se aplicaba en ningún sitio. El plan
-   gratuito da 1 req/s, así que una ráfaga de imágenes se llenaba de 429.
-2. Ninguna ruta de fallo se cacheaba. La cara es `sin_modelos`, que es un **200**: la API
-   respondió y cobró sus operaciones, y al no cachearse cada reaparición de esa imagen
-   volvía a pagar las 5. Con 2.000 operaciones al mes, 400 imágenes quemadas.
-"""
+"""Cuota de SightEngine: espaciado por segundo y caché de fallos."""
 
 import time
 
 import pytest
 
 from core.config import EXPIRACION
-
 
 class TestElEspaciadoPorSegundo:
     @pytest.mark.asyncio
@@ -54,7 +44,6 @@ class TestElEspaciadoPorSegundo:
             "el plan gratuito de SightEngine permite 1 petición por segundo"
         )
 
-
 class TestReservaPorPeticion:
     def test_el_reintento_consume_tantas_ops_como_peticiones(self):
         """El fallo que existía: una reserva para hasta cinco peticiones."""
@@ -67,7 +56,6 @@ class TestReservaPorPeticion:
             "distinguen y el test no mide nada"
         )
         assert SE_OPS_PER_CALL == 4
-
 
 class TestCacheDeFallosDeSightEngine:
     @pytest.mark.asyncio
@@ -94,7 +82,7 @@ class TestCacheDeFallosDeSightEngine:
                 return False
 
             async def json(self):
-                return {"status": "success"}      # 200, pero ningún modelo
+                return {"status": "success"}
 
         class _Sesion:
             def post(self, *a, **k):
@@ -110,7 +98,6 @@ class TestCacheDeFallosDeSightEngine:
             guardados.append(tipo)
 
         async def _miss(*a, **k):
-            # Ambas cachés devuelven la tupla de 3; un None aquí se desempaqueta.
             return None, None, 0
 
         async def _nada(*a, **k):
@@ -164,13 +151,7 @@ class TestCacheDeFallosDeSightEngine:
 
     @pytest.mark.asyncio
     async def test_lo_gratis_no_se_cachea(self, monkeypatch):
-        """Lo que no llega a la API no se cachea: no cuesta nada y no hay nada que evitar.
-
-        Se mantiene para `sin_claves` y `demasiado_grande`. Para `sin_cuota` ya NO es
-        cierto, y por eso tiene su propio test abajo: una cuota agotada SÍ se cachea,
-        porque hay una petición de por medio y porque repetirla cada pocos minutos durante
-        el resto del mes solo genera llamadas que la API va a rechazar.
-        """
+        """Lo que no llega a la API no se cachea: no cuesta nada y no hay nada que evitar."""
         from api import sightengine as se
 
         guardados = []
@@ -185,13 +166,7 @@ class TestCacheDeFallosDeSightEngine:
 
     @pytest.mark.asyncio
     async def test_la_cuota_agotada_si_se_cachea(self, monkeypatch):
-        """Regresión: la cuota agotada se cacheaba como transitorio y no como cuota.
-
-        Un plan agotado no se arregla esperando 15 minutos: se arregla en el mes que
-        viene. Con la caducidad de transitorio, cada imagen que apareciera durante el
-        resto del mes llamaba a la API y chocaba contra el mismo muro. Y el embed decía
-        "fallo de red", que manda al usuario a reiniciar el router en vez de a esperar.
-        """
+        """Regresión: la cuota agotada se cacheaba como transitorio y no como cuota."""
         from api import sightengine as se
 
         guardados = []
@@ -220,7 +195,7 @@ class TestCacheDeFallosDeSightEngine:
             raise RuntimeError("base no disponible")
 
         monkeypatch.setattr(se, "guardar_analisis_db", _falla)
-        await se._cachear_fallo("c", se.ERROR_SIN_MODELOS, "x")   # no debe lanzar
+        await se._cachear_fallo("c", se.ERROR_SIN_MODELOS, "x")
 
     @pytest.mark.asyncio
     async def test_el_error_guardado_llega_al_que_llama(self, monkeypatch):
@@ -238,24 +213,8 @@ class TestCacheDeFallosDeSightEngine:
         assert guardados["error"] == se.ERROR_SIN_MODELOS
         assert guardados["detalle"] == "la respuesta no incluye los modelos"
 
-
 class TestDistinguirCuotaAgotadaDeFalloDeRed:
-    """El plan se acaba un día. Antes el bot decía "fallo de red" y no era verdad.
-
-    Cuando SightEngine rechaza porque se agotó el plan, el código hacía
-    `if resp.status != 400: ERROR_HTTP`. Como el status con el que rechaza un plan
-    agotado no es 400, todo lo que no fuera un 400 se traducía a "fallo de red", y el
-    embed de ese error lo dice literalmente: "Fallo de red o respuesta ilegible de
-    SightEngine". Un usuario con el router perfectamente bien leía que tenía la internet
-    rota.
-
-    Y como además se cacheaba como transitorio (15 minutos), cada imagen que apareciera
-    durante el resto del mes volvía a llamar a la API y a chocar contra el mismo muro.
-
-    Detalle importante: se decide por lo que DICE la respuesta, no por el status. El
-    status con el que se rechaza un plan agotado no está documentado, y clavar el
-    diagnóstico en un status adivinado sería peor que no comprobarlo.
-    """
+    """El plan se acaba un día. Antes el bot decía "fallo de red" y no era verdad."""
 
     @pytest.mark.parametrize("status", [400, 402, 403, 429, 500])
     def test_se_reconoce_por_el_texto_del_error(self, status):
@@ -275,10 +234,7 @@ class TestDistinguirCuotaAgotadaDeFalloDeRed:
         assert se._es_cuota_agotada(None, 500) is False
 
     def test_un_400_de_modelo_no_disponible_no_es_cuota(self):
-        """El 400 de "no tengo ese modelo" no es cuota agotada: es configuración.
-
-        Confundir los dos convertiría "ajusta tus modelos" en "espera al mes que viene".
-        """
+        """El 400 de "no tengo ese modelo" no es cuota agotada: es configuración."""
         from api import sightengine as se
 
         cuerpo = {"error": {"type": "unsupported_model",
@@ -300,15 +256,8 @@ class TestDistinguirCuotaAgotadaDeFalloDeRed:
         assert se._texto_de_error(None) == ""
         assert se._texto_de_error({}) == ""
 
-
 class TestElCableadoDeLaCuota:
-    """Estos van a través de `analizar_imagen_multimodelo`, no contra la función suelta.
-
-    Importa porque es exactamente donde fallaban los otros: `liberar_se_key` y
-    `_es_cuota_agotada` se podían probar por encima y pasar, mientras el bucle de
-    peticiones no llamaba a la primera ni miraba la segunda. Los dos comprobaban que la
-    función era correcta, no que nadie la usara — y el defecto era justo que no la usaba.
-    """
+    """Estos van a través de `analizar_imagen_multimodelo`, no contra la función suelta."""
 
     async def _analizar_con_respuesta(self, monkeypatch, se, status, cuerpo):
         """Lanza un análisis contra una respuesta HTTP fabricada y devuelve el resultado."""
@@ -361,8 +310,6 @@ class TestElCableadoDeLaCuota:
         monkeypatch.setattr(se, "esperar_turno_se", _nada)
         monkeypatch.setattr(se, "SE_TIMEOUT", aiohttp.ClientTimeout(total=1))
 
-        # Se Deja `reservar_se_key` y `liberar_se_key` REALES, que es lo que se quiere
-        # mirar: que la petición rechazada devuelva lo que reservó.
         try:
             return await se.analizar_imagen_multimodelo("hash", b"\x89PNG"), state.bot
         finally:
@@ -376,8 +323,6 @@ class TestElCableadoDeLaCuota:
         cuerpo = {"error": {"type": "unsupported_model", "message": "model not available"}}
         _resultado, bot = await self._analizar_con_respuesta(monkeypatch, se, 400, cuerpo)
 
-        # Un 400 de modelo no disponible reintenta hasta agotar la lista; cada intento es
-        # una petición rechazada, así que el contador tiene que volver a cero.
         assert bot.se_key_daily_usage.get("user", {"count": 0})["count"] == 0, (
             "las peticiones rechazadas se están cobrando: "
             f"{bot.se_key_daily_usage.get('user')}"

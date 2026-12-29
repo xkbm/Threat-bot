@@ -1,16 +1,4 @@
-"""Un dial por categoría: qué avisa en el canal y qué no.
-
-Antes eran tres interruptores (limpios, sospechosos, errores) más una lista aparte para
-los motivos de fallo. Eso dejaba cosas imposibles de expresar: callar "se acabó la cuota"
-sin callar también "había demasiados adjuntos", y callar el NSFW sin callar el malware.
-
-Ahora hay una categoría por lo que puede salir en un mensaje, y cada una con su dial. La
-regla es una intersección: si el mensaje tiene alguna categoría activa, se avisa. Sin
-jerarquías ni casos especiales.
-
-El estado "todo apagado" es legítimo: hay quien prefiere mirar el panel en silencio y
-usar solo la reacción. Por eso la lista vacía significa silencio, no "sin configurar".
-"""
+"""Un dial por categoría: qué avisa en el canal y qué no."""
 
 import pytest
 
@@ -26,7 +14,6 @@ from core.senales import Elemento, Senales
 from core.veredictos import Veredicto
 from ui.message_handler import _veredicto_de_contenido
 
-
 def _senales(*veredictos, **flags) -> Senales:
     s = Senales()
     for v in veredictos:
@@ -36,13 +23,11 @@ def _senales(*veredictos, **flags) -> Senales:
     s.whitelist_omitidos = flags.get("whitelist", 0)
     return s
 
-
 def _cfg(notificar=None, **kw) -> dict:
     base = {**config_aviso_por_defecto(True), "reacciones": True}
     if notificar is not None:
         base["notificar"] = list(notificar)
     return {**base, **kw}
-
 
 class TestElCatalogo:
     def test_toda_categoria_generada_existe_en_el_catalogo(self):
@@ -79,12 +64,10 @@ class TestElCatalogo:
         for clave in ("malicioso", "phishing", "nsfw", "sin_cuota", "sin_claves"):
             assert clave in esq.CATEGORIAS_CRITICAS, clave
 
-
 class TestUnDialPorCategoria:
     @pytest.mark.parametrize("categoria", [c for c in esq.CATEGORIAS if c != "limpio"])
     def test_cada_categoria_se_puede_silenciar_sola(self, categoria):
         """El requisito: nunca sabemos qué quiere el usuario, así que todo lleva dial."""
-        # Un mensaje con esa categoría y solo esa.
         s = Senales()
         if categoria in ("malicioso", "phishing", "nsfw", "restringido", "sospechoso"):
             s.anadir(Elemento(nombre="x", tipo="file",
@@ -128,7 +111,6 @@ class TestUnDialPorCategoria:
         assert len(vacio) == 0
         assert sin_clave == set(esq.CATEGORIAS_POR_DEFECTO)
 
-
 class TestElInterruptorGeneral:
     def test_apagado_silencia_todas_las_categorias(self):
         s = _senales(Veredicto.MALICIOSO)
@@ -140,7 +122,6 @@ class TestElInterruptorGeneral:
         assert debe_enviar_embed(s, _cfg(notificar=["malicioso"], avisar_todo=True)) is True
         assert debe_enviar_embed(s, _cfg(notificar=["nsfw"], avisar_todo=True)) is False
 
-
 class TestReacciones:
     def test_es_un_interruptor_aparte(self):
         """La reacción es retroalimentación, no una notificación."""
@@ -151,7 +132,6 @@ class TestReacciones:
         s = _senales(Veredicto.MALICIOSO)
         cfg = _cfg(notificar=esq.CATEGORIAS_AVISO, reacciones=False)
         assert debe_enviar_embed(s, cfg) is True
-
 
 class TestMensajesConVariasCategorias:
     def test_basta_una_categoria_activa(self):
@@ -167,7 +147,6 @@ class TestMensajesConVariasCategorias:
         s.anadir(Elemento(nombre="x", tipo="url", veredicto=Veredicto.SEGURO))
         assert debe_enviar_embed(s, _cfg(notificar=esq.CATEGORIAS_POR_DEFECTO)) is False
         assert debe_enviar_embed(s, _cfg(notificar=["limpio"])) is True
-
 
 class TestExplicacion:
     def test_nombra_las_categorias_que_mandan(self):
@@ -185,25 +164,11 @@ class TestExplicacion:
         s = _senales(Veredicto.MALICIOSO, cooldown=True)
         assert "silenciado" in razon_para_embeder(s, _cfg(notificar=[]))
 
-
 class TestNingunControlDelPanelEstaMuerto:
-    """Guarda que evita lo que pasó: el panel ofrecía "Acción ante malware",
-    "Acción ante suplantación" y "Acción ante restringido", se podían cambiar, y **nadie
-    los leía**. Tres controles que no hacen nada son peores que no tenerlos: el admin
-    cree que ha configurado algo.
-
-    Cualquier clave del esquema tiene que leerse en algún sitio del código que no sea el
-    propio esquema ni los tests.
-    """
+    """Guarda que evita lo que pasó: el panel ofrecía "Acción ante malware", "Acción ante suplantación" y "Acción ante restringido", se podían cambiar, y..."""
 
     def _consumidores(self, clave: str) -> list[str]:
-        """Dónde se leen de verdad.
-
-        Cuenta como consumo cualquier aparición FUERA del bloque `ESQUEMA`, también
-        dentro de `config_schema.py`: los umbrales se leen en `aplicar_config`, que traduce
-        `umbral_partial` a la clave que espera SightEngine. Eso es uso, no declaración,
-        aunque esté en el mismo fichero.
-        """
+        """Dónde se leen de verdad."""
         import pathlib
 
         raiz = pathlib.Path(__file__).resolve().parent.parent
@@ -234,27 +199,13 @@ class TestNingunControlDelPanelEstaMuerto:
         )
 
     def test_las_acciones_por_categoria_no_vuelven(self):
-        """Se quitaron porque no hacían nada. La moderación la lleva el modo estricto y
-        los botones del log de amenazas, no un dial por categoría."""
+        """Se quitaron porque no hacían nada. La moderación la lleva el modo estricto y los botones del log de amenazas, no un dial por categoría."""
         for clave in ("accion_restringido", "accion_phishing", "accion_malicious"):
             assert clave not in esq.POR_NOMBRE, f"vuelve el control muerto '{clave}'"
 
-
 class TestLosUmbralesDelPanelNoEstanMuertos:
-    """Regresión: los seis umbrales de `/settings` se guardaban y no cambiaban nada.
+    """Regresión: los seis umbrales de `/settings` se guardaban y no cambiaban nada."""
 
-    `TestNingunControlDelPanelEstaMuerto` de arriba mira si la clave aparece escrita en
-    algún fichero, y aquí aparecía: la leía `aplicar_config` y la pintaba el panel. Eso
-    no es que se usara. Lo que pasaba es que el veredicto de la imagen lo decidía
-    `evaluar_contenido(models)` **sin** el segundo argumento, así que el alcohol al 30%
-    salía `seguro` en un servidor con el umbral puesto a 25%, y `restringido` en otro con
-    el de serie. El control se leía, se escribía, se guardaba y no gobernaba el resultado.
-
-    Estos tests son de comportamiento a propósito: comprueban el veredicto que sale, no
-    que el nombre de la clave aparezca por algún lado.
-    """
-
-    # Una cerveza: alcohol al 30%, que con el umbral de serie (70%) no marca nada.
     CERVEZA = {
         "nudity_raw": 0.0, "nudity_partial": 0.0, "gore": 0.0,
         "offensive": 0.0, "alcohol": 0.30, "weapon": 0.0,
@@ -301,12 +252,7 @@ class TestLosUmbralesDelPanelNoEstanMuertos:
             assert v is Veredicto.ERROR
 
     def test_ninguna_rama_se_salta_el_helper(self):
-        """Las tres ramas que deciden el veredicto de una imagen pasan por el helper.
-
-        Es la parte que no se ve leyendo un test: si mañana alguien añade una cuarta rama
-        y llama a `evaluar_contenido` a secas, el control vuelve a estar muerto y ningún
-        otro test de este fichero se entera.
-        """
+        """Las tres ramas que deciden el veredicto de una imagen pasan por el helper."""
         import pathlib
 
         raiz = pathlib.Path(__file__).resolve().parent.parent
@@ -321,7 +267,6 @@ class TestLosUmbralesDelPanelNoEstanMuertos:
             f"así que el veredicto sale de los defaults: {sueltas}"
         )
 
-
 class TestLaRedaccionSeEntiende:
     """El usuario dijo que el panel no se entendía. Los textos son la interfaz."""
 
@@ -329,7 +274,6 @@ class TestLaRedaccionSeEntiende:
         for seccion in esq.secciones():
             texto = esq.DESCRIPCION_SECCION[seccion]
             assert texto and texto.endswith((".", "…")), seccion
-            # Que responda a "qué hago aquí", no a "qué hay aquí".
             assert any(p in texto.lower() for p in ("qué", "dónde", "para")), texto
 
     def test_ninguna_etiqueta_usa_el_nombre_interno_de_la_clave(self):
@@ -358,20 +302,13 @@ class TestLaRedaccionSeEntiende:
             assert len(clave.etiqueta) <= 40, f"{clave.nombre}: {clave.etiqueta!r}"
 
     def test_la_seccion_de_avisos_no_depende_de_otras(self):
-        """La lista de qué avisar estuvo en una sección llamada 'Fallos' que en realidad
-        contenía también malware y NSFW. Ahora está con el resto de los avisos."""
+        """La lista de qué avisar estuvo en una sección llamada 'Fallos' que en realidad contenía también malware y NSFW. Ahora está con el resto de los avisos."""
         assert "Avisar de" in esq.POR_NOMBRE["notificar"].etiqueta
         assert esq.AVISO == "aviso"
         assert not hasattr(esq, "FALLOS"), "la sección 'Fallos' ya no existe"
 
-
 class TestCadaSeccionMuestraSoloLoSuyo:
-    """Los interruptores de General se repetían en las cinco secciones.
-
-    Renderizado se veía que "Analizar los mensajes" salía en Contenido, en Moderación y
-    en Exclusiones, donde no tiene nada que ver. Cuatro copias del mismo interruptor
-    confunden en vez de ayudar, y era parte de lo que hacía el panel ilegible.
-    """
+    """Los interruptores de General se repetían en las cinco secciones."""
 
     @staticmethod
     async def _seccion(nombre, monkeypatch):
@@ -395,8 +332,6 @@ class TestCadaSeccionMuestraSoloLoSuyo:
         async def _obtener(_gid):
             return dict(esq.defaults())
 
-        # `monkeypatch` y no asignación directa: esta última se queda puesta al terminar
-        # el test y rompe los ficheros que se ejecutan después.
         monkeypatch.setattr(state, "bot", state.bot)
         monkeypatch.setattr(state.bot, "guardar_datos", _nada, raising=False)
         monkeypatch.setattr(gc, "obtener_config_guild", _obtener)
@@ -448,15 +383,8 @@ class TestCadaSeccionMuestraSoloLoSuyo:
                 ocupada += ancho
             assert filas <= pan.MAX_FILAS, f"{seccion} necesita {filas} filas"
 
-
 class TestElInterruptorGeneralDigoLoQueDice:
-    """`avisar_todo`: True avisa, False calla. Sin ambigüedad.
-
-    Antes la clave se llamaba `silent_mode` y el nombre no describía el comportamiento:
-    con `silent_mode: True` guardado, `debe_enviar_embed` NO cortaba y por tanto
-    avisaba. El nombre mentía, el comportamiento no. Por eso la clave se llama como
-    funciona y la traducción es identidad, no negación.
-    """
+    """`avisar_todo`: True avisa, False calla. Sin ambigüedad."""
 
     def test_avisar_todo_True_avisa(self):
         s = _senales(Veredicto.MALICIOSO)
@@ -475,14 +403,12 @@ class TestElInterruptorGeneralDigoLoQueDice:
         s = _senales(Veredicto.MALICIOSO)
         assert debe_enviar_embed(s, config_aviso_por_defecto()) is True
 
-
 class TestLaMigracionConservaElComportamiento:
     """La traducción no puede cambiar lo que hace un servidor que ya estaba."""
 
     def test_avisaba_sigue_avisando(self):
         from core.aviso import migrar_aviso
 
-        # Lo que tiene hoy el bot desplegado en casi todos los servidores.
         config = migrar_aviso({"silent_mode": True})
         assert config["avisar_todo"] is True
         assert "silent_mode" not in config, "la clave vieja debe desaparecer"
@@ -499,15 +425,7 @@ class TestLaMigracionConservaElComportamiento:
         assert config["avisar_todo"] is False, "la migración pisó un ajuste ya explícito"
 
     def test_el_comportamiento_antes_y_despues_es_el_mismo(self):
-        """La prueba que de verdad importa, y ya se cayó dos veces por no hacerla.
-
-        Compara el embed que salía con la lógica DESPLEGADA contra el que sale con la
-        clave nueva, para las cuatro combinaciones de la lista de categorías y de la
-        general.
-
-        La lógica antigua se replica aquí a propósito: usar la función actual para el
-        "antes" no probaría nada, porque ya no lee `silent_mode`.
-        """
+        """La prueba que de verdad importa, y ya se cayó dos veces por no hacerla."""
         from core.aviso import categorias_aviso, migrar_aviso
 
         def _como_antes(senales, config):
@@ -525,18 +443,8 @@ class TestLaMigracionConservaElComportamiento:
                     f"{notificar=} {silenciado=}: la migración cambió el comportamiento"
                 )
 
-
 class TestElEsquemaYLaConfigNoSeSeparan:
-    """Toda clave del esquema tiene que existir en la configuración por defecto.
-
-    Pasó con `avisar_amenazas`: estaba en el esquema y el panel la ofrecía, pero no en
-    `_config_por_defecto()`. Funcionaba solo porque cada sitio que la leía hacía
-    `config.get("avisar_amenazas", True)`. Ese tipo de clave no se rompe al escribirla,
-    se rompe al borrarla, y nadie se entera hasta que alguien la lee.
-
-    Con la lista de defaults derivada del esquema, añadir una clave al panel ya la
-    mete en la config sin tocar una segunda lista.
-    """
+    """Toda clave del esquema tiene que existir en la configuración por defecto."""
 
     @staticmethod
     def _config_nueva():
@@ -586,12 +494,8 @@ class TestElEsquemaYLaConfigNoSeSeparan:
         assert BotonBool("avisar_todo", clave.etiqueta, False, positivo=clave.afirmativa).label \
             == "Avisar de todo: desactivado"
 
-
 class TestSteamEnLaWhitelistProtegida:
-    """Un enlace a la ficha de un juego es de las cosas más repetidas en un canal de
-    comunidad, y cada una costaba un análisis entero. Con la cuota del plan gratuito
-    compartida, eso se nota.
-    """
+    """Un enlace a la ficha de un juego es de las cosas más repetidas en un canal de comunidad, y cada una costaba un análisis entero."""
 
     def test_los_dominios_de_steam_estan_protegidos(self):
         from core.config import DOMINIOS_PROTEGIDOS
@@ -609,8 +513,7 @@ class TestSteamEnLaWhitelistProtegida:
             assert dominio_en_whitelist(dominio, DOMINIOS_PROTEGIDOS), d
 
     def test_no_protecta_a_who_se_finge_steam(self):
-        """La comparación es por sufijo con punto delante: `steampowered.com.evil.test`
-        termina en `.steampowered.com`... no, y ese es justo el punto del test."""
+        """La comparación es por sufijo con punto delante: `steampowered.com.evil.test` termina en `.steampowered.com`... no, y ese es justo el punto del test."""
         from core.config import DOMINIOS_PROTEGIDOS
         from core.utils import dominio_en_whitelist
 

@@ -1,9 +1,4 @@
-"""Single-flight por clave de caché (F6).
-
-Sin esto, veinte personas pegando a la vez el mismo enlace recién publicado
-compartían el mismo cache-miss y disparaban veinte análisis: cien unidades de cuota
-de VirusTotal para un único enlace, y veinte filas en `/stats`.
-"""
+"""Single-flight por clave de caché (F6)."""
 
 import asyncio
 
@@ -11,13 +6,11 @@ import pytest
 
 from core.utils import SIN_RESPUESTA, _vuelos, vuelo
 
-
 @pytest.fixture(autouse=True)
 def limpiar_vuelos():
     _vuelos.clear()
     yield
     _vuelos.clear()
-
 
 class TestSerializaLaMismaClave:
     @pytest.mark.asyncio
@@ -28,7 +21,7 @@ class TestSerializaLaMismaClave:
         async def calcular():
             nonlocal llamadas
             llamadas += 1
-            await asyncio.sleep(0.01)  # da tiempo a las demás a encolarse
+            await asyncio.sleep(0.01)
             return ("malicioso", "embed", 4)
 
         resultados = await asyncio.gather(*[vuelo("url:https://x.com", calcular) for _ in range(20)])
@@ -47,7 +40,6 @@ class TestSerializaLaMismaClave:
             return i
 
         await asyncio.gather(vuelo("a", lambda: calcular(0)), vuelo("b", lambda: calcular(1)))
-        # Serializados entre sí, "entra1" no podría aparecer antes que "sale0".
         assert orden.index("entra1") < orden.index("sale0")
 
     @pytest.mark.asyncio
@@ -62,7 +54,6 @@ class TestSerializaLaMismaClave:
 
         await asyncio.gather(*[vuelo(f"url:{i}", calcular) for i in range(20)])
         assert llamadas == 20
-
 
 class TestLimpieza:
     @pytest.mark.asyncio
@@ -110,12 +101,10 @@ class TestLimpieza:
 
         assert await vuelo("k", bueno) == "recuperado"
 
-
 class TestErrores:
     @pytest.mark.asyncio
     async def test_el_error_llega_a_todos_los_esperadores(self):
-        """Si el primero falla, quien espera tiene que enterarse. Un resultado vacío
-        se leería como "la URL está limpia", que es lo contrario de la verdad."""
+        """Si el primero falla, quien espera tiene que enterarse. Un resultado vacío se leería como "la URL está limpia", que es lo contrario de la verdad."""
         async def malo():
             await asyncio.sleep(0.005)
             raise ValueError("VT caído")
@@ -125,8 +114,7 @@ class TestErrores:
 
     @pytest.mark.asyncio
     async def test_cancelar_un_esperador_no_rompe_a_los_demas(self):
-        """Un `Future` compartido sin `shield` se cancela con el primero que se va,
-        y los demás se quedan colgados sin resultado."""
+        """Un `Future` compartido sin `shield` se cancela con el primero que se va, y los demás se quedan colgados sin resultado."""
         async def lento():
             await asyncio.sleep(0.05)
             return "final"
@@ -139,10 +127,8 @@ class TestErrores:
             await t2
         assert await t1 == "final"
 
-
 class TestSinRespuesta:
-    """La tasa por usuario es personal: que a uno le toque su límite no puede dejar
-    al resto sin análisis."""
+    """La tasa por usuario es personal: que a uno le toque su límite no puede dejar al resto sin análisis."""
 
     @pytest.mark.asyncio
     async def test_el_esperador_reintenta_por_su_cuenta(self):

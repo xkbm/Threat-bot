@@ -2,18 +2,18 @@ name: Auto Merge and Restart
 
 on:
   workflow_run:
-    workflows: ["Bot Check Dev"]
-    types:
-      - completed
+    workflows: ["Bot Check"]
+    types: [completed]
 
 jobs:
   merge-and-deploy:
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'dev'
     steps:
-      - name: Checkout del código
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -23,27 +23,29 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Fusionar Dev a Main
+      - name: Fusionar dev a main
         run: |
+          set -euo pipefail
           git checkout main
-          git fetch origin main
+          git fetch origin main dev
           git merge --ff-only origin/main
-          git merge origin/dev
+          git merge --no-edit origin/dev
           git push origin main
 
-      # nueva linea
-      - name: Forzar sincronización del servidor con Git
+      - name: Sincronizar servidor con Git
         run: |
-          curl -X POST "https://panel.orionhost.xyz/api/client/servers/${{ secrets.SERVER_ID }}/command" \
-          -H "Authorization: Bearer ${{ secrets.PTERO_API_KEY }}" \
-          -H "Content-Type: application/json" \
-          -H "Accept: Application/vnd.pterodactyl.v1+json" \
-          -d '{"command": "cd /home/container && git fetch --all && git reset --hard origin/main && git clean -fd"}'
+          set -euo pipefail
+          curl --fail --silent --show-error -X POST "https://panel.orionhost.xyz/api/client/servers/${{ secrets.SERVER_ID }}/command" \
+            -H "Authorization: Bearer ${{ secrets.PTERO_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -H "Accept: Application/vnd.pterodactyl.v1+json" \
+            -d '{"command": "cd /home/container && git fetch --all && git reset --hard origin/main && git clean -fd"}'
 
-      - name: Reiniciar Servidor en Pterodactyl
+      - name: Reiniciar servidor en Pterodactyl
         run: |
-          curl -X POST "https://panel.orionhost.xyz/api/client/servers/${{ secrets.SERVER_ID }}/power" \
-          -H "Authorization: Bearer ${{ secrets.PTERO_API_KEY }}" \
-          -H "Content-Type: application/json" \
-          -H "Accept: Application/vnd.pterodactyl.v1+json" \
-          -d '{"signal": "restart"}'
+          set -euo pipefail
+          curl --fail --silent --show-error -X POST "https://panel.orionhost.xyz/api/client/servers/${{ secrets.SERVER_ID }}/power" \
+            -H "Authorization: Bearer ${{ secrets.PTERO_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -H "Accept: Application/vnd.pterodactyl.v1+json" \
+            -d '{"signal": "restart"}'

@@ -1,12 +1,4 @@
-"""Reacciones y política de aviso.
-
-Dos bugs que se fijan aquí:
-
-- Reacciones: un mensaje con un enlace en whitelist, un `.pdf.exe` y una imagen NSFW
-  acababa con tres emojis a la vez. Ahora solo puede haber uno.
-- Aviso: `silent_mode` no distinguía "no me digas lo limpio" de "no me digas lo que
-  falló".
-"""
+"""Reacciones y política de aviso."""
 
 import pytest
 
@@ -15,7 +7,6 @@ from core.aviso import config_aviso_por_defecto, debe_enviar_embed, reacciones_a
 from core.reacciones import MAPA_EMOJI_VEREDICTO, ReactionController, resolver_reaccion
 from core.senales import Elemento, Senales
 from core.veredictos import Veredicto
-
 
 def senales_de(*veredictos, **flags) -> Senales:
     s = Senales()
@@ -27,7 +18,6 @@ def senales_de(*veredictos, **flags) -> Senales:
     s.omitidos = flags.get("omitidos", 0)
     s.whitelist_omitidos = flags.get("whitelist_omitidos", 0)
     return s
-
 
 class TestVeredictos:
     def test_alcohol_no_es_nsfw(self):
@@ -76,7 +66,6 @@ class TestVeredictos:
         emojis = [v.emoji for v in Veredicto if v is not Veredicto.ERROR]
         assert len(emojis) == len(set(emojis))
 
-
 class TestResolverReaccion:
     def test_mensaje_limpio_verde(self):
         assert resolver_reaccion(senales_de(Veredicto.SEGURO)) == config.EMOJI_CORRECTO
@@ -106,18 +95,11 @@ class TestResolverReaccion:
         assert resolver_reaccion(senales_de(Veredicto.SOSPECHOSO)) == config.EMOJI_GUARDIAN
 
     def test_doble_extension_avisa(self):
-        """Usa el emoji de aviso, no el de malware.
-
-        Antes devolvía `EMOJI_WARNING`, que es el emoji de `MALICIOSO`: una doble
-        extensión, que es la evidencia más débil que hay, se pintaba como malware
-        confirmado.
-        """
+        """Usa el emoji de aviso, no el de malware."""
         s = Senales()
         s.anadir(Elemento(nombre="informe.pdf.exe", tipo="file", doble_extension=True))
         assert resolver_reaccion(s) == config.EMOJI_NOMBRE_SOSPECHOSO
         assert resolver_reaccion(s) != config.EMOJI_WARNING
-        # Y que ese icono signifique algo: la flecha de "responder" no significa nada
-        # aquí. SeJYó porque quedaba libre en la lista, y hay 5 casos igual.
         assert resolver_reaccion(s) != config.EMOJI_REPLY
 
     def test_el_sospechoso_gana_a_la_senal_de_nombre(self):
@@ -127,15 +109,7 @@ class TestResolverReaccion:
         assert resolver_reaccion(s) == config.EMOJI_GUARDIAN
 
     def test_la_whitelist_solo_decide_si_no_se_miro_nada(self):
-        """La whitelist solo puede ser el veredicto del mensaje cuando no se comprobó nada.
-
-        Antes bastaba con que hubiera enlaces exentos, y eso convertía la whitelist en
-        camuflaje: un atacante ponía `youtube.com` junto a un enlace recién creado que
-        VirusTotal aún no conocía, ese salía "limpio", ganaba el sello de whitelist y el
-        moderador pasaba de largo. La whitelist significa "esto NO se ha comprobado", así
-        que si hubo elementos y todos salieron limpios, el mensaje es "analizado y limpio",
-        que es lo que dice el check verde.
-        """
+        """La whitelist solo puede ser el veredicto del mensaje cuando no se comprobó nada."""
         solo_whitelist = senales_de(Veredicto.SEGURO, whitelist_omitidos=2, sin_elementos=True)
         assert resolver_reaccion(solo_whitelist) == config.EMOJI_WHITELIST
 
@@ -160,16 +134,11 @@ class TestResolverReaccion:
         assert unico != config.EMOJI_CORRECTO
 
     def test_todo_veredicto_tiene_eco_en_el_mapa(self):
-        """El mapa tiene que cubrir todo el enum.
-
-        `ignorado` comparte emoji con la whitelist, así que el mapa no lo distingue: se
-        comprueba por el emoji, que es como se usa.
-        """
+        """El mapa tiene que cubrir todo el enum."""
         for v in Veredicto:
             if v in (Veredicto.ERROR, Veredicto.SEGURO, Veredicto.IGNORADO):
                 continue
             assert v.emoji in MAPA_EMOJI_VEREDICTO
-
 
 class FakeMessage:
     def __init__(self, mid=1):
@@ -194,7 +163,6 @@ class FakeMessage:
         self.removidas.append(emoji)
         if emoji in self.reacciones:
             self.reacciones.remove(emoji)
-
 
 class TestReactionController:
     @pytest.mark.asyncio
@@ -267,22 +235,8 @@ class TestReactionController:
         await ctrl.set(config.EMOJI_WARNING)
         assert ctrl.veredicto_actual is None
 
-
-
-
 class TestElPanelUsaEmojiQueExisten:
-    """`ui.embed` no reexporta todos los emojis: solo los seis que usa para sus embeds.
-
-    El modal de la whitelist y `_guardar` usaban `emb.EMOJI_ERROR` y `emb.EMOJI_CORRECTO`,
-    que no existen. Cada rama de `on_submit` reventaba con `AttributeError`: el modal
-    abría, escribías el dominio, le dabas a enviar y **no pasaba nada**. Y no era solo el
-    modal: `_guardar` es lo que llama cada desplegable y cada botón del panel, así que
-    tampoco se guardaba ningún ajuste.
-
-    El síntoma —"no funciona" sin error visible— es justo el que hace que esto sea difícil
-    de encontrar: Discord se come la excepción del callback y el usuario solo ve que no
-    ocurre nada.
-    """
+    """`ui.embed` no reexporta todos los emojis: solo los seis que usa para sus embeds."""
 
     def test_ningun_emoji_de_panel_esta_roto(self):
         """Guarda contra volver a escribir `emb.EMOJI_*` para algo que no está ahí."""

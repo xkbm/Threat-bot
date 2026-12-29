@@ -1,8 +1,4 @@
-"""Defectos encontrados auditando el código, fijados como tests.
-
-Cada clase de este archivo corresponde a un fallo real que la suite anterior no
-detectaba. Están agrupados por gravedad.
-"""
+"""Defectos encontrados auditando el código, fijados como tests."""
 
 import ast
 import inspect
@@ -10,15 +6,8 @@ import types
 
 import pytest
 
-
 class TestElPhishingNoPuedeBlindarElEscaneo:
-    """CRÍTICO: un falso positivo aquí desactiva el escaneo de malware.
-
-    En `ui/message_handler.py` las URLs marcadas como phishing se SACAN de la lista que
-    se manda a `analizar_url`. Así que marcar de más no es "una alerta de más": es
-    malware que deja de mirarse. Y los falsos positivos estaban en la infraestructura más
-    usada: el CDN de Discord, S3 de Amazon, el login de Microsoft y la API de Dropbox.
-    """
+    """CRÍTICO: un falso positivo aquí desactiva el escaneo de malware."""
 
     @pytest.mark.parametrize(
         "url",
@@ -67,15 +56,8 @@ class TestElPhishingNoPuedeBlindarElEscaneo:
 
         assert detectar("https://xn--discord-ypa.com/g").es_phishing is True
 
-
 class TestElPrimerGetDeVirusTotalDebeEstarDentroDelTry:
-    """CRÍTICO: una excepción aquí dejaba el mensaje sin nada.
-
-    `analizar_url` hacía su primer GET a VirusTotal FUERA del bloque `try`. Cualquier
-    timeout, error de DNS o JSON malformado escapaba, se saltaba `_finalizar_error` y
-    subía por `vuelo()` hasta el `done_callback` del bot. Ese mensaje se quedaba sin
-    embed, sin reacción, sin registro en `/history` y sin evento.
-    """
+    """CRÍTICO: una excepción aquí dejaba el mensaje sin nada."""
 
     def test_el_get_inicial_esta_dentro_de_un_try(self):
         import ast as _ast
@@ -83,10 +65,6 @@ class TestElPrimerGetDeVirusTotalDebeEstarDentroDelTry:
         import api.virustotal as vt
 
         arbol = _ast.parse(inspect.getsource(vt.analizar_url))
-        # Busca el nodo que hace el GET inicial a /urls/ y comprueba que está dentro de
-        # un Try, no a nivel de función.
-        # La URL es un f-string, así que no se puede buscar una constante: se
-        # descompila el argumento y se busca la subcadena.
         nodo_get = None
         for nodo in _ast.walk(arbol):
             if isinstance(nodo, _ast.Call) and getattr(nodo.func, "attr", "") == "get":
@@ -95,9 +73,6 @@ class TestElPrimerGetDeVirusTotalDebeEstarDentroDelTry:
                     break
         assert nodo_get is not None, "no se encuentra el GET inicial a /urls/"
 
-        # El GET está dentro de un `async with`, así que cuelga de un With que a su
-        # vez cuelga de un Try. Hay que subir por los ancestros: basta con que en
-        # algún momento del camino aparezca un Try antes de llegar a la función.
         camino = []
         actual = nodo_get
         pila = [(nodo_get, None)]
@@ -108,7 +83,7 @@ class TestElPrimerGetDeVirusTotalDebeEstarDentroDelTry:
         while actual is not None:
             camino.append(type(actual).__name__)
             if isinstance(actual, _ast.Try):
-                return          # está protegido
+                return
             if isinstance(actual, (_ast.AsyncFunctionDef, _ast.FunctionDef)):
                 break
             actual = mapa.get(actual)
@@ -122,16 +97,8 @@ class TestElPrimerGetDeVirusTotalDebeEstarDentroDelTry:
         assert hasattr(vt, "_error_red"), "falta un embed propio para fallo de red"
         assert vt._error_red() is not None
 
-
 class TestVueloNoSeEnvenenaConNone:
-    """CRÍTICO: un usuario sin cuota rompía el análisis de los demás.
-
-    `_resolver_url` y `_llamar_vt` devolvían `None` cuando el usuario agotaba su cupo.
-    `vuelo()` trata `None` como resultado legítimo y lo reparte a **todos** los
-    esperadores; solo `SIN_RESPUESTA` activa el reintento individual. Así que un usuario
-    limitado hacía que todos los concurrentes analyzing el mismo enlace recibieran un
-    error falso y se quedaran sin escanear.
-    """
+    """CRÍTICO: un usuario sin cuota rompía el análisis de los demás."""
 
     def test_vuelo_trata_none_como_resultado_legitimo(self):
         """Documenta por qué `None` es peligroso aquí, para que no se reintroduzca."""
@@ -153,7 +120,6 @@ class TestVueloNoSeEnvenenaConNone:
         texto = (raiz / "ui" / "message_handler.py").read_text(encoding="utf-8")
         arbol = ast.parse(texto)
 
-        # Localiza los dos resolvers de URL y comprueba que no devuelven None.
         malas = []
         for nodo in ast.walk(arbol):
             if not isinstance(nodo, (ast.AsyncFunctionDef,)):
@@ -164,18 +130,10 @@ class TestVueloNoSeEnvenenaConNone:
                 if isinstance(sub, ast.Return) and isinstance(sub.value, ast.Constant):
                     if sub.value.value is None:
                         malas.append(f"{nodo.name}:{sub.lineno}")
-        # `_leer_cache` no es un resolver de vuelo, se excluye arriba; el resto debe estar limpio.
         assert not malas, f"devuelven None dentro de un vuelo: {malas}"
 
-
 class TestLasClavesViejasDeSightEngineNoVuelven:
-    """ALTO: el refactor de `models` dejó dos ramas con la clave antigua.
-
-    `models` pasó a tener `nudity_raw`, `nudity_partial`, `gore`, `weapon`, `alcohol` y
-    `offensive`. `models['nudity']` ya no existe, así que las dos ramas que la leían
-    devolvían 0.0 siempre: el detalle salía como "Contenido inapropiado" sin nombrar qué
-    se había detectado, y alcohol o armas quedaban etiquetados como `nsfw`.
-    """
+    """ALTO: el refactor de `models` dejó dos ramas con la clave antigua."""
 
     def test_ninguna_rama_usa_las_claves_antiguas(self):
         import pathlib
@@ -194,27 +152,12 @@ class TestLasClavesViejasDeSightEngineNoVuelven:
 
         raiz = pathlib.Path(__file__).resolve().parent.parent
         texto = (raiz / "ui" / "message_handler.py").read_text(encoding="utf-8")
-        # `>= 0.5` y `>= 0.7` sobre los modelos de SightEngine.
         assert not re.search(r"models\.get\([^)]*\)\s*>=\s*0\.[57]", texto), (
             "hay un umbral de SightEngine escrito a mano; debe salir de evaluar_contenido"
         )
 
     def test_las_tres_ramas_pasan_por_evaluar_contenido(self):
-        """Acierto de caché, descarga y adjunto: los tres caminos, el mismo veredicto.
-
-        Antes esto contaba apariciones de `evaluar_contenido(` y exigía tres o más, lo que
-        daba por bueno que cada rama llamara al evaluador por su cuenta. Fue exactamente
-        por donde se coló el fallo de los umbrales: las tres llamaban a `evaluar_contenido`
-        SIN el segundo argumento, así que contaban tres y el veredicto salía siempre de
-        los defaults de `core.config`. El conteo no distinguía "llama al evaluador" de
-        "llama al evaluador con lo que el servidor pidió".
-
-        Ahora se exige lo contrario y más fuerte: que las tres ramas pasen por
-        `_veredicto_de_contenido`, y que ese sea el ÚNICO sitio que llama al evaluador,
-        pasándole los umbrales. Se cuenta con `ast` y no con subcadenas a propósito: un
-        `texto.count` también cuenta la línea del `def` y la del import, así que una
-        rama que volviera a decidirse por su cuenta pasaba el filtro sin querer.
-        """
+        """Acierto de caché, descarga y adjunto: los tres caminos, el mismo veredicto."""
         import pathlib
 
         raiz = pathlib.Path(__file__).resolve().parent.parent
@@ -240,21 +183,13 @@ class TestLasClavesViejasDeSightEngineNoVuelven:
             "una segunda llamada es una segunda forma de decidir el veredicto, y es por "
             "ahí donde se perdieron los umbrales"
         )
-        # Dos argumentos: `models` y los umbrales del guild. Con uno solo, el veredicto
-        # sale de `core.config` y los dials de /settings no hacen nada.
         assert len(llamadas_evaluador[0].args) == 2, (
             "la única llamada al evaluador tiene que pasarle los umbrales del guild: "
             f"linea {llamadas_evaluador[0].lineno}"
         )
 
-
 class TestElControladorDeReaccionesNoSeFuga:
-    """ALTO: `_reaction_controllers` crecía sin cota.
-
-    `_controlador_para` meteía un controlador por `message.id` y nada lo sacaba jamás. Se
-    creaba al poner el emoji de progreso, así que cualquier excepción entre ahí y el final
-    del análisis lo dejaba huérfano para siempre.
-    """
+    """ALTO: `_reaction_controllers` crecía sin cota."""
 
     def test_se_libera_al_final_del_analisis(self):
         import pathlib
@@ -262,7 +197,6 @@ class TestElControladorDeReaccionesNoSeFuga:
         raiz = pathlib.Path(__file__).resolve().parent.parent
         texto = (raiz / "ui" / "message_handler.py").read_text(encoding="utf-8")
         assert "_liberar_controlador" in texto
-        # Al menos dos puntos de salida: el final y el retorno temprano.
         assert texto.count("_liberar_controlador(bot, message)") >= 2, (
             "hay que liberarlo también en el retorno temprano, que es por donde más fugaba"
         )
@@ -275,15 +209,8 @@ class TestElControladorDeReaccionesNoSeFuga:
             "silent_mode ya no se lee en el handler: la decisión la toma debe_enviar_embed"
         )
 
-
 class TestElEmbedNoDiceTodoLimpioCuandoNoSeMiroNada:
-    """ALTO: un embed verde de "todo seguro" sobre un mensaje que no se analizó.
-
-    `peor([])` devuelve SEGURO por diseño, así que un mensaje con solo enlaces en
-    whitelist salía con el título "Todos los elementos son seguros" en verde junto a
-    "0 elemento(s) analizado(s)" y "2 enlace(s) en whitelist". Se contradecía a sí mismo
-    y contradecía la regla del propio módulo: lo no comprobado nunca es `seguro`.
-    """
+    """ALTO: un embed verde de "todo seguro" sobre un mensaje que no se analizó."""
 
     def test_ignorado_no_es_seguro(self):
         from core.veredictos import Veredicto
@@ -322,8 +249,7 @@ class TestElEmbedNoDiceTodoLimpioCuandoNoSeMiroNada:
 
         assert "Todos los elementos son seguros" not in embed.title
         assert Veredicto.IGNORADO.titulo in embed.title
-        assert "whitelist" in embed.description.lower()
-
+        assert "exento" in embed.description.lower()
 
 class TestNoSeDejanTemporalesNiFilas:
     """ALTO: dos fugas silenciosas de `on_guild_remove` y del volcado."""
@@ -363,13 +289,8 @@ class TestNoSeDejanTemporalesNiFilas:
         assert "borrar_guild_db" in bloque
         assert "olvidar_guild" in bloque
 
-
 class TestElPanelNoTieneControlesMuertos:
-    """Un control que no hace nada hace creer al admin que ha configurado algo.
-
-    Once claves se declaraban en el esquema, se dibujaban en el panel y no las leía
-    nadie: el admin ponía "Máximos adjuntos: 25" y el bot seguía con 5 sin decir nada.
-    """
+    """Un control que no hace nada hace creer al admin que ha configurado algo."""
 
     @pytest.mark.parametrize(
         "clave",
@@ -379,13 +300,7 @@ class TestElPanelNoTieneControlesMuertos:
         ],
     )
     def test_toda_clave_util_se_lee_en_alguna_pista(self, clave):
-        """Toda clave del panel tiene que tener un consumidor real.
-
-        Los umbrales se consumen en `aplicar_config`, que vive en el propio esquema y
-        traduce `umbral_partial` a la clave que espera SightEngine. Por eso aquí se mira
-        también ese fichero, pero **fuera** del bloque `ESQUEMA`: declarar la clave ahí
-        no es leerla, y si se contara sería un falso verde.
-        """
+        """Toda clave del panel tiene que tener un consumidor real."""
         import pathlib
         import re
 
@@ -411,9 +326,6 @@ class TestElPanelNoTieneControlesMuertos:
     @pytest.mark.parametrize(
         "clave",
         [
-            # Estas SÍ gastan cuota, y las claves de API las paga quien mantiene el bot
-            # y las comparten todos los servidores. Que un admin de un servidor pueda
-            # subirlas es darle acceso a tu cuota mensual.
             "max_adjuntos", "max_urls", "vt_para_imagenes",
         ],
     )
@@ -448,12 +360,7 @@ class TestElPanelNoTieneControlesMuertos:
             )
 
     def test_el_default_de_la_whitelist_es_el_real(self):
-        """Dos defaults distintos en el módulo que existe para que no los haya.
-
-        `claves_de("exclusiones")` devolvía una whitelist vacía mientras el default de
-        verdad eran los 15 dominios protegidos. Código nuevo que usara la fuente
-        "declarativa" habría dejado de proteger youtube, github y discord sin decirlo.
-        """
+        """Dos defaults distintos en el módulo que existe para que no los haya."""
         from core.config import DOMINIOS_PROTEGIDOS
         from core.config_schema import defaults
 
@@ -468,21 +375,17 @@ class TestElPanelNoTieneControlesMuertos:
                 corto = clave.valida("x" * (clave.maximo + 50))
                 assert len(corto) == clave.maximo, clave.nombre
 
-
 class TestLaCacheNoSeRompeConPuertos:
     """`normalizar_url` es la fuente de la clave de caché y de la clave de `vuelo`."""
 
     @pytest.mark.parametrize(
         "url,esperado",
         [
-            # El bug: recorte de 3 caracteres fijos sobre una subcadena.
             ("http://example.com:8080/x", "http://example.com:8080/x"),
             ("https://example.com:8080/x", "https://example.com:8080/x"),
             ("https://a.com:8443/b", "https://a.com:8443/b"),
-            # El puerto por defecto sí se quita.
             ("https://discord.com:443/a", "https://discord.com/a"),
             ("http://a.com:80/b", "http://a.com/b"),
-            # Y no debe romper lo de siempre.
             ("https://a.com/", "https://a.com/"),
             ("https://a.com", "https://a.com/"),
             ("http://u:p8080@h.com/", "http://u:p8080@h.com/"),
@@ -500,15 +403,8 @@ class TestLaCacheNoSeRompeConPuertos:
         assert normalizar_url("http://a.com:8080/x") != normalizar_url("http://a.com/x")
         assert clave_analisis("url", "http://a.com:8080/x") != clave_analisis("url", "http://a.com/x")
 
-
 class TestUnaImagenLimpiaNoSeReportaComoError:
-    """`not any(models.get(c))` era FALSO para una imagen limpia.
-
-    Todos los valores a 0.0 es el caso NORMAL de una imagen sin nada, así que cada
-    imagen limpia se reportaba como error y, como los fallos no se cacheaban, se
-    volvía a subir a SightEngine en cada reaparición: 5 operaciones del plan gratis,
-    indefinidamente.
-    """
+    """`not any(models.get(c))` era FALSO para una imagen limpia."""
 
     def test_respuesta_limpia_se_reconoce(self):
         from api.sightengine import _modelos_ilegibles
@@ -527,13 +423,7 @@ class TestUnaImagenLimpiaNoSeReportaComoError:
         assert _modelos_ilegibles({"status": "success", "id": "x"}, pedidos) == pedidos
 
     def test_que_vuelva_uno_no_basta(self):
-        """ALTO: la comprobación era "al menos uno volvió", no "todos los que pedí".
-
-        Con la comprobación laxa, una respuesta a la que le faltaba el modelo de
-        desnudez se aceptaba como análisis completo y el modelo ausente se rellenaba con
-        `0.0`, que es justo lo que dice una imagen limpia. La imagen salía verificada en
-        una dimensión que nadie miró.
-        """
+        """ALTO: la comprobación era "al menos uno volvió", no "todos los que pedí"."""
         from api.sightengine import _modelos_ilegibles
 
         respuesta = {
@@ -550,15 +440,8 @@ class TestUnaImagenLimpiaNoSeReportaComoError:
 
         assert evaluar_contenido(None)[0] is Veredicto.ERROR
 
-
 class TestVueloNoPropagaCancelacion:
-    """Cancelación ≠ error de análisis.
-
-    `except BaseException` capturaba el `CancelledError` del líder y lo difundía como
-    resultado. `CancelledError` es `BaseException`, así que se saltaba todos los
-    `except Exception` del llamante: los esperadores no analizaban, no reaccionaban, no
-    registraban evento y no limpiaban.
-    """
+    """Cancelación ≠ error de análisis."""
 
     @pytest.mark.asyncio
     async def test_el_esperador_no_recibe_cancellederror(self):
@@ -583,10 +466,9 @@ class TestVueloNoPropagaCancelacion:
             await asyncio.sleep(0.02)
             t1.cancel()
             resultado = await t2
-            assert resultado is None       # cerrado limpio, no excepción
+            assert resultado is None
         finally:
             state.bot = anterior
-
 
 class TestLasEstadisticasCuentanTodasLasCategorias:
     def test_existen_todas_las_categorias(self):

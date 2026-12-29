@@ -9,7 +9,7 @@ filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.ruff]
 line-length = 140
-target-version = "py310"
+target-version = "py312"
 
 [tool.ruff.lint]
 # Solo reglas de alta confianza: errores de sintaxis/indentación (E9) y pyflakes (F),

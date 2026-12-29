@@ -7,22 +7,27 @@
 <p align="center">Bot de seguridad para Discord que escanea URLs, archivos, imágenes y más automáticamente.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/discord.py-2.3+-7289DA?style=for-the-badge&logo=discord&logoColor=white" alt="discord.py" />
+  <img src="https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/discord.py-2.7+-7289DA?style=for-the-badge&logo=discord&logoColor=white" alt="discord.py" />
   <img src="https://img.shields.io/badge/Licencia-AGPL--3.0-blue?style=for-the-badge" alt="Licencia" />
 </p>
 
 ---
 
-## Características
+## Qué hace
+
+Threat revisa cada mensaje de un servidor y avisa cuando encuentra algo peligroso.
+No necesita comandos para funcionar: enlaces, adjuntos e imágenes se analizan solos.
+Cuando no puede comprobar algo (sin cuota, API caída, archivo demasiado grande) lo dice;
+nunca presenta como seguro algo que no ha mirado.
 
 ### Análisis automático
 
 | Tipo | Qué hace |
 |------|----------|
 | **URLs** | Expande acortadores y escanea con VirusTotal |
-| **Archivos** | Detecta malware (hasta 32MB) |
-| **Imágenes** | Detección NSFW: desnudez, gore, armas, alcohol, ofensivo |
+| **Archivos** | Detecta malware (hasta 32 MB) |
+| **Imágenes** | Detección de contenido sensible: desnudez, gore, armas, alcohol, ofensivo |
 | **Hashes** | Verificación directa de SHA256/MD5, por `/scan` o el menú contextual |
 | **IPs** | Análisis de reputación, por `/scan` |
 | **Nombres sospechosos** | Doble extensión (`.pdf.exe`) y extensión que no cuadra con el contenido |
@@ -37,39 +42,32 @@ contenido. La extensión solo sirve como pista para no descargar de más.
 |-----------|---------------|---------------------------|
 | `seguro` | Nada detectado | no |
 | `sospechoso` | Señal débil, sin confirmar | no |
-| `restringido` | Alcohol, armas | **no**, avisa y queda registrado |
-| `nsfw` | Desnudez, gore, ofensivo | sí |
+| `restringido` | Alcohol, armas | no; avisa y queda registrado |
+| `nsfw` | Desnudez, gore, contenido ofensivo | sí |
 | `malicioso` | Malware confirmado | sí |
 | `phishing` | Suplantación de marca (local, sin gastar cuota) | no |
 | `error` | **No se pudo comprobar**: sin cuota, fallo o tamaño | no |
 
-`restringido` existe porque antes el alcohol compartía veredicto y borrado con la
-pornografía, y una foto de una cerveza acababa borrada en modo estricto.
-
 **Un elemento que no se pudo comprobar es `error`, nunca `seguro`.** Si falta cuota o la
 API falla, el bot lo dice; no afirma estar limpio de algo que nunca miró.
 
-### Protección activa
+### Protección y configuración
 
 | Característica | Descripción |
 |---------|-------------|
-| **Modo estricto** | Elimina mensajes peligrosos automáticamente |
-| **Modo silencioso** | Con él activo solo se avisa si hay algo que mirar |
-| **Whitelist** | Dominios seguros que configuras por servidor |
+| **Modo estricto** | Borra los mensajes con malware o NSFW confirmados |
+| **Dominios exentos** | Lista por servidor de dominios cuyos enlaces no se analizan |
 | **Anti-spam** | 30 análisis por hora y usuario, con 10 segundos de espera entre uno y otro |
-| **Veredicto "sospechoso"** | Los enlaces que VirusTotal marca como *suspicious* pero sin confirmar se informan en ámbar: no se borran ni cuentan como infracción, porque no hay certeza |
-| **Anti-phishing** | Detecta `rnicrosoft.com`, `steamcomunnity.ru` o `discord.com.evil.io`. Comprobación local de texto: no gasta cuota y filtra antes de llamar a VirusTotal |
-| **Panel `/settings`** | Todos los ajustes en un panel con botones y desplegables, recorrido desde un esquema declarado |
-| **Menú contextual** | Clic derecho sobre cualquier mensaje para analizarlo sin copiar la URL |
-| **`/history`** | Últimos análisis de un canal. Ahora sí queda registro de qué se escaneó |
+| **Anti-phishing** | Detecta `rnicrosoft.com`, `steamcomunnity.ru` o `discord.com.evil.io` sin gastar cuota |
+| **Panel `/settings`** | Todos los ajustes por servidor en un panel con botones y desplegables, generado desde un esquema declarativo |
+| **Menú contextual** | Clic derecho sobre cualquier mensaje → **Analizar con Threat** |
+| **`/history`** | Últimos análisis de un canal |
 | **Una sola reacción** | Cada mensaje lleva la de su peor resultado, no tres contradictorias |
-| **Un dial por categoría** | `notificar` es la lista de lo que llega al canal: 15 categorías, de "malware" a "cuota agotada". `avisar_todo` es el interruptor general que lo silencia entero de golpe, y `reacciones` va aparte porque el emoji es respuesta a "el bot miró esto", no una notificación |
+| **Avisos por categoría** | Eliges qué categorías llegan al canal, con un interruptor general y las reacciones aparte |
 
 `/usercheck` y `/history` exigen permiso de moderar mensajes, y `/settings` exige
 administrador. El expediente de seguridad de una persona no es público, y el registro de
 análisis de un canal tampoco.
-
----
 
 ## Comandos
 
@@ -79,31 +77,96 @@ análisis de un canal tampoco.
 | `/setup` | Qué hace el bot en el servidor y en qué estado está la configuración (administrador) |
 | `/usercheck` | Reputación de un usuario (moderación) |
 | `/history` | Últimos análisis de un canal (moderación) |
-| `/settings` | **Panel de configuración**: todo se ajusta ahí, sin comandos aparte (administrador) |
-| `/stats` | Estadísticas globales |
+| `/settings` | **Panel de configuración**: todo se ajusta ahí (administrador) |
+| `/stats` | Estadísticas globales y uso de las APIs |
 | `/help` | Lista de comandos |
-| `/about` | Info del bot |
+| `/about` | Qué detecta el bot y enlaces |
 | `/uptime` | Tiempo en línea |
 | `/ping` | Latencia |
 
-`/eval` y `/reboot` son solo del dueño del bot.
+`/eval` y `/reboot` son solo del dueño del bot (`OWNER_ID`).
 
-Además, el menú contextual **"Analizar con Threat"** aparece al hacer clic derecho sobre
-cualquier mensaje.
+Cuando el bot encuentra algo y el servidor tiene canal de registro, envía allí un embed
+con botones para **Banear usuario**, **Expulsar usuario** o **Ignorar**.
+
+## Puesta en marcha
+
+Requisitos: **Python 3.12+** y un bot creado en el
+[Discord Developer Portal](https://discord.com/developers/applications) con el intent
+**Message Content** activado.
+
+```bash
+git clone https://github.com/xkbm/Threat-bot.git
+cd Threat-bot
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# edita .env con tu DISCORD_TOKEN y las claves de API que tengas
+python bot.py
+```
+
+Sin claves de VirusTotal o SightEngine el bot arranca igual, pero esas comprobaciones
+quedan como **sin comprobar** (no como seguras).
+
+### Variables de entorno
+
+Todas están documentadas en [`.env.example`](.env.example):
+
+| Variable | Obligatoria | Uso |
+|----------|-------------|-----|
+| `DISCORD_TOKEN` | sí | Token del bot |
+| `VT_API_KEY` (`_2`, `_3`) | no | Claves de VirusTotal; se rotan para repartir cuota |
+| `SIGHTENGINE_API_USER` / `SIGHTENGINE_API_KEY` (`_2`, `_3`) | no | Credenciales de SightEngine para imágenes |
+| `OWNER_ID` | no | ID de usuario con acceso a `/eval` y `/reboot` |
+| `GUILD_LOG_CHANNEL_ID` | no | Canal donde se registran altas y bajas de servidores |
+| `LOG_FORMAT` | no | `text` (por defecto) o `json` |
+| `BETA_MODE` / `BETA_GUILD_IDS` | no | Activa funciones nuevas solo en servidores concretos |
+
+Los ajustes por servidor (modo estricto, dominios exentos, umbrales de contenido,
+categorías que avisan, canal de registro...) se cambian desde el panel `/settings`, no
+por variables de entorno.
+
+### Tests y lint
+
+```bash
+python -m compileall -q .
+ruff check .
+python -m pytest tests -q
+```
+
+El workflow **Bot Check** ejecuta lo mismo en cada push a `dev`/`main` y en cada pull
+request. Un push a `dev` que pase en verde se fusiona solo en `main` y reinicia el bot en
+producción.
+
+## Estructura del proyecto
+
+```
+bot.py                  Arranque, eventos de servidor y limpieza periódica
+api/                    Clientes de VirusTotal y SightEngine
+core/                   Configuración, esquema, base de datos, caché, reglas y veredictos
+cogs/                   Comandos de Discord
+ui/                     Embeds, panel de ajustes, vistas de moderación y flujo de mensajes
+tests/                  Suite de pytest (sin red ni Discord real)
+docs/ARQUITECTURA.md    Cómo se organiza el código y qué pasa con cada mensaje
+landing/                Web pública (Astro), desplegada por separado
+```
+
+Detalle del flujo de un mensaje y de las decisiones de diseño en
+[`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
 ## Persistencia
 
 La configuración de cada servidor, las infracciones y el registro de `/history` viven en
-SQLite (`analisis.db`). `data.json` sigue guardando el estado en marcha (cuotas de API e
-historial antispam) y sirve de respaldo: si la base falla, el bot arranca con el JSON. Las infracciones se purgan a los 90 días y los eventos a los 30.
+SQLite (`analisis.db`, modo WAL). `data.json` guarda el estado en marcha (cuotas de API e
+historial antispam) y sirve de respaldo: si la base falla, el bot arranca con el JSON.
+Las infracciones se purgan a los 90 días y los eventos a los 30. La caché en RAM se
+reconstruye a partir de SQLite.
 
----
-
-## Logs
-
-Cuando el bot detecta una amenaza, envía un embed al canal configurado con toda la información: qué detectó, cuántos motores lo marcaron y botones para **Banear usuario**, **Expulsar usuario** o **Ignorar**.
-
----
+El despliegue hace `git reset --hard && git clean -fd`, así que `analisis.db*` y
+`data.json` están ignorados por git a propósito: no los borres ni los saques de
+`.gitignore`.
 
 ## Licencia
 

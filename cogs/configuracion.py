@@ -11,35 +11,23 @@ from ui.panel import panel_por_guild
 
 log = logging.getLogger("configuracion")
 
-
 def _que_reviso(config: dict) -> str:
-    """Primera línea del explicador, según lo que el servidor tenga activado.
-
-    `/setup` no puede afirmar capacidades: con `auto_scan_enabled` apagado el bot no
-    revisa nada por su cuenta, y decir "reviso cada mensaje" sería el fallo que este
-    comando existe para evitar.
-    """
+    """Primera línea del explicador, según lo que el servidor tenga activado."""
     if not config.get("auto_scan_enabled", True):
         return ("No estoy revisando los mensajes de este servidor por mi cuenta. "
-                "Solo respondo cuando alguien usa `/scan`.")
-    enlaces = "los enlaces"
+                "Solo analizo cuando alguien usa `/scan`.")
+    enlaces = "enlaces"
     if config.get("detectar_phishing", True):
         enlaces += " (incluidos los que imitan a una marca conocida)"
     return (f"Reviso cada mensaje de este servidor: {enlaces}, "
-            "los archivos adjuntos y las imágenes.")
-
+            "archivos adjuntos e imágenes.")
 
 class ConfiguracionCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
     async def _safe_followup(self, interaction: discord.Interaction, *args: Any, **kwargs: Any) -> None:
-        """Envía un followup.
-
-        Un 400 aquí significa que la interaction no se respondió ni se difirió antes, y
-        que el usuario no va a ver nada. Se relanza para que quede traza en el log: antes
-        se silenciaba y el fallo solo se manifestaba como "el comando no hace nada".
-        """
+        """Envía un followup."""
         try:
             await interaction.followup.send(*args, **kwargs)
         except discord.errors.NotFound:
@@ -54,28 +42,16 @@ class ConfiguracionCog(commands.Cog):
 
     @app_commands.command(
         name="settings",
-        description="Abre los ajustes del bot en este servidor (solo admins)",
+        description="Abre los ajustes del bot en este servidor (solo administradores)",
     )
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(seccion="Sección a la que abrir el panel. Por defecto, Aviso.")
+    @app_commands.describe(seccion="Sección a la que abrir el panel. Por defecto, Avisos.")
     async def settings(
         self,
         interaction: discord.Interaction,
         seccion: Optional[str] = None,
     ) -> None:
-        """Abre el panel de configuración.
-
-        Antes esto imprimía los ajustes y no dejaba cambiar nada: cada opción exigía su
-        propio comando. Ahora abre el panel, y el panel se construye recorriendo
-        `core.config_schema`, así que no puede mostrar una clave inexistente ni dejar
-        fuera una nueva.
-
-        El `defer` no es opcional. Todo lo que se envía aquí va por `followup.send`, y
-        Discord rechaza un followup si la interaction no se ha respondido o diferido
-        antes: devuelve 400 "This interaction has not been sent yet" y el comando no
-        muestra nada. Es lo que pasaba aquí, y en los tests no se veía porque la suite
-        fake no reproducía el contrato de la interacción.
-        """
+        """Abre el panel de configuración."""
         await interaction.response.defer(ephemeral=True)
         if not interaction.guild:
             await self._safe_followup(
@@ -94,22 +70,7 @@ class ConfiguracionCog(commands.Cog):
     )
     @app_commands.default_permissions(administrator=True)
     async def puesta_en_marcha(self, interaction: discord.Interaction) -> None:
-        """Explica, en texto, qué está haciendo el bot aquí y ahora.
-
-        Existe por el caso de un owner que añade el bot, ve un mensaje desaparecer sin
-        saber por qué, y lo desinstala. `/settings` le enseña todos los controles; esto
-        le dice qué significan y en qué estado están.
-
-        No es un asistente paso a paso. Uno de esos necesita recordar en qué punto va
-        cada servidor, que es un dato más que guardar y que además obliga a actualizar
-        la política de privacidad. Con esto el admin lee, decide y cambia lo que quiera en
-        `/settings`; nada queda guardado por haber ejecutado este comando.
-
-        El estado sale de la configuración real, no se afirma: si el borrado está activo
-        por lo que sea, el texto lo dice, y si el análisis automático está apagado tampoco
-        afirma que revisa. Un explicador que afirma "no borro" mientras sí borra es peor
-        que no tener ninguno.
-        """
+        """Explica, en texto, qué está haciendo el bot aquí y ahora."""
         await interaction.response.defer(ephemeral=True)
         if not interaction.guild:
             await self._safe_followup(
@@ -121,28 +82,24 @@ class ConfiguracionCog(commands.Cog):
         revisa = config.get("auto_scan_enabled", True)
 
         if not revisa:
-            # Sin análisis automático, el borrado no viene a cuento: no hay nada que borrar.
             borrado = ""
         elif config.get("strict_mode", False):
             borrado = (
-                "**Ahora sí borro:** ante malware y NSFW confirmados el mensaje "
-                "desaparece y no se puede recuperar."
+                "**Ahora sí borro:** si detecto malware o NSFW confirmado, el mensaje "
+                "se elimina y no se puede recuperar."
             )
         else:
             borrado = (
-                "**Ahora no borro nada.** Cuando encuentro algo peligroso te aviso con "
-                "un embed y un emoji, y el mensaje sigue donde estaba. Si quieres que "
-                "borre el malware y el NSFW confirmados, lo activas en `/settings`."
+                "**Ahora no borro nada.** Si encuentro algo peligroso, aviso con un "
+                "mensaje y una reacción; el mensaje sigue publicado. Para borrar "
+                "malware y NSFW confirmados, activa el modo estricto en `/settings`."
             )
 
         partes = [_que_reviso(config)]
         if borrado:
             partes.append(borrado)
         if revisa:
-            partes.append(
-                f"Los enlaces a {len(config.get('whitelist') or [])} dominios exentos "
-                "no los miro."
-            )
+            partes.append(f"No reviso los enlaces a {len(config.get('whitelist') or [])} dominios exentos.")
         descripcion = "\n\n".join(partes)
 
         campos = [
@@ -160,7 +117,6 @@ class ConfiguracionCog(commands.Cog):
         )
         log.debug(f"SETUP → guild={interaction.guild.id}")
         await self._safe_followup(interaction, embed=embed, ephemeral=True)
-
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(ConfiguracionCog(bot))

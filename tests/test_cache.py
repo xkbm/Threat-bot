@@ -9,13 +9,8 @@ from core.cache import get_from_cache_mem, set_cache_mem
 
 DATOS = {"valor": "https://ejemplo.com", "vt_link": "https://vt/gui/x", "top_text": None}
 
-
 class TestCacheLegacy:
-    """Entradas guardadas con el embed ya renderizado (sin `datos`).
-
-    Son las que puede haber en un analisis.db de antes del sistema de embeds: se
-    rehidratan tal cual y no deben romperse.
-    """
+    """Entradas guardadas con el embed ya renderizado (sin `datos`)."""
 
     @pytest.mark.asyncio
     async def test_missing(self):
@@ -56,13 +51,8 @@ class TestCacheLegacy:
         assert tipo_a == "seguro" and mal_a == 0
         assert tipo_b == "malicioso" and mal_b == 1
 
-
 class TestCacheRenderOnRead:
-    """Entradas guardadas con `datos`: el embed se construye al leer.
-
-    Las claves llevan prefijo real (`url:`, `filehash:`…) porque de ahí deduce
-    `core.cache` el tipo de elemento que necesita el render.
-    """
+    """Entradas guardadas con `datos`: el embed se construye al leer."""
 
     @pytest.mark.asyncio
     async def test_renderiza_al_leer(self):
@@ -76,8 +66,7 @@ class TestCacheRenderOnRead:
 
     @pytest.mark.asyncio
     async def test_determinista(self):
-        """Un cache hit tiene que dar un embed idéntico al original, o /scan
-        mostraría dos diseños distintos para el mismo análisis."""
+        """Un cache hit tiene que dar un embed idéntico al original, o /scan mostraría dos diseños distintos para el mismo análisis."""
         await set_cache_mem("url:det", "malicioso", mal=3, datos=DATOS)
         _, e1, _ = await get_from_cache_mem("url:det")
         _, e2, _ = await get_from_cache_mem("url:det")
@@ -102,9 +91,7 @@ class TestCacheRenderOnRead:
 
     @pytest.mark.asyncio
     async def test_datos_invalidos_no_rompen(self):
-        """Una entrada con `datos` inservible no debe tumbar la lectura: se
-        devuelve None y el llamante la trata como fallo de caché."""
-        # La tupla de RAM es (tipo, mal, tipo_analisis, datos, embed_dict, timestamp).
+        """Una entrada con `datos` inservible no debe tumbar la lectura: se devuelve None y el llamante la trata como fallo de caché."""
         cache._cache["url:basura"] = ("url", 0, "url", {"basura": True}, None, time.time())
         _, embed, _ = await get_from_cache_mem("url:basura")
         assert embed is None or embed.title

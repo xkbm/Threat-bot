@@ -13,11 +13,9 @@ from core.guild_config import (
     remove_guild_lock,
 )
 
-
 class FakeBot:
     def __init__(self) -> None:
         self.guilds_data = {}
-
 
 @pytest.fixture
 def fake_bot():
@@ -27,7 +25,6 @@ def fake_bot():
     yield bot
     state.bot = original
 
-
 @pytest.fixture(autouse=True)
 def no_escribir_datos(monkeypatch):
     """guardar_datos tocaría core/data.json de verdad; aquí no interesa."""
@@ -35,13 +32,11 @@ def no_escribir_datos(monkeypatch):
         return None
     monkeypatch.setattr("core.guild_config.guardar_datos", _noop)
 
-
 @pytest.fixture(autouse=True)
 def clear_locks():
     _guild_locks.clear()
     yield
     _guild_locks.clear()
-
 
 class TestGetGuildLock:
     @pytest.mark.asyncio
@@ -83,10 +78,8 @@ class TestGetGuildLock:
         assert all(r is results[0] for r in results)
         assert len(_guild_locks) == 1
 
-
 class TestAgregarDominio:
-    """Regresión de F1: el cog hacía `async with _get_guild_lock(...)` sin await,
-    que es un AttributeError en runtime."""
+    """Regresión de F1: el cog hacía `async with _get_guild_lock(...)` sin await, que es un AttributeError en runtime."""
 
     @pytest.mark.asyncio
     async def test_agrega(self, fake_bot):
@@ -119,7 +112,6 @@ class TestAgregarDominio:
         config = await obtener_config_guild(2)
         assert "solo-uno.com" not in config["whitelist"]
 
-
 class TestQuitarDominio:
     @pytest.mark.asyncio
     async def test_quita(self, fake_bot):
@@ -140,14 +132,11 @@ class TestQuitarDominio:
         config = await obtener_config_guild(1)
         assert "ejemplo.com" not in config["whitelist"]
 
-
 class TestConfigPorDefecto:
     @pytest.mark.asyncio
     async def test_tiene_todas_las_claves(self, fake_bot):
         config = await obtener_config_guild(1)
         for clave in (
-            # `silent_mode` ya no está: se tradujo a `avisar_todo` al leer, y que las dos
-            # coexistieran en la configuración era justo el problema que se arregla.
             "avisar_todo", "notificar", "reacciones",
             "strict_mode", "auto_scan_enabled", "log_channel_id", "avisar_amenazas",
             "whitelist", "infracciones", "infracciones_registradas",
@@ -158,14 +147,11 @@ class TestConfigPorDefecto:
     @pytest.mark.asyncio
     async def test_repone_claves_que_faltan(self, fake_bot):
         """Un data.json antiguo sin auto_scan_enabled no debe romper el handler."""
-        fake_bot.guilds_data[1] = {"silent_mode": False}   # clave legada
+        fake_bot.guilds_data[1] = {"silent_mode": False}
         config = await obtener_config_guild(1)
-        # La traducción conserva el comportamiento: `silent_mode: False` ya callaba, y
-        # `avisar_todo: False` también.
         assert config["avisar_todo"] is False
         assert "silent_mode" not in config
         assert config["auto_scan_enabled"] is True
-
 
 class TestRegistrarInfraccion:
     @pytest.mark.asyncio
@@ -179,16 +165,8 @@ class TestRegistrarInfraccion:
         await registrar_infraccion(7, 55, "url:a")
         assert "auto_scan_enabled" in fake_bot.guilds_data[7]
 
-
 class TestLosProtegidosNoSeQuitan:
-    """La whitelist puede quitarse por comando, así que el veto tiene que estar en la
-    función que decide, no solo en el desplegable del panel.
-
-    `quitar_dominio` no comprobaba nada. Un admin podía quitar `youtube.com` de un golpe
-    y a partir de ahí cada enlace de YouTube del servidor pasaba a analizarse: exactamente
-    lo contrario de lo que dice una whitelist, y con la cuota del plan gratuito compartida
-    eso se come el presupuesto del guild entero sin que nada avise.
-    """
+    """La whitelist puede quitarse por comando, así que el veto tiene que estar en la función que decide, no solo en el desplegable del panel."""
 
     @pytest.mark.asyncio
     async def test_no_quita_un_protegido(self, fake_bot):

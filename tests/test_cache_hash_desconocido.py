@@ -1,21 +1,10 @@
-"""Caché del "VirusTotal no conoce este archivo".
-
-Viene del log de producción: el mismo hash salía con `SQLITE MISS` + `VT HASH NUEVO` dos
-veces en un segundo, y ninguna se cacheaba. Con el plan gratuito son 500 requests al día,
-así que una imagen que se repite en la comunidad drena cuota para volver a aprender lo
-mismo.
-
-El detalle que hace que esto no sea "cachea todo": `sin_cuota` y `error` **no** se
-cachean. Son transitorios, y cachearlos dejaría al bot sin comprobar imágenes de forma
-permanente por un fallo pasajero.
-"""
+"""Caché del "VirusTotal no conoce este archivo"."""
 
 import time
 
 import pytest
 
 from core.config import EXPIRACION
-
 
 @pytest.fixture
 def vt(monkeypatch):
@@ -26,7 +15,7 @@ def vt(monkeypatch):
 
     estado = {
         "llamadas": 0, "respuesta": ("desconocido", 0, None, None),
-        "cache": {},       # clave -> {"tipo":..., "mal":..., "vt_link":..., "top":...}
+        "cache": {},
     }
 
     async def _reputacion_hash(content_hash):
@@ -63,7 +52,6 @@ def vt(monkeypatch):
     monkeypatch.setattr(mh, "VT_API_KEYS", ["clave"])
     return estado, types.SimpleNamespace()
 
-
 async def _preguntar(vt, hash_="abc123"):
     """Llama dos veces al mismo hash: lo que hace una imagen que se republica."""
     from ui import message_handler as mh
@@ -72,7 +60,6 @@ async def _preguntar(vt, hash_="abc123"):
     primero = await mh._reputacion_de_imagen(bot, hash_, 1, 7)
     segundo = await mh._reputacion_de_imagen(bot, hash_, 1, 7)
     return primero, segundo
-
 
 class TestElDesconocidoSeCachea:
     @pytest.mark.asyncio
@@ -99,17 +86,13 @@ class TestElDesconocidoSeCachea:
         clave, tipo, resultado = guardados[0]
         assert clave == mh.clave_analisis("imgmal", "abc123")
         assert tipo == mh.TIPO_HASH_DESCONOCIDO == "imgmal_desconocido"
-        # Lo que se relee tiene que ser lo mismo que devuelve el camino fresco, o los
-        # dos caminos discreparían en lo que le dicen a `_procesar_imagem`.
         assert resultado == "no_consultado"
 
     @pytest.mark.asyncio
     async def test_cache_y_fresco_dicen_lo_mismo(self, vt):
-        """La regresión: el acierto de caché devolvía "desconocido" y el fresco
-        "no_consultado", así que solo uno marcaba la imagen como no comprobada."""
+        """La regresión: el acierto de caché devolvía "desconocido" y el fresco "no_consultado", así que solo uno marcaba la imagen como no comprobada."""
         primero, segundo = await _preguntar(vt)
         assert primero == segundo
-
 
 class TestLoTransitorioNoSeCachea:
     """Cachear un fallo de red o una cuota agotada dejaría el bot ciego para siempre."""
@@ -148,7 +131,6 @@ class TestLoTransitorioNoSeCachea:
         await _preguntar(vt)
 
         assert guardados == [], f"se cacheó un fallo transitorio: {guardados}"
-
 
 class TestLosVeredictosReales:
     @pytest.mark.asyncio
@@ -209,7 +191,6 @@ class TestLosVeredictosReales:
 
         assert marcadas == [(1, 7, "filehash:abc123")]
 
-
 class TestLaCaducidadEsCorta:
     """El test que impide subir el TTL a 30 días sin darse cuenta."""
 
@@ -223,11 +204,7 @@ class TestLaCaducidadEsCorta:
 
     @pytest.mark.asyncio
     async def test_expira_de_verdad_al_dia_siguiente(self, tmp_path, monkeypatch):
-        """Un día después el mismo hash vuelve a consultarse.
-
-        Es el otro lado del compromiso: si alguien sube el archivo a VT, queremos
-        enterarnos al día siguiente como muy tarde.
-        """
+        """Un día después el mismo hash vuelve a consultarse."""
         from core import database as db
 
         anterior_f, anterior_p, anterior_t = db.DATA_FILE, db.POOL, db.time.time

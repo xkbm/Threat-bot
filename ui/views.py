@@ -49,9 +49,6 @@ class RazonModal(discord.ui.Modal, title="Razón de la acción"):
             else:
                 await self.parent_view._finalizar_accion(interaction, "Kick", self.razon_texto)
         elif self.accion == "ignore":
-            # Un DELETE real sobre la fila, no un `max(0, n-1)` sobre un número. El
-            # contador se recalcula después, así que el número y la lista ya no pueden
-            # quedar desincronizados, que era lo que pasaba antes.
             from core.guild_config import ignorar_infraccion
             elementos = self.parent_view.elementos_id
             if not elementos:
@@ -59,16 +56,11 @@ class RazonModal(discord.ui.Modal, title="Razón de la acción"):
                     "No se pudo identificar la infracción.", ephemeral=True)
                 return
             try:
-                # Todas las del mensaje. Un log agrupado con tres detecciones tiene tres
-                # infracciones, y descartar solo una dejaría el log mintiendo.
                 for elemento in elementos:
                     await ignorar_infraccion(
                         self.parent_view.guild_id, self.parent_view.user_id, elemento
                     )
             except Exception as e:
-                # Antes respondía "Infracción eliminada" aunque no se hubiera borrado
-                # nada. Un moderador creyendo que aplicó una regla que no se aplicó es
-                # peor que un error visible.
                 log.error(f"Ignorar no pudo borrar la infracción: {e}")
                 await interaction.response.send_message(
                     "No se pudo eliminar la infracción. Inténtalo de nuevo.", ephemeral=True)
@@ -80,7 +72,6 @@ class RazonModal(discord.ui.Modal, title="Razón de la acción"):
     async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
         await interaction.response.send_message(f"Error: {error}", ephemeral=True)
 
-
 class LogActionView(discord.ui.View):
     def __init__(self, guild_id: int, user_id: int, elemento_id: Optional[str] = None,
                  elementos_id: Optional[list[str]] = None) -> None:
@@ -88,9 +79,6 @@ class LogActionView(discord.ui.View):
         self.guild_id = guild_id
         self.user_id = user_id
         self.elemento_id = elemento_id
-        # Un log agrupado trae varias detecciones del mismo mensaje, y cada una tiene su
-        # propia infracción. "Ignorar" quita todas: lo que un moderador quiere decir es
-        # "este mensaje no es un problema", no "esta de sus tres URLs no lo es".
         self.elementos_id: list[str] = list(elementos_id or [])
         if elemento_id and elemento_id not in self.elementos_id:
             self.elementos_id.insert(0, elemento_id)
@@ -163,8 +151,6 @@ class LogActionView(discord.ui.View):
         if not self.elementos_id:
             await interaction.response.send_message("No se pudo identificar la infracción.", ephemeral=True)
             return
-        # Se comprueban ESTOS elementos, no el total del usuario. Con otras infracciones
-        # registradas, la comprobación anterior daba por buena una que no existía.
         from core.guild_config import tiene_infraccion
         if not any(await tiene_infraccion(self.guild_id, self.user_id, eid)
                    for eid in self.elementos_id):
@@ -172,7 +158,6 @@ class LogActionView(discord.ui.View):
             return
         modal = RazonModal("ignore", self, interaction)
         await interaction.response.send_modal(modal)
-
 
 class ConfirmBanView(discord.ui.View):
     def __init__(self, guild: discord.Guild, user: discord.User, parent_view: LogActionView, parent_interaction: discord.Interaction, razon: str = "Sin razón") -> None:
@@ -212,7 +197,6 @@ class ConfirmBanView(discord.ui.View):
     async def cancel_btn(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.edit_message(content="Ban cancelado.", view=None)
 
-
 class WhitelistPaginatorView(discord.ui.View):
     def __init__(self, guild_name: str, domains: list[str], shield_emoji: str, per_page: int = 20) -> None:
         super().__init__(timeout=60)
@@ -231,7 +215,7 @@ class WhitelistPaginatorView(discord.ui.View):
         page_domains = self.domains[start:end]
         lista = "\n".join(f"• `{d}`" for d in page_domains)
         return emb.aviso(
-            f"Whitelist de {self.guild_name}",
+            f"Dominios exentos de {self.guild_name}",
             lista,
             campos=[
                 (f"{self.shield_emoji} Paginación",

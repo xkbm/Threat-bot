@@ -1,9 +1,4 @@
-"""Features nuevas: anti-phishing en el pipeline, `/history` y menú contextual.
-
-Lo que se comprueba aquí es la **integración**, no las piezas sueltas (esas ya tienen sus
-propios ficheros de test): que el phishing se aplica antes de gastar cuota, que el
-historial registra de verdad, y que el menú extrae lo que toca de un mensaje.
-"""
+"""Features nuevas: anti-phishing en el pipeline, `/history` y menú contextual."""
 
 import types
 
@@ -12,20 +7,17 @@ import pytest
 from core.senales import Elemento, Senales
 from core.veredictos import Veredicto
 
-
 class FakeAttachment:
     def __init__(self, nombre="a.png", tamano=10):
         self.filename = nombre
         self.size = tamano
         self.url = f"u/{nombre}"
 
-
 class _Canal:
     id = 2
 
     async def send(self, *args, **kwargs):
         return None
-
 
 class FakeMessage:
     def __init__(self, content="", attachments=()):
@@ -46,7 +38,6 @@ class FakeMessage:
     async def remove_reaction(self, e, u):
         pass
 
-
 class FakeSession:
     def __init__(self, por_url=None):
         self.peticiones = []
@@ -55,7 +46,6 @@ class FakeSession:
     def get(self, url, **kwargs):
         self.peticiones.append(url)
         return _Resp(self._por_url.get(url, b""))
-
 
 class _Resp:
     def __init__(self, datos):
@@ -73,14 +63,12 @@ class _Resp:
     async def read(self):
         return self._datos
 
-
 class _Sem:
     async def __aenter__(self):
         return self
 
     async def __aexit__(self, *a):
         return False
-
 
 def _bot(session=None):
     return types.SimpleNamespace(
@@ -91,7 +79,6 @@ def _bot(session=None):
         user_scan_history={}, antispam_scan={}, vt_key_usage={}, se_key_usage={},
         vt_user_requests={}, vt_request_times={}, keys={},
     )
-
 
 class TestPhishingEnElPipeline:
     @pytest.fixture(autouse=True)
@@ -140,8 +127,6 @@ class TestPhishingEnElPipeline:
         monkeypatch.setattr(mh, "obtener_analisis_db", _miss_db)
         monkeypatch.setattr(mh, "get_from_cache_mem", _miss_cache)
 
-        # Ojo: `github.com` está en DOMINIOS_PROTEGIDOS, así que un dominio en
-        # whitelist nunca llegaría a VT y la prueba pasaría sin comprobar nada.
         await mh.procesar_analisis(
             self.bot_de_prueba,
             FakeMessage(content="mira https://ejemplo-cualquiera.com/x"),
@@ -157,18 +142,14 @@ class TestPhishingEnElPipeline:
     def test_phishing_es_informativo(self):
         assert Veredicto.PHISHING.borra_en_modo_estricto is False
 
-
 async def _no_registrar(*a, **k):
     return None
-
 
 async def _miss_db(*a, **k):
     return None, None, 0
 
-
 async def _miss_cache(*a, **k):
     return None, None, 0
-
 
 class TestMenuContextual:
     def test_extrae_una_url(self):
@@ -237,8 +218,7 @@ class TestMenuContextual:
         assert list(inspect.signature(h._analizar_mensaje).parameters) == ["interaction", "message"]
 
     def test_el_menu_no_esta_dentro_de_una_clase(self):
-        """discord.py lo rechaza: `TypeError: context menus cannot be defined inside a
-        class`. Es una restricción de la librería, no una preferencia."""
+        """discord.py lo rechaza: `TypeError: context menus cannot be defined inside a class`. Es una restricción de la librería, no una preferencia."""
         import inspect
 
         import cogs.historial as h
@@ -248,7 +228,6 @@ class TestMenuContextual:
             and getattr(m.__func__, "__name__", "") == "_analizar_mensaje"
             for m in vars(h.HistorialCog).values()
         )
-
 
 class TestHistory:
     def test_tiempo_relativo(self):
@@ -268,17 +247,12 @@ class TestHistory:
         assert _tiempo_relativo(99999999999) == "hace un momento"
 
     def test_history_exige_manage_messages(self):
-        """El registro de un canal no es público: el expediente tampoco.
-
-        El decorador envuelve el método en un `Command`, así que `getsource` sobre el
-        atributo de clase falla; se lee el fichero.
-        """
+        """El registro de un canal no es público: el expediente tampoco."""
         import pathlib
 
         texto = pathlib.Path("cogs/historial.py").read_text(encoding="utf-8")
         bloque = texto[texto.index("name=\"history\""):texto.index("async def history")]
         assert "manage_messages" in bloque
-
 
 class TestTablaEventos:
     def test_se_crea_al_arrancar(self):
@@ -313,16 +287,8 @@ class TestTablaEventos:
 
         assert "min(limite, 25)" in inspect.getsource(db.obtener_eventos)
 
-
 class TestHistoryEnviaUnEmbedYNoSuTexto:
-    """Regresión de `/history`: el bot escribía `<discord.embeds.Embed object at 0x…>`.
-
-    `_safe_followup` usa `*args`, así que un embed pasado POSICIONAL se convierte en el
-    contenido del mensaje y Discord lo stringify. Se vio en producción.
-
-    La diferencia con los otros tests de este fichero es que aquí se ejecuta el comando y
-    se mira lo que sale: los tests anteriores solo comprobaban la firma de los callbacks.
-    """
+    """Regresión de `/history`: el bot escribía `<discord.embeds.Embed object at 0x…>`."""
 
     @staticmethod
     def _interaccion(canal):
@@ -341,9 +307,6 @@ class TestHistoryEnviaUnEmbedYNoSuTexto:
 
         class _Interaccion:
             def __init__(self):
-                # `get_member` lo usa /history para poner el nombre del autor en cada
-                # línea. El guild real lo tiene siempre; el mock no, y sin él el test
-                # reventaba por algo que en producción no puede pasar.
                 self.guild = types.SimpleNamespace(id=7, get_member=lambda _id: None)
                 self.channel = _Canal()
                 self.response = _Resp()
@@ -416,7 +379,6 @@ class TestHistoryEnviaUnEmbedYNoSuTexto:
             f"la rama de 'sin historial' tiene el mismo fallo: {args}"
         )
 
-
 class TestNingunEmbedSeConvierteEnTexto:
     """Guarda sobre todo el bot: un embed pasado como posicional no es un embed."""
 
@@ -429,8 +391,6 @@ class TestNingunEmbedSeConvierteEnTexto:
 
         raiz = pathlib.Path(__file__).resolve().parent.parent
         texto = (raiz / ruta).read_text(encoding="utf-8")
-        # Busca `enviar(\n ... emb.` con la llamada sin keyword `embed=`.
-        # Cualquier llamada a `send` con un embed como primer argumento posicional.
         patron = re.compile(r"\.send\(\s*(?:interaccion\.)?emb\.", re.IGNORECASE)
         assert not patron.search(texto), (
             f"{ruta}: hay un embed pasado como posicional; se stringify en el canal"

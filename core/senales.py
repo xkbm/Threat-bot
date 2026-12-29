@@ -1,13 +1,4 @@
-"""Recogida de todo lo detectado en un mensaje, en un solo sitio.
-
-Antes, `procesar_analisis` arrastraba catorce variables locales sueltas
-(`has_threat`, `has_suspicious`, `img_results`, `omitidos`...) que se pasaban a mano
-entre el análisis, el embed y la reacción final. Añadir un caso obligaba a tocar las
-tres cosas y era fácil que una se quedara atrás: por eso una URL en whitelist se
-marcaba antes de conocer el resultado y nunca se quitaba la reacción.
-
-Aquí se acumulan las señales y se derivan las banderas agregadas, una sola vez.
-"""
+"""Recogida de todo lo detectado en un mensaje, en un solo sitio."""
 
 from __future__ import annotations
 
@@ -16,10 +7,6 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from core.veredictos import Veredicto
 
-
-# Traducción de los motivos internos de SightEngine a los del catálogo. Solo se listan
-# los que llegan hasta aquí; un motivo desconocido se agrupa en `red`, que es lo que
-# significa para quien lo ve: "no se pudo comprobar".
 _MOTIVO_DE_ERROR = {
     "sin_cuota": "sin_cuota",
     "sin_claves": "sin_claves",
@@ -31,36 +18,25 @@ _MOTIVO_DE_ERROR = {
     "sin_bytes": "red",
 }
 
-
 def motivo_de_error(modelos: Optional[dict]) -> str:
     """Motivo de catálogo de un elemento que no se pudo comprobar."""
     if not modelos:
         return "red"
     return _MOTIVO_DE_ERROR.get(str(modelos.get("error") or ""), "red")
 
-
 @dataclass
 class Elemento:
-    """Un objeto evaluado: una URL, un adjunto, una URL de imagen.
-
-    `veredicto` es el resultado de una dimensión: reputación (VirusTotal) o contenido
-    (SightEngine). Un mismo adjunto puede tener ambas: una imagen puede ser limpia para
-    SightEngine y aun así tener un hash marcado por antivirus.
-    """
+    """Un objeto evaluado: una URL, un adjunto, una URL de imagen."""
 
     nombre: str
-    tipo: str                      # 'url' | 'file' | 'image' | 'image_url' | 'ip' | 'hash'
+    tipo: str
     veredicto: Veredicto = Veredicto.SEGURO
     mal: int = 0
     vt_link: Optional[str] = None
     elemento_id: Optional[str] = None
-    # URL a la que llevaba el acortador, si lo hubo. Antes vivía en `UrlResult` y el
-    # embed la tenía que leer de las tuplas; aquí viaja con el elemento.
     redireccion: Optional[str] = None
-    # Contenido (SightEngine). Antes se perdía al cruzar funciones.
     detalle_contenido: str = ""
     modelos: Dict[str, Any] = field(default_factory=dict)
-    # Señales de nombre, no de contenido.
     aviso_mime: Optional[str] = None
     doble_extension: bool = False
 
@@ -69,29 +45,21 @@ class Elemento:
         """El objeto no es lo que dice ser, aunque ningún engine lo confirme."""
         return bool(self.aviso_mime) or self.doble_extension
 
-
 @dataclass
 class Senales:
     """Todo lo que se sabe de un mensaje tras escanearlo."""
 
     elementos: List[Elemento] = field(default_factory=list)
 
-    # Banderas de lo que pasó en el mensaje, no en un elemento concreto.
-    cooldown: bool = False        # antispam: no se pudo analizar nada
-    omitidos: int = 0             # adjuntos que no cabían en el límite
-    whitelist_omitidos: int = 0   # enlaces ignorados por estar en whitelist
+    cooldown: bool = False
+    omitidos: int = 0
+    whitelist_omitidos: int = 0
 
-
-    # Scores crudos de SightEngine. Se guardan para poder explicar el por qué de un
-    # veredicto sin volver a llamar a la API.
     datos_nsfw: Dict[str, Any] = field(default_factory=dict)
 
     def anadir(self, elemento: Elemento) -> Elemento:
         self.elementos.append(elemento)
         return elemento
-
-    # --- Agregados -------------------------------------------------------
-    # Son properties, no campos: no pueden desincronizarse de los elementos.
 
     @property
     def veredictos(self) -> List[Veredicto]:
@@ -119,12 +87,7 @@ class Senales:
 
     @property
     def error(self) -> bool:
-        """Algo no se pudo comprobar.
-
-        Deliberadamente separado de `malicious`: un análisis fallido y un análisis
-        limpio son estados distintos, y confundirlos hacía que lo no verificado se
-        reportara como seguro.
-        """
+        """Algo no se pudo comprobar."""
         return any(e.veredicto is Veredicto.ERROR for e in self.elementos)
 
     @property
@@ -153,17 +116,7 @@ class Senales:
 
     @property
     def categorias(self) -> Set[str]:
-        """Qué categorías de aviso hay en este mensaje.
-
-        Se calcula, no se rellena a mano: depende de los veredictos de cada elemento y de
-        los tres agregados, y mantenerlo sincronizado a mano era una forma más de que el
-        embed y la decisión de mandarlo no coincidieran.
-
-        Todos los valores salen del catálogo de `config_schema.CATEGORIAS`. Por eso
-        `SEGURO` no aporta nada por sí solo (solo cuenta como `limpio` si el mensaje
-        entero está limpio) y `IGNORADO` se traduce a `whitelist`, que es exactamente lo
-        que significa.
-        """
+        """Qué categorías de aviso hay en este mensaje."""
         vistas: Set[str] = set()
         for e in self.elementos:
             if e.veredicto is Veredicto.ERROR:
@@ -181,7 +134,6 @@ class Senales:
         if self.whitelist_omitidos > 0:
             vistas.add("whitelist")
         if not vistas:
-            # Ni un solo hallazgo y ningún fallo: un mensaje limpio de verdad.
             vistas.add("limpio")
         return vistas
 
@@ -189,18 +141,13 @@ class Senales:
     def hay_algo_que_mostrar(self) -> bool:
         return bool(self.elementos) or self.cooldown or self.omitidos or self.whitelist_omitidos > 0
 
-
 def desde_tuplas(
     url_results: Optional[List[Tuple]] = None,
     img_url_results: Optional[List[Tuple]] = None,
     img_results: Optional[List[Tuple]] = None,
     arch_results: Optional[List[Tuple]] = None,
 ) -> Senales:
-    """Construye unas `Senales` desde las tuplas que devuelven los analizadores.
-
-    Es un puente: mientras los analizadores no devuelvan `Elemento`, esta función
-    traduce. Cuando todos lo hagan, se borra y ya no hace falta conocer las tuplas.
-    """
+    """Construye unas `Senales` desde las tuplas que devuelven los analizadores."""
     senales = Senales()
 
     for r in url_results or []:
@@ -223,10 +170,6 @@ def desde_tuplas(
         senales.anadir(Elemento(
             nombre=nombre, tipo="image", veredicto=Veredicto.desde(tipo),
             modelos=modelos,
-            # `evaluar_contenido` ya deja el texto con los umbrales aplicados. Se copia
-            # aquí para que el embed no tenga que recalcularlo: antes leía
-            # `models['nudity']`, clave que ya no existe, y por eso nunca nombraba qué
-            # se había detectado.
             detalle_contenido=str(modelos.get("detalle") or ""),
             elemento_id=f"nsfw:{content_hash}" if content_hash else None,
             aviso_mime=modelos.get("aviso_mime") or None,

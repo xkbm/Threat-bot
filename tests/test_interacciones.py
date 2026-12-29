@@ -1,16 +1,10 @@
-"""Reproduce el fallo de /settings con una interaction falsa.
-
-Discord devuelve 400 cuando se llama a `followup.send()` sin haber respondido o
-deferido antes. `discord.py` no lo valida en cliente: lo comprueba el servidor. Aquí se
-replica ese contrato para poder reproducirlo sin gateway.
-"""
+"""Reproduce el fallo de /settings con una interaction falsa."""
 
 import asyncio
 import types
 
 import discord
 import pytest
-
 
 class FakeResponse:
     def __init__(self):
@@ -43,7 +37,6 @@ class FakeResponse:
         self.deferida = True
         self.defer_efimera = ephemeral
 
-
 class FakeFollowup:
     def __init__(self, interaction):
         self._interaccion = interaction
@@ -55,7 +48,6 @@ class FakeFollowup:
                 "This interaction has not been sent yet")
         self._interaccion.followup_enviados.append(
             types.SimpleNamespace(content=content, embed=embed, view=view, ephemeral=ephemeral))
-
 
 class FakeInteraction:
     def __init__(self, guild=None):
@@ -70,18 +62,15 @@ class FakeInteraction:
     async def _send_canal(self, *a, **kw):
         return None
 
-
 class _Canal:
     id = 555
     mention = "<#555>"
-
 
 class _Guild:
     id = 42
 
     def get_channel(self, cid):
         return _Canal() if cid == 555 else None
-
 
 def _fake_bot():
     """Un bot con los emojis reales. `state.bot` lo instala el fixture."""
@@ -97,10 +86,8 @@ def _fake_bot():
         guardar_datos=_no_guardar,
     )
 
-
 async def _no_guardar(*a, **k):
     return None
-
 
 @pytest.fixture(autouse=True)
 def _sin_tareas_colgadas():
@@ -113,7 +100,6 @@ def _sin_tareas_colgadas():
     db._guardar_datos_task = None
     db._guardar_datos_pendiente = False
 
-
 @pytest.fixture(autouse=True)
 def bot_global():
     """`core.guild_config` lee de `state.bot`, que es global."""
@@ -123,7 +109,6 @@ def bot_global():
     state.bot = _fake_bot()
     yield state.bot
     state.bot = anterior
-
 
 class TestSettingsResponde:
     @pytest.mark.asyncio
@@ -144,10 +129,7 @@ class TestSettingsResponde:
 
     @pytest.mark.asyncio
     async def test_responde_o_difiere_antes_de_hablar(self, monkeypatch):
-        """La causa raíz: `followup.send` sin `defer` previo devuelve 400 de Discord.
-
-        Este test falla si alguien quita el `defer` de `/settings`.
-        """
+        """La causa raíz: `followup.send` sin `defer` previo devuelve 400 de Discord."""
         import cogs.configuracion as cfg_mod
 
         cog = cfg_mod.ConfiguracionCog(_fake_bot())
@@ -160,7 +142,6 @@ class TestSettingsResponde:
             "y el comando no muestra nada"
         )
 
-
 class TestLosControlesNuevosDelPanel:
     """Canal de logs y whitelist se cambian desde el panel, no solo con comandos."""
 
@@ -170,7 +151,7 @@ class TestLosControlesNuevosDelPanel:
         from core import guild_config as gc_mod
         from ui import panel as pan
 
-        self.panel = pan          # antes del yield: si no, el test no lo ve
+        self.panel = pan
         self.config = dict(esq.defaults())
         self.guardados = {}
 
@@ -267,7 +248,6 @@ class TestLosControlesNuevosDelPanel:
         v = await self._vista("general", _GuildLento())
         assert len(v.children) > 0
 
-
 class TestElBotonDeWhitelistReutilizaLaValidacionDelComando:
     """Dos copias del chequeo de dominio divergen; por eso se reutiliza la del comando."""
 
@@ -276,7 +256,6 @@ class TestElBotonDeWhitelistReutilizaLaValidacionDelComando:
 
         raiz = pathlib.Path(__file__).resolve().parent.parent
         panel = (raiz / "ui" / "panel.py").read_text(encoding="utf-8")
-        # No debe reimplementar el patrón: lo toma de donde está.
         assert "PATRON_DOMINIO: re.Pattern" not in panel
         assert "from core.utils import es_dominio_valido" in panel
 
@@ -301,18 +280,11 @@ class TestElBotonDeWhitelistReutilizaLaValidacionDelComando:
 
         assert not es_dominio_valido(normalizar_dominio(entrada))
 
-
 class TestTodoSeConfiguraDesdeElPanel:
     """Ningún otro comando cambia configuración: todo pasa por el panel."""
 
     def test_no_quedan_comandos_de_configuracion(self):
-        """Ningún comando escribe config; que se lea y se explique sí se permite.
-
-        El panel es la única forma de cambiar algo: dos caminos para escribir se
-        desincronizan, que es lo que pasó con `/whitelist` y los interruptores de un
-        paso. Un comando que solo *lee* —`/setup`, que explica el estado actual— no crea
-        un segundo camino de escritura, así que se permite.
-        """
+        """Ningún comando escribe config; que se lea y se explique sí se permite."""
         import inspect
 
         import cogs.configuracion as cfg_mod
@@ -344,20 +316,13 @@ class TestTodoSeConfiguraDesdeElPanel:
 
     @pytest.mark.asyncio
     async def test_ayuda_anuncia_los_comandos_que_existen(self):
-        """El otro lado del guard de arriba.
-
-        Que no se anuncien comandos muertos no significa que se anuncien los vivos:
-        `/setup` estuvo registrado y funcionando durante años de tests sin aparecer
-        en `/help`. Nadie se entera porque nada mira en esa dirección.
-        """
+        """El otro lado del guard de arriba."""
         import pathlib
         import re
 
         from tests.test_landing_comandos import _comandos_existentes
 
         existentes = await _comandos_existentes()
-        # `/eval` y `/reboot` son solo del dueño, y el menú contextual no es un slash.
-        # `islower()` descarta "Analizar con Threat" sin necesitar otra lista.
         publicas = {c for c in existentes if c.islower()} - {"eval", "reboot"}
 
         raiz = pathlib.Path(__file__).resolve().parent.parent
@@ -366,7 +331,6 @@ class TestTodoSeConfiguraDesdeElPanel:
 
         faltan = publicas - anunciados
         assert not faltan, f"/help no menciona: {sorted(faltan)}"
-
 
 class TestQuitarDominioDesdeElPanel:
     @pytest.fixture(autouse=True)
@@ -413,11 +377,7 @@ class TestQuitarDominioDesdeElPanel:
 
     @pytest.mark.asyncio
     async def test_hay_selector_para_quitar_los_propios(self):
-        """El desplegable ofrece los dominios del admin, y solo esos.
-
-        Con la config de serie no hay ninguno propio, así que no hay desplegable: los
-        protegidos no se pueden quitar y ofrecerlos era ofrecer algo que va a fallar.
-        """
+        """El desplegable ofrece los dominios del admin, y solo esos."""
         v = await self.panel.PanelConfig.crear("exclusiones", self._Guild())
         assert not [h for h in v.children
                     if type(h).__name__ == "SelectorQuitarWhitelist"]
@@ -432,9 +392,6 @@ class TestQuitarDominioDesdeElPanel:
     @pytest.mark.asyncio
     async def test_los_protegidos_no_se_ofrecen(self):
         """Están para ahorrar peticiones. Quitarlos sería gastar, no ahorrar."""
-        # Se AÑADE un dominio propio sin tocar los de serie: si se reemplazara la lista,
-        # no habría protegidos que ofrecer y el test pasaría sin comprobar nada. Ya
-        # pasó una vez.
         assert self.config["whitelist"], "la config de serie ya no trae los protegidos"
         self.config["whitelist"] = list(self.config["whitelist"]) + ["mi-web.es"]
 
@@ -455,18 +412,12 @@ class TestQuitarDominioDesdeElPanel:
         v = await self.panel.PanelConfig.crear("exclusiones", self._Guild())
         assert not [h for h in v.children
                     if type(h).__name__ == "SelectorQuitarWhitelist"]
-        # Pero el botón de añadir sigue ahí, que es lo que importa con la lista vacía.
         assert [h for h in v.children
                 if type(h).__name__ == "BotonAnadirWhitelist"]
 
     @pytest.mark.asyncio
     async def test_quitar_un_protegido_no_dice_que_se_quito(self):
-        """`quitar_dominio` es el que decide de verdad, no el desplegable.
-
-        Si dice que no, el panel no puede responder "quitado": el admin creería que ya
-        está pagando por ese tráfico. Antes el desplegable ofrecía los protegidos con un
-        texto que prometía que volverían al reiniciar, y no era verdad.
-        """
+        """`quitar_dominio` es el que decide de verdad, no el desplegable."""
         self.config["whitelist"] = ["mi-web.es"]
         v = await self.panel.PanelConfig.crear("exclusiones", self._Guild())
         sel = next(h for h in v.children
@@ -479,8 +430,6 @@ class TestQuitarDominioDesdeElPanel:
                 enviados.append(a[0] if a else k.get("content", ""))
 
         inter = types.SimpleNamespace(guild=self._Guild(), response=_Resp())
-        # `values` es una propiedad de clase que en 2.7 no guarda nada en la instancia,
-        # así que se sustituye la propiedad entera en vez de tocar un atributo interno.
         from unittest.mock import PropertyMock, patch
         with patch.object(type(sel), "values", new_callable=PropertyMock,
                           return_value=["youtube.com"]):

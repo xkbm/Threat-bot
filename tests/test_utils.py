@@ -1,6 +1,5 @@
 from core.utils import dominio_en_whitelist, es_hash_valido, tiene_doble_extension, barra_porcentaje, obtener_top_antivirus
 
-
 class TestDominioEnWhitelist:
     def test_exact_match(self):
         assert dominio_en_whitelist("youtube.com", ["youtube.com"]) is True
@@ -26,7 +25,6 @@ class TestDominioEnWhitelist:
     def test_strips_whitespace(self):
         assert dominio_en_whitelist("  youtube.com  ", ["youtube.com"]) is True
 
-
 class TestEsHashValido:
     def test_md5(self):
         assert es_hash_valido("44d88612fea8a8f36de82e1278abb02f") is True
@@ -48,7 +46,6 @@ class TestEsHashValido:
 
     def test_strips_whitespace(self):
         assert es_hash_valido("  44d88612fea8a8f36de82e1278abb02f  ") is True
-
 
 class TestTieneDobleExtension:
     def test_malicious_vbs(self):
@@ -72,7 +69,6 @@ class TestTieneDobleExtension:
     def test_safe_two_parts(self):
         assert tiene_doble_extension("file.txt") is False
 
-
 class TestBarraPorcentaje:
     def test_zero(self):
         assert barra_porcentaje(0) == "░░░░░░░░░░"
@@ -93,7 +89,6 @@ class TestBarraPorcentaje:
     def test_over_100(self):
         result = barra_porcentaje(150)
         assert result.count("█") == 15
-
 
 class TestObtenerTopAntivirus:
     def test_empty(self):

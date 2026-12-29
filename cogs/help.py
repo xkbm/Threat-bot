@@ -1,7 +1,9 @@
-import discord
-from discord.ext import commands
-from discord import app_commands
 import logging
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+
 from ui import embed as emb
 
 log = logging.getLogger("help")
@@ -14,67 +16,67 @@ class HelpCog(commands.Cog):
     async def help_command(self, interaction: discord.Interaction) -> None:
         log.debug(f"HELP → usuario={interaction.user.id} guild={interaction.guild.id if interaction.guild else None}")
         await interaction.response.defer()
-        
-        # Los "[N]" de cada campo van escritos a mano.
-        # shortcut: se desincronizan al añadir un comando; derivarlos de
-        # bot.tree.get_commands() si alguna vez molestan de verdad.
-        embed = emb.aviso("Comandos de Threat", "", con_pie=False)
 
-        embed.add_field(
-            name=f"{self.bot.EMOJI_LUPA} Análisis [1]",
-            value="`/scan` \u00b7 url \u00b7 archivo \u00b7 hash \u00b7 ip\n"
-            "También con el clic derecho sobre cualquier mensaje.",
-            inline=False
+        embed = emb.aviso(
+            "Comandos de Threat",
+            "Escribe `/` en Discord para usar cualquier comando.",
+            con_pie=False,
         )
 
         embed.add_field(
-            name=f"{self.bot.EMOJI_STATS} Utilidades [6]",
-            value="`/stats` \u00b7 `/about` \u00b7 `/uptime` \u00b7 `/ping` \u00b7 `/usercheck` \u00b7 `/help`",
-            inline=False
-        )
-
-        embed.add_field(
-            name=f"{self.bot.EMOJI_GUARDIAN} Moderación [3]",
+            name=f"{self.bot.EMOJI_LUPA} Análisis",
             value=(
-                "`/setup` · qué hace el bot aquí y en qué estado está\n"
-                "`/settings` · **todo se configura aquí**\n"
-                "`/history` · últimos análisis del canal"
+                "`/scan` · analiza una URL, un archivo, un hash o una IP.\n"
+                "También puedes hacer clic derecho en un mensaje → **Analizar con Threat**."
             ),
-            inline=False
+            inline=False,
+        )
+
+        embed.add_field(
+            name=f"{self.bot.EMOJI_STATS} Utilidades",
+            value=(
+                "`/stats` · estadísticas de uso\n"
+                "`/about` · qué hace el bot\n"
+                "`/uptime` · tiempo en línea\n"
+                "`/ping` · latencia\n"
+                "`/help` · esta ayuda"
+            ),
+            inline=False,
+        )
+
+        embed.add_field(
+            name=f"{self.bot.EMOJI_GUARDIAN} Moderación",
+            value=(
+                "Requiere permisos de moderador o administrador.\n"
+                "`/setup` · qué hace el bot en este servidor y cómo está configurado\n"
+                "`/settings` · panel de configuración del servidor\n"
+                "`/history` · últimos análisis de un canal\n"
+                "`/usercheck` · infracciones registradas de un usuario"
+            ),
+            inline=False,
         )
 
         embed.add_field(
             name=f"{self.bot.EMOJI_LOADING} Reacciones",
             value=(
-                f"Cada mensaje lleva **una sola** reacción, la de su peor resultado.\n"
-                f"{self.bot.EMOJI_CORRECTO} Seguro \u00b7 "
-                f"{self.bot.EMOJI_GUARDIAN} Sospechoso \u00b7 "
-                f"{self.bot.EMOJI_RESTRINGIDO} Restringido\n"
-                f"{self.bot.EMOJI_NSFW} NSFW \u00b7 "
-                f"{self.bot.EMOJI_WARNING} Amenaza \u00b7 "
-                f"{self.bot.EMOJI_PHISHING} Suplantación\n"
-                f"{self.bot.EMOJI_ERROR} Sin comprobar \u00b7 "
-                f"{self.bot.EMOJI_COOLDOWN} Límite alcanzado \u00b7 "
+                "Cada mensaje recibe una sola reacción, la de su resultado más grave.\n"
+                f"{self.bot.EMOJI_CORRECTO} Seguro · {self.bot.EMOJI_GUARDIAN} Sospechoso · "
+                f"{self.bot.EMOJI_RESTRINGIDO} Restringido · {self.bot.EMOJI_NSFW} NSFW\n"
+                f"{self.bot.EMOJI_WARNING} Amenaza · {self.bot.EMOJI_PHISHING} Suplantación · "
+                f"{self.bot.EMOJI_ERROR} Sin comprobar · {self.bot.EMOJI_COOLDOWN} Límite · "
                 f"{self.bot.EMOJI_LOADING} Analizando"
             ),
-            inline=False
+            inline=False,
         )
 
         embed.add_field(
             name=f"{self.bot.EMOJI_GUARDIAN} Veredictos",
             value=(
-                "**Restringido** (alcohol, armas) es informativo: avisa y queda "
-                "registrado, pero no borra. Solo **Amenaza** y **NSFW** borran en modo "
-                "estricto. **Sin comprobar** significa que el análisis falló o no había "
-                "cuota: nunca se muestra como seguro."
+                "**Restringido** (alcohol o armas) solo avisa y queda registrado; no borra.\n"
+                "En modo estricto solo se borran **Amenaza** y **NSFW**.\n"
+                "**Sin comprobar** significa que el análisis falló o faltó cuota: nunca se muestra como seguro."
             ),
-            inline=False
-        )
-
-        embed.add_field(
-            name=f"{self.bot.EMOJI_GUARDIAN} Nota",
-            value="Los comandos de moderación requieren permisos de administrador.",
-            inline=False
+            inline=False,
         )
 
         emb.pie(embed, "Comandos")
@@ -83,8 +85,8 @@ class HelpCog(commands.Cog):
         view.add_item(discord.ui.Button(
             style=discord.ButtonStyle.link,
             url="https://tbot-dc.vercel.app",
-            label="Sitio Web",
-            emoji=self.bot.EMOJI_LINK
+            label="Sitio web",
+            emoji=self.bot.EMOJI_LINK,
         ))
 
         try:

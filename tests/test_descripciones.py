@@ -1,16 +1,4 @@
-"""Las descripciones del embed y del panel.
-
-Tres defectos que este archivo fija:
-
-1. `/settings` metía los mismos ajustes en la descripción **y** en los campos, así que
-   cada línea salía dos veces en el mismo embed.
-2. El embed del análisis reinterpretaba las tuplas con su propia lógica. Una imagen con
-   alcohol salía con el título "Todos los elementos son seguros" en verde, el contador
-   "Seguros: 1", el icono de error en su línea y la reacción de bandera: cuatro cosas
-   distintas para el mismo elemento, porque ninguna compartía la tabla de veredictos.
-3. Los detalles de SightEngine leían `models['nudity']`, clave que ya no existe, así que
-   el embed siempre decía "contenido inapropiado" sin nombrar qué se había detectado.
-"""
+"""Las descripciones del embed y del panel."""
 
 import re
 import types
@@ -24,13 +12,11 @@ from ui import embed as emb
 from ui import panel as pan
 from ui.message_handler import _construir_embed_unificado, _motivo_de_error, _resumen_breve
 
-
 class _Msg:
     class _Autor:
         mention = "<@Autor>"
 
     author = _Autor()
-
 
 def _senales(*elementos, **flags) -> Senales:
     s = Senales()
@@ -41,14 +27,11 @@ def _senales(*elementos, **flags) -> Senales:
     s.whitelist_omitidos = flags.get("whitelist_omitidos", 0)
     return s
 
-
 def _img(nombre, veredicto, **kw):
     return Elemento(nombre=nombre, tipo="image", veredicto=veredicto, **kw)
 
-
 async def _construir(senales):
     return await _construir_embed_unificado(_Msg(), senales)
-
 
 class TestContadoresCuadran:
     @pytest.mark.asyncio
@@ -99,7 +82,6 @@ class TestContadoresCuadran:
         esperados = [v.contador for v in ORDEN_CONTADORES if v.contador in e.description]
         assert esperados == ["Seguros", "Restringidos", "NSFW", "Maliciosos"]
 
-
 class TestTituloYColor:
     @pytest.mark.asyncio
     async def test_restringido_no_dice_todo_seguro(self):
@@ -146,12 +128,10 @@ class TestTituloYColor:
         assert e.color == discord.Color(emb.COLOR_SOSPECHOSO)
         assert "Errores: **1**" in e.description
 
-
 class TestCoherenciaInterna:
     @pytest.mark.asyncio
     async def test_el_icono_de_la_linea_es_el_del_veredicto(self):
-        """Antes caía en el fallback de ERROR y ponía el icono de error en un elemento
-        que el título llamaba seguro."""
+        """Antes caía en el fallback de ERROR y ponía el icono de error en un elemento que el título llamaba seguro."""
         from core import config
 
         e = await _construir(_senales(_img("cerveza.png", Veredicto.RESTRINGIDO)))
@@ -168,7 +148,6 @@ class TestCoherenciaInterna:
         linea = next(f for f in e.fields if f.name.endswith("Imágenes (adjuntas)"))
         assert config.EMOJI_REPLY in linea.value
         assert "Sin comprobar en VirusTotal" in linea.value
-
 
 class TestDetallesDeSightEngine:
     @pytest.mark.asyncio
@@ -192,7 +171,6 @@ class TestDetallesDeSightEngine:
         assert senales.elementos[0].detalle_contenido == "Alcohol 80%"
         assert senales.elementos[0].veredicto is Veredicto.RESTRINGIDO
 
-
 class TestMotivosDeError:
     def test_cada_motivo_tiene_su_texto(self):
         casos = {
@@ -210,12 +188,11 @@ class TestMotivosDeError:
     def test_sin_modelos_no_dice_seguro(self):
         assert "seguro" not in _motivo_de_error({})
 
-
 class TestDatosAdicionales:
     @pytest.mark.asyncio
     async def test_whitelist_en_el_embed(self):
         e = await _construir(_senales(_img("a.png", Veredicto.SEGURO), whitelist_omitidos=2))
-        assert "whitelist" in e.description.lower()
+        assert "exento" in e.description.lower()
 
     @pytest.mark.asyncio
     async def test_omitidos_reportados(self):
@@ -241,7 +218,6 @@ class TestDatosAdicionales:
     async def test_lista_vacia_no_revienta(self):
         assert await _construir(Senales()) is not None
 
-
 class TestTitulosYContadoresSonDistintos:
     def test_titulo_es_frase_y_contador_es_sustantivo(self):
         """Con un único campo, los contadores salían como frases largas."""
@@ -253,14 +229,8 @@ class TestTitulosYContadoresSonDistintos:
         for v in Veredicto:
             assert v.titulo and v.contador and v.emoji
 
-
 class TestElLookupDeImagenNoEsConfigurable:
-    """Un request de VT por imagen es cuota de quien mantiene el bot.
-
-    Dejar que el administrador de un servidor active o desactive el lookup le da
-    acceso a tu cuota mensual: activado, cada imagen gasta un request que pagas tú. El
-    interruptor se quitó del esquema y ahora la decisión es del código.
-    """
+    """Un request de VT por imagen es cuota de quien mantiene el bot."""
 
     def test_el_interruptor_no_existe(self):
         from core import config_schema as esq
@@ -298,7 +268,7 @@ class TestElLookupDeImagenNoEsConfigurable:
             llamadas.append(hash_)
             return "malicioso", 3, None, None
         mh.reputacion_hash = _fake
-        mh.VT_API_KEYS = ["clave"]      # sin esto sale antes: no hay claves
+        mh.VT_API_KEYS = ["clave"]
 
         async def _vacia(*a, **k):
             return None, None, 0
@@ -314,7 +284,6 @@ class TestElLookupDeImagenNoEsConfigurable:
         veredicto, mal, _link, _top = await mh._reputacion_de_imagen(bot, "h", 42, 7)
         assert llamadas == ["h"]
         assert veredicto == "malicioso" and mal == 3
-
 
 class TestResumenBreve:
     def test_lista_lo_importante(self):
@@ -337,8 +306,7 @@ class TestResumenBreve:
     def test_menciona_la_whitelist(self):
         s = Senales()
         s.whitelist_omitidos = 3
-        assert "3 en whitelist" in _resumen_breve(s)
-
+        assert "3 exentos" in _resumen_breve(s)
 
 class TestPanel:
     """El panel tiene que construirse sin petarse con cualquier configuración."""
@@ -365,8 +333,6 @@ class TestPanel:
             self.config.update(campos)
             return self.config
 
-        # `monkeypatch`, no asignación directa: esta última se quedaba puesta después
-        # del test y contaminaba los ficheros que se ejecutaban detrás.
         monkeypatch.setattr(gc, "obtener_config_guild", _obtener)
         monkeypatch.setattr(gc, "actualizar_config", _actualizar)
         monkeypatch.setattr(pan, "obtener_config_guild", _obtener)
@@ -389,8 +355,7 @@ class TestPanel:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("seccion", __import__("core.config_schema", fromlist=["x"]).secciones())
     async def test_no_supera_los_limites_de_discord(self, seccion):
-        """Discord admite 5 filas de 5. Construirse ya lo garantiza: si no cupiera,
-        `discord.ui.View` lanzaría al añadir el último control."""
+        """Discord admite 5 filas de 5. Construirse ya lo garantiza: si no cupiera, `discord.ui.View` lanzaría al añadir el último control."""
         vista = await self._panel(seccion)
         assert len(vista.children) <= 25
         filas, ocupada = 1, 0
@@ -426,14 +391,8 @@ class TestPanel:
             if isinstance(hijo, discord.ui.Button):
                 assert len(hijo.label) <= 80
 
-
 class TestElEnlaceAlInformeSeMuestra:
-    """El enlace a VT se guardaba en `models` pero no se mostraba nunca.
-
-    Consecuencia: el acierto de caché daba menos información que el camino fresco, que
-    es justo al revés de lo que sirve una caché. El moderador veía "3 detecciones" sin
-    forma de ir al informe a comprobarlo.
-    """
+    """El enlace a VT se guardaba en `models` pero no se mostraba nunca."""
 
     @pytest.mark.asyncio
     async def test_una_imagen_maliciosa_muestra_el_enlace(self):

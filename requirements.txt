@@ -1,10 +1,8 @@
 discord.py==2.7.1
-# 3.14.1+ es obligatorio, no una preferencia: el parche que mete server_hostname en la
-# clave del pool de conexiones es lo que impide que una conexión TLS reutilizada se
-# salte la comprobación SNI (CVE-2026-54275). El bot conecta por IP con
-# server_hostname real para protegerse del SSRF, así que depende de esa garantía.
-aiohttp==3.14.3
-python-dotenv==1.2.2
+# 3.14.1+ es obligatorio: el parche de server_hostname en la clave del pool evita que una conexión TLS reutilizada se salte SNI (CVE-2026-54275).
+aiohttp==3.14.5
+python-dotenv==1.2.5
 aiosqlite==0.22.1
-pytest==8.3.4
-pytest-asyncio==0.24.0
+pytest==9.2.0
+pytest-asyncio==1.5.0
+ruff==0.17.8

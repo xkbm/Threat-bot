@@ -1,8 +1,10 @@
-import discord
-from discord.ext import commands
-from discord import app_commands
-import time
 import logging
+import time
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+
 from ui import embed as emb
 
 log = logging.getLogger("about")
@@ -23,13 +25,14 @@ class InfoCog(commands.Cog):
         minutes, seconds = divmod(rem, 60)
 
         parts: list[str] = []
-        if days: parts.append(f"{days}d")
-        if hours: parts.append(f"{hours}h")
+        if days:
+            parts.append(f"{days}d")
+        if hours:
+            parts.append(f"{hours}h")
         parts.append(f"{minutes}m")
         parts.append(f"{seconds}s")
-        uptime_str = " ".join(parts)
 
-        embed = emb.aviso("Tiempo en línea", f"El bot lleva **{uptime_str}** funcionando.")
+        embed = emb.aviso("Tiempo en línea", f"El bot lleva **{' '.join(parts)}** funcionando.")
         try:
             await interaction.edit_original_response(embed=embed)
         except discord.errors.NotFound:
@@ -41,7 +44,7 @@ class InfoCog(commands.Cog):
         await interaction.response.defer(ephemeral=True)
 
         ws_latency = round(self.bot.latency * 1000)
-        embed = emb.aviso("Pong!", f"Latencia WebSocket: **{ws_latency}ms**")
+        embed = emb.aviso("Latencia", f"Tiempo de respuesta del bot: **{ws_latency} ms**.")
         try:
             await interaction.edit_original_response(embed=embed)
         except discord.errors.NotFound:
@@ -51,24 +54,20 @@ class InfoCog(commands.Cog):
     async def about(self, interaction: discord.Interaction) -> None:
         log.debug(f"ABOUT → usuario={interaction.user.id} guild={interaction.guild.id if interaction.guild else None}")
         await interaction.response.defer()
-        
+
         embed = emb.aviso(
             "Acerca de Threat",
-            "Threat revisa los enlaces, los adjuntos y las imágenes de cada mensaje con "
-            "**VirusTotal** (malware) y **SightEngine** (contenido).\n"
-            "Cada archivo se clasifica por su contenido real, no por su extensión, y lo "
-            "que no se pudo comprobar se reporta como error: nunca como limpio.",
+            "Threat revisa enlaces, archivos e imágenes con **VirusTotal** (malware) y "
+            "**SightEngine** (contenido). Si no puede comprobar algo, lo indica; nunca lo da por seguro.",
             campos=[
                 ("Qué detecta", (
-                    "• **Malware** en URLs, archivos e imágenes (por hash)\n"
-                    f"• **{self.bot.EMOJI_NSFW} NSFW**: desnudez, gore y ofensivo\n"
-                    f"• **{self.bot.EMOJI_RESTRINGIDO} Restringido**: alcohol y armas, "
-                    "avisa pero no borra\n"
-                    f"• **{self.bot.EMOJI_PHISHING} Suplantación**: `rnicrosoft.com` y "
-                    "compañía. Se detecta sin llamar a ninguna API\n"
-                    "• **Nombres engañosos**: doble extensión y extensión que no cuadra"
+                    "• **Malware** en URLs, archivos e imágenes\n"
+                    f"• **{self.bot.EMOJI_NSFW} NSFW**: desnudez, gore y contenido ofensivo\n"
+                    f"• **{self.bot.EMOJI_RESTRINGIDO} Restringido**: alcohol y armas (solo avisa)\n"
+                    f"• **{self.bot.EMOJI_PHISHING} Suplantación**: dominios que imitan marcas reales\n"
+                    "• **Nombres engañosos**: doble extensión o extensión que no coincide con el contenido"
                 ), False),
-                (f"{self.bot.EMOJI_GITHUB} Licencia", "AGPL-3.0. El código está en GitHub.", False),
+                ("Licencia", "AGPL-3.0 · el código está en GitHub.", False),
             ],
         )
 
@@ -76,14 +75,14 @@ class InfoCog(commands.Cog):
         view.add_item(discord.ui.Button(
             style=discord.ButtonStyle.link,
             url="https://tbot-dc.vercel.app",
-            label="Sitio Web",
-            emoji=self.bot.EMOJI_LINK
+            label="Sitio web",
+            emoji=self.bot.EMOJI_LINK,
         ))
         view.add_item(discord.ui.Button(
             style=discord.ButtonStyle.link,
             url="https://github.com/xkbm/Threat-bot",
             label="GitHub",
-            emoji=self.bot.EMOJI_GITHUB
+            emoji=self.bot.EMOJI_GITHUB,
         ))
 
         try:

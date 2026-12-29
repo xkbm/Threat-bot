@@ -1,22 +1,9 @@
-"""Adjuntos duplicados y avalancha sobre la caché.
-
-Viene del log de producción. El usuario subió cinco veces el mismo `image.png` en un
-mensaje y el bot:
-
-    SQLITE MISS → imgmal:077d18ed...   x5
-    VT HASH NUEVO → 077d18ed...         x5
-
-Cinco copias del mismo archivo, cinco requests a VirusTotal. Y el detalle importante:
-**la caché no era el fallo**. Las cinco llamadas concurrentes comprueban la caché antes de
-que ninguna haya terminado de escribir, así que las cinco ven MISS. Una caché no
-protege contra una avalancha sobre ella.
-"""
+"""Adjuntos duplicados y avalancha sobre la caché."""
 
 import asyncio
 import types
 
 import pytest
-
 
 class Adjunto:
     """Lo justo de `discord.Attachment` para el código que se prueba."""
@@ -27,7 +14,6 @@ class Adjunto:
         self.id = id_
         self.url = url or f"u/{id_}"
         self.content_type = content_type
-
 
 class _Resp:
     def __init__(self, datos):
@@ -48,7 +34,6 @@ class _Resp:
     async def read_chunk(self, n):
         return self._datos[:n]
 
-
 class _Sem:
     async def __aenter__(self):
         return self
@@ -56,14 +41,12 @@ class _Sem:
     async def __aexit__(self, *a):
         return False
 
-
 def _bot(png=b"\x89PNG\r\n\x1a\n" + b"\x00" * 40):
     class _Sesion:
         def get(self, url, **k):
             return _Resp(png)
     return types.SimpleNamespace(session=_Sesion(), _download_sem=_Sem(),
                                  _reaction_controllers={}, user=None)
-
 
 class Mensaje:
     def __init__(self, attachments, mid=1):
@@ -83,7 +66,6 @@ class Mensaje:
     async def remove_reaction(self, e, u):
         pass
 
-
 @pytest.fixture
 def entorno(monkeypatch):
     """Deja el análisis de adjuntos aislado: solo cuenta cuántos se llegan a procesar."""
@@ -102,7 +84,6 @@ def entorno(monkeypatch):
     monkeypatch.setattr(mh, "_procesar_imagen", _fake_imagen)
     monkeypatch.setattr(mh, "_procesar_archivo", _fake_archivo)
     return vistos
-
 
 class TestAdjuntosDuplicados:
     @pytest.mark.asyncio
@@ -135,7 +116,7 @@ class TestAdjuntosDuplicados:
         adjuntos = [
             Adjunto("a.png", 100, id_=1),
             Adjunto("b.png", 200, id_=2),
-            Adjunto("a.png", 300, id_=3),      # mismo nombre, otro tamaño
+            Adjunto("a.png", 300, id_=3),
         ]
         await mh._analizar_adjuntos(_bot(), Mensaje(adjuntos), 7)
 
@@ -143,11 +124,7 @@ class TestAdjuntosDuplicados:
 
     @pytest.mark.asyncio
     async def test_el_tope_de_adjuntos_sigue_aplicandose(self, entorno):
-        """La deduplicación no puede evadirse del límite por mensaje.
-
-        Se usan tamaños distintos a propósito: con archivos idénticos la deduplicación los
-        reduciría a uno y la prueba no mediría el tope.
-        """
+        """La deduplicación no puede evadirse del límite por mensaje."""
         from ui import message_handler as mh
 
         adjuntos = [Adjunto("a.png", 100 + i, id_=i) for i in range(8)]
@@ -158,11 +135,7 @@ class TestAdjuntosDuplicados:
 
     @pytest.mark.asyncio
     async def test_las_copias_no_cuentan_como_omitidas(self, entorno):
-        """Cinco copias del mismo archivo no son "omitidos": son un archivo.
-
-        El contador de omitidos es para lo que se pasó del tope del mensaje, y subir cinco
-        veces el mismo archivo no es pasarse del tope: es un archivo, cinco veces.
-        """
+        """Cinco copias del mismo archivo no son "omitidos": son un archivo."""
         from ui import message_handler as mh
 
         adjuntos = [Adjunto("image.png", 16642, id_=i) for i in range(5)]
@@ -181,10 +154,7 @@ class TestAdjuntosDuplicados:
         ]
         await mh._analizar_adjuntos(_bot(), Mensaje(adjuntos), 7)
 
-        # La deduplicación es por (nombre, tamaño) y no mira el tipo, pero el análisis
-        # posterior los separa. Lo relevante es que no se rompa nada.
         assert len(entorno["imagen"]) + len(entorno["archivo"]) >= 1
-
 
 class TestLaAvalanchaSobreLaCache:
     """El fallo real: cinco llamadas concurrentes, cinco MISS, cinco requests."""
@@ -198,7 +168,7 @@ class TestLaAvalanchaSobreLaCache:
 
         async def _reputacion(content_hash):
             llamadas.append(content_hash)
-            await asyncio.sleep(0)          # simula la latencia real de la red
+            await asyncio.sleep(0)
             return "desconocido", 0, None, None
 
         async def _guardar(*a, **k):

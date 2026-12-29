@@ -1,13 +1,4 @@
-"""`/history` y el menú contextual "Analizar con Threat".
-
-El menú contextual existía por una razón práctica: para analizar algo había que copiar la
-URL y escribirla en `/scan`. Con el contexto del mensaje a un clic, el moderador revisa en
-el sitio, sin copiar nada.
-
-`/history` responde a la pregunta que el bot no podía responder: no había ningún registro
-de qué se había escaneado. El `data.json` guardaba infracciones y cuotas, pero no qué
-pasó en cada mensaje, así que "este canal estaba limpio ayer" no tenía respuesta.
-"""
+"""`/history` y el menú contextual "Analizar con Threat"."""
 
 from __future__ import annotations
 
@@ -29,7 +20,6 @@ from ui import embed as emb
 
 log = logging.getLogger("historial")
 
-
 class HistorialCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -41,12 +31,7 @@ class HistorialCog(commands.Cog):
             pass
 
     async def _embed(self, interaction: discord.Interaction, embed, ephemeral: bool = True) -> None:
-        """Envía un embed.
-
-        Existe porque `_safe_followup` con `*args` es una trampa: al pasar un embed
-        POSICIONAL se convierte en el contenido del mensaje y el bot escribe literalmente
-        `<discord.embeds.Embed object at 0x...>` en el canal. Pasó con `/history`.
-        """
+        """Envía un embed."""
         await self._safe_followup(interaction, embed=embed, ephemeral=ephemeral)
 
     @app_commands.command(
@@ -102,11 +87,6 @@ class HistorialCog(commands.Cog):
             veredicto = Veredicto.desde(ev["veredicto"])
             enlace = (f"https://discord.com/channels/{interaction.guild.id}"
                       f"/{ev['channel_id']}/{ev['message_id']}")
-            # Quién publicó el mensaje. La tabla lo guardaba y hasta hay filtro por autor,
-            # pero la línea no lo decía: un historial de amenazas sin nombres obliga a ir
-            # al enlace uno por uno para averiguar a quién banear. Si el usuario ya no está
-            # en el servidor se cae al `<@id>`, que Discord renderiza con el ID y sigue
-            # sirviendo para buscarlo.
             member = interaction.guild.get_member(ev["author_id"]) if interaction.guild else None
             autor = member.mention if member is not None else f"<@{ev['author_id']}>"
             linea = (f"{veredicto.emoji} [{autor}]({enlace})"
@@ -121,21 +101,11 @@ class HistorialCog(commands.Cog):
             emb.aviso(f"Historial \u00b7 {objetivo.name}", "\n".join(lineas)[:4000], con_pie=False),
         )
 
-
-# --- Menú contextual --------------------------------------------------------
-#
-# `app_commands.context_menu` NO admite una definición dentro de una clase: discord.py
-# lanza `TypeError: context menus cannot be defined inside a class`. Por eso vive a nivel
-# de módulo y se engancha al árbol en `setup`. De dentro usa `interaction.client` para
-# llegar al bot.
-
-
 async def _responder(interaction: discord.Interaction, texto: str) -> None:
     try:
         await interaction.followup.send(texto, ephemeral=True)
     except discord.errors.NotFound:
         pass
-
 
 def _extraer_objetivo(message: discord.Message) -> Optional[tuple[str, str]]:
     """Decide qué analizar: un hash si el texto parece uno, si no la primera URL."""
@@ -155,16 +125,11 @@ def _extraer_objetivo(message: discord.Message) -> Optional[tuple[str, str]]:
         return "file", message.attachments[0].filename
     return None
 
-
 async def _analizar_mensaje(interaction: discord.Interaction, message: discord.Message) -> None:
     """Analiza lo que haya en el mensaje sobre el que se hizo clic derecho."""
     bot = interaction.client
     await interaction.response.defer(ephemeral=True)
 
-    # Primero se mira QUÉ hay, y luego se cobra. Al revés, un moderador que hace clic
-    # derecho sobre un mensaje sin enlaces se gastaba una de las 30 unidades por hora y
-    # recibía "no hay nada que analizar": 30 clics equivocados bastaban para bloquearse a
-    # sí mismo. La comprobación es síncrona y no cuesta nada.
     objetivo = _extraer_objetivo(message)
     if objetivo is None:
         await _responder(
@@ -201,9 +166,7 @@ async def _analizar_mensaje(interaction: discord.Interaction, message: discord.M
     except discord.errors.NotFound:
         pass
 
-
 menu_analizar = app_commands.context_menu(name="Analizar con Threat")(_analizar_mensaje)
-
 
 def _tiempo_relativo(epoch: float) -> str:
     delta = max(0, int(time.time() - epoch))
@@ -214,7 +177,6 @@ def _tiempo_relativo(epoch: float) -> str:
     if delta < 86400:
         return f"hace {delta // 3600} h"
     return f"hace {delta // 86400} d"
-
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(HistorialCog(bot))

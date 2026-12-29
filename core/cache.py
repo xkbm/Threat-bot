@@ -12,23 +12,13 @@ _cache_lock = asyncio.Lock()
 MAX_CACHE_SIZE: int = 100000
 _cache: OrderedDict = OrderedDict()
 
-
 def _tipo_analisis_de_clave(key: str) -> str:
-    """El prefijo de la clave es el tipo de análisis: 'url:…', 'filehash:…'.
-
-    Hace falta porque `set_cache_mem` recibe el VEREDICTO como `tipo`
-    ("malicioso"/"seguro"), no el tipo de elemento, y el render lo necesita.
-    """
+    """El prefijo de la clave es el tipo de análisis: 'url:…', 'filehash:…'."""
     prefijo = key.split(":", 1)[0] if ":" in key else key
     return "file" if prefijo == "filehash" else prefijo
 
-
 def _render(tipo_analisis: str, datos: Optional[dict], mal: int) -> Optional[discord.Embed]:
-    """Construye el embed desde los datos cacheados (render-on-read).
-
-    Import diferido: ui.embed no depende de core.cache, pero importarlo arriba
-    cargaría el módulo de presentación durante el arranque.
-    """
+    """Construye el embed desde los datos cacheados (render-on-read)."""
     if datos is None:
         return None
     try:
@@ -38,13 +28,8 @@ def _render(tipo_analisis: str, datos: Optional[dict], mal: int) -> Optional[dis
         log.error(f"Error renderizando embed de '{tipo_analisis}': {e}")
         return None
 
-
 async def get_from_cache_mem(key: str) -> tuple[Optional[str], Optional[discord.Embed], int]:
-    """Lee de la caché RAM. El embed se construye al leer, así que siempre sale
-    con el diseño vigente aunque la entrada se escribiera hace días.
-
-    Las entradas legacy (sin datos) guardan el dict del embed y lo rehidratan tal cual.
-    """
+    """Lee de la caché RAM. El embed se construye al leer, así que siempre sale con el diseño vigente aunque la entrada se escribiera hace días."""
     tipo = None
     mal = 0
     tipo_analisis = "url"
@@ -69,14 +54,8 @@ async def get_from_cache_mem(key: str) -> tuple[Optional[str], Optional[discord.
         embed = discord.Embed.from_dict(embed_dict)
     return tipo, embed, mal
 
-
 async def set_cache_mem(key: str, tipo: str, embed: Optional[discord.Embed] = None, mal: int = 0, datos: Optional[dict] = None) -> None:
-    """Guarda en RAM. Si se pasan `datos` no se serializa el embed: se re-renderiza
-    en cada lectura. `embed` queda como respaldo para el camino legacy.
-
-    `tipo` es el VEREDICTO ("malicioso"/"seguro"); el tipo de elemento se deduce de
-    la clave porque `resultado()` lo necesita para elegir título y color.
-    """
+    """Guarda en RAM. Si se pasan `datos` no se serializa el embed: se re-renderiza en cada lectura. `embed` queda como respaldo para el camino legacy."""
     if datos is not None:
         embed_dict = None
     else:

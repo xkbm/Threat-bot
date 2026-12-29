@@ -1,18 +1,8 @@
-"""`/stats` tiene que enseñar TODO lo que el bot cuenta.
-
-Antes de este fichero no había ni un test que tocara `/stats`, y por eso tres de las nueve
-categorías-schema handles existían en el código y no aparecían nunca en el embed. Aquí se
-mira el embed que se envía de verdad, no la función que lo construye.
-
-El aviso de "sin stats no se Rompe" va al revés que los tests habituales: lo que se fija es
-que una categoría **ausente en el embed** es un fallo, para que añadir una no se olvide de
-enseñarla.
-"""
+"""`/stats` tiene que enseñar TODO lo que el bot cuenta."""
 
 import types
 
 import pytest
-
 
 def _bot(stats: dict):
     """Un bot con lo justo que `EstadisticasCog` toca."""
@@ -36,7 +26,6 @@ def _bot(stats: dict):
     bot.barra_porcentaje = lambda p, longitud=20: "x" * max(1, int(p / 5))
     bot.obtener_stats_globales = lambda: dict(base)
     return bot
-
 
 async def _embed_de_stats(monkeypatch, stats: dict):
     """Ejecuta `/stats` con un bot falso y devuelve el embed que se envió."""
@@ -67,22 +56,13 @@ async def _embed_de_stats(monkeypatch, stats: dict):
     monkeypatch.setattr(stats_mod, "maybe_send_review_prompt", _sin_prompt)
 
     cog = stats_mod.EstadisticasCog(_bot(stats))
-    # `stats_command` es un `app_commands.Command`, no la coroutine. Y `.callback` es la
-    # función SIN ligar, así que hay que pasarle el `self` a mano: sin esto el fallo es
-    # "missing 1 required positional argument: 'interaction'", que no lleva a ninguna parte.
     await cog.stats_command.callback(cog, interaction)
 
     assert enviados, "/stats no envió ningún embed"
     return enviados[0]
 
-
 class TestStatsEnsenanTodasLasCategorias:
-    """Cada categoría que el bot cuenta tiene que salir en el embed.
-
-    El fallo que motivó esto: `restringidos`, `phishing` e `ignorados` se contaban y no se
-    enseñaban. Con una base real de 11 phishing y 3 restringidos, `/stats` salía como si no
-    hubiera pasado nada. Dos de esas tres son precisamente las que justifican el bot.
-    """
+    """Cada categoría que el bot cuenta tiene que salir en el embed."""
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("categoria", [
@@ -104,7 +84,6 @@ class TestStatsEnsenanTodasLasCategorias:
         nombres = {f.name for f in embed.fields}
         assert any("Phishing" in n for n in nombres), nombres
         assert any("Restringidos" in n for n in nombres), nombres
-
 
 class TestElPorcentajeCuentaTodasLasAmenazas:
     """La barra solo miraba los maliciosos, y con eso el panel minimizaba su propio trabajo."""
@@ -138,22 +117,15 @@ class TestElPorcentajeCuentaTodasLasAmenazas:
 
     @pytest.mark.asyncio
     async def test_los_ignorados_no_cuentan_como_amenaza(self, monkeypatch):
-        """Un moderador que descartó algo no es una amenaza detectada. Sumar eso sería
-        inflar el porcentaje con trabajo humano."""
+        """Un moderador que descartó algo no es una amenaza detectada. Sumar eso sería inflar el porcentaje con trabajo humano."""
         embed = await _embed_de_stats(monkeypatch, {
             "total_analisis": 100, "maliciosos": 10, "ignorados": 40,
         })
         deteccion = next(f for f in embed.fields if "Detecciones totales" in f.name)
         assert "10.0%" in deteccion.value, deteccion.value
 
-
 class TestUnaSolaDefinicionDeStatsVacias:
-    """Había dos. La de `database.py` tenía 6 claves y la de `guild_config.py` nueve.
-
-    Las tres que faltaban eran justo las que no se enseñaban, así que los dos fallos se
-    escondían el uno al otro: el arranque limpio borraba las tres categorías y el embed
-    tampoco las miraba.
-    """
+    """Había dos. La de `database.py` tenía 6 claves y la de `guild_config.py` nueve."""
 
     def test_database_no_trae_su_propia_copia(self):
         """Si vuelve a hardcodear un dict aquí, esto falla."""
@@ -162,8 +134,6 @@ class TestUnaSolaDefinicionDeStatsVacias:
 
         import core.database as db
 
-        # `getsource` sin `cleandoc`: quitar la sangría deja un bloque sin cuerpo y el
-        # `ast.parse` revienta antes de llegar a comprobar nada.
         arbol = ast.parse(inspect.getsource(db.cargar_datos))
         literales = [
             n for n in ast.walk(arbol)
@@ -181,7 +151,6 @@ class TestUnaSolaDefinicionDeStatsVacias:
         from core import guild_config
 
         assert guild_config._stats_vacias is stats_vacias
-        # Y una categoría nueva añadida en config aparece en ambos sin tocar nada más.
         vacias = stats_vacias()
         assert set(vacias) >= {"restringidos", "phishing", "ignorados"}, sorted(vacias)
         assert db.stats_vacias is stats_vacias

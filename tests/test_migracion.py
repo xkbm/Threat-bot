@@ -1,16 +1,4 @@
-"""Migración de `data.json` a SQLite y persistencia en general.
-
-Lo que se fija aquí, en orden de importancia:
-
-1. **La migración no rompe nada.** Si falla, el bot arranca con `data.json`. Perder la
-   configuración de los servidores es inaceptable, así que nada de esto borra el
-   fichero original.
-2. **Es idempotente.** Solo importa si `guild_config` está vacía. Si reimportara siempre,
-   sobrescribiría los cambios hechos en SQLite con el estado viejo del JSON.
-3. **Un guardado completo no pierde los contadores** de cuota. Antes, `include_runtime`
-   era False por defecto y un solo análisis borraba lo que el guardado horario acababa
-   de escribir.
-"""
+"""Migración de `data.json` a SQLite y persistencia en general."""
 
 import asyncio
 import json
@@ -20,7 +8,6 @@ from pathlib import Path
 import pytest
 
 from core import database as db
-
 
 @pytest.fixture
 def entorno(tmp_path):
@@ -33,7 +20,6 @@ def entorno(tmp_path):
     yield data_file, db.POOL
     db.DATA_FILE = anterior_data
     db.POOL = anterior_pool
-
 
 def _data_json_viejo() -> dict:
     """Un `data.json` con la forma que tenía antes de esta migración."""
@@ -60,7 +46,6 @@ def _data_json_viejo() -> dict:
             "antispam_scan": {"1234567890": 7},
         },
     }
-
 
 class TestMigracion:
     @pytest.mark.asyncio
@@ -96,7 +81,6 @@ class TestMigracion:
         try:
             elementos = await db.infracciones_de_db(1234567890, 555)
             assert set(elementos) == {"url:https://a.com", "filehash:abc"}
-            # Y sale del blob: si se quedara, habría dos fuentes de verdad.
             config = await db.obtener_config_db(1234567890)
             assert "infracciones_registradas" not in config
         finally:
@@ -137,7 +121,6 @@ class TestMigracion:
         await pool.start()
         try:
             await db.guardar_config_db(1234567890, {"silent_mode": True, "nuevo": "x"})
-            # Se fuerza una segunda pasada de la migración.
             pool.config_migrada = False
             await pool._migrar_data_json(pool._conns[0])
             config = await db.obtener_config_db(1234567890)
@@ -164,7 +147,6 @@ class TestMigracion:
             assert pool.config_migrada is True
         finally:
             await pool.stop()
-
 
 class TestInfracciones:
     @pytest.mark.asyncio
@@ -243,7 +225,6 @@ class TestInfracciones:
         finally:
             await pool.stop()
 
-
 class TestConfig:
     @pytest.mark.asyncio
     async def test_roundtrip(self, entorno):
@@ -286,7 +267,6 @@ class TestConfig:
             assert await db.obtener_config_db(999) is None
         finally:
             await pool.stop()
-
 
 class TestVolcadoCompleto:
     """El bug de `include_runtime`: un guardado parcial borraba los contadores."""
@@ -350,12 +330,10 @@ class TestVolcadoCompleto:
                       if "include_runtime=" in l and not l.lstrip().startswith("#")]
             assert not reales, f"{nombre}: {reales}"
 
-
 class TestCargaDeDatos:
     @pytest.mark.asyncio
     async def test_el_guild_se_guarda_con_id_entero(self, entorno):
-        """Las claves del JSON son strings; en memoria son ints. Si se mezclan, `/settings`
-        y `/usercheck` no encuentran el guild."""
+        """Las claves del JSON son strings; en memoria son ints. Si se mezclan, `/settings` y `/usercheck` no encuentran el guild."""
         anterior = db.DATA_FILE
         data_file = entorno[0]
         data_file.write_text(json.dumps({"12345": {"silent_mode": True}}), encoding="utf-8")
@@ -373,16 +351,8 @@ class TestCargaDeDatos:
             db.DATA_FILE = anterior
             db.state.bot = anterior_bot
 
-
 class TestSQLiteEsLaFuenteDeVerdad:
-    """La migración no vale de nada si al arrancar se sigue leyendo el JSON.
-
-    Antes `cargar_datos` leía siempre de `data.json`. Con la base caída o corrupta
-    capturaba la excepción, `guilds_data` quedaba vacío y **cada servidor volvía a los
-    defaults en silencio**, teniendo la configuración intacta a un fichero de distancia.
-    Convertir un fallo de infraestructura en "todo vacío" es el peor error posible en un
-    sistema de moderación: parece que funciona.
-    """
+    """La migración no vale de nada si al arrancar se sigue leyendo el JSON."""
 
     @pytest.mark.asyncio
     async def test_al_arrancar_se_lee_de_sqlite(self, entorno):
@@ -398,8 +368,6 @@ class TestSQLiteEsLaFuenteDeVerdad:
                 user_scan_history={}, antispam_scan={}, vt_key_usage={}, se_key_usage={},
             )
             try:
-                # El JSON existe pero NO contiene el guild 77: si apareciera al
-                # arrancar, solo puede venir de SQLite.
                 data_file.write_text(json.dumps({"999": {"silent_mode": True}}),
                                      encoding="utf-8")
                 await db.cargar_datos()
@@ -448,15 +416,8 @@ class TestSQLiteEsLaFuenteDeVerdad:
             f"eso reescribía el fichero entero por cada mensaje analizado"
         )
 
-
 class TestAlArrancarLasEstadisticasSalenDeSqlite:
-    """La lectura, que es la mitad del cambio y que es donde más fácil se cuela una regresión.
-
-    Probar `_leer_stats_sqlite` en aislamiento no dice nada: el fallo que importa es que
-    `cargar_datos` la llame. Con `stats_sqlite = None` forzado en el arranque, la suite
-    pasaba entera — se leía el JSON como si nada, que es exactamente el comportamiento
-    viejo. Estos tests recorren el arranque entero.
-    """
+    """La lectura, que es la mitad del cambio y que es donde más fácil se cuela una regresión."""
 
     @staticmethod
     def _bot():
@@ -474,8 +435,6 @@ class TestAlArrancarLasEstadisticasSalenDeSqlite:
         bot = self._bot()
         db.state.bot = bot
         try:
-            # Las dos fuentes existen y NO coinciden. Si el arranque elige bien, gana la
-            # base; si lee el JSON como antes, sale el número viejo.
             data_file.write_text(json.dumps({
                 "__global__": {"total_analisis": 1, "maliciosos": 0},
             }), encoding="utf-8")
@@ -502,8 +461,7 @@ class TestAlArrancarLasEstadisticasSalenDeSqlite:
 
     @pytest.mark.asyncio
     async def test_el_json_sirve_de_respaldo(self, entorno):
-        """Si la base no tiene stats, el JSON se usa. Sin eso, un despliegue nuevo
-        perdería las cifras hasta que la tabla se rellenara."""
+        """Si la base no tiene stats, el JSON se usa. Sin eso, un despliegue nuevo perdería las cifras hasta que la tabla se rellenara."""
         data_file, pool = entorno
         await pool.start()
         anterior_bot = db.state.bot
@@ -525,11 +483,7 @@ class TestAlArrancarLasEstadisticasSalenDeSqlite:
 
     @pytest.mark.asyncio
     async def test_sin_datos_en_ningun_sitio_avisa(self, entorno, caplog):
-        """Perder los datos tiene que verse en el log.
-
-        Antes se creaban estadísticas vacías en silencio y `/stats` salía a cero como si
-        fuera normal. Eso es la peor forma de perder datos: parece que todo funciona.
-        """
+        """Perder los datos tiene que verse en el log."""
         data_file, pool = entorno
         await pool.start()
         anterior_bot = db.state.bot
