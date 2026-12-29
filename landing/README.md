@@ -1,6 +1,6 @@
 # Threat — landing
 
-Web pública del bot (`tbot-dc.vercel.app`). Astro 6 + Tailwind 4, SSR en Vercel.
+Web pública del bot (`tbot-dc.vercel.app`). Astro 7 + Tailwind 4, SSR en Vercel.
 
 ```sh
 bun install
