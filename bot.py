@@ -167,7 +167,7 @@ async def on_ready():
     await cargar_datos()
     await bot.tree.sync()
     await bot.change_presence(
-        activity=discord.Activity(type=discord.ActivityType.watching, name="tbot-dc.vercel.app - /help"),
+        activity=discord.Activity(type=discord.ActivityType.watching, name="threatbot.pages.dev - /help"),
         status=discord.Status.dnd
     )
     task_cron = asyncio.create_task(_limpiar_cron())

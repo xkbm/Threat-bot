@@ -74,7 +74,7 @@ class InfoCog(commands.Cog):
         view = discord.ui.View()
         view.add_item(discord.ui.Button(
             style=discord.ButtonStyle.link,
-            url="https://tbot-dc.vercel.app",
+            url="https://threatbot.pages.dev",
             label="Sitio web",
             emoji=self.bot.EMOJI_LINK,
         ))
