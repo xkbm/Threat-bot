@@ -124,24 +124,24 @@ const appJsonLd = JSON.stringify({
 });
 ---
 
-<BaseLayout fieldHeader>
+<BaseLayout>
   <script type="application/ld+json" set:html={appJsonLd} />
   <script type="application/ld+json" set:html={faqJsonLd} />
 
-  <!-- Portada: campo ambar (el color real de MALICIOSO) con el embed real en primer plano -->
-  <section class="field-signal relative overflow-hidden pb-16 pt-8 sm:pb-20 sm:pt-12 lg:pb-24 lg:pt-14">
+  <!-- Portada: noche calida y el embed real en primer plano, con el color solo en el veredicto -->
+  <section class="relative overflow-hidden border-b border-night-line bg-night-900 pb-16 pt-8 sm:pb-20 sm:pt-12 lg:pb-24 lg:pt-14">
     <div class="mx-auto grid w-full max-w-[1240px] items-center gap-x-10 gap-y-16 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.58fr)_minmax(0,1fr)]">
       <div class="min-w-0">
-        <h1 class="display text-[clamp(46px,5.6vw,78px)] leading-[0.93] text-ink">
+        <h1 class="display text-[clamp(46px,5.6vw,78px)] leading-[0.93] text-night-100">
           Nadie hace<br class="hidden md:inline" />{' '}
           <span class="clic">clic</span> a ciegas<br class="hidden md:inline" />{' '}
           en tu servidor
         </h1>
-        <p class="mt-6 max-w-[540px] text-[17px] leading-[1.6] text-ink sm:text-[19px]">
+        <p class="mt-6 max-w-[540px] text-[17px] leading-[1.6] text-night-300 sm:text-[19px]">
           Threat revisa automáticamente los enlaces, archivos e imágenes de tu servidor. Si detecta phishing, malware o contenido NSFW, te avisa en el canal. Funciona nada más invitarlo.
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-          <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-ink btn-lg">
+          <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-night btn-lg">
             <Icon name="plus" size="18" />
             Añadir a Discord
           </a>
@@ -150,15 +150,15 @@ const appJsonLd = JSON.stringify({
             <Icon name="arrow-down" size="18" />
           </a>
         </div>
-        <p class="mt-5 text-[14px] font-medium text-ink/80">
-          Gratis y sin planes de pago. No hace falta configurar nada; si quieres cambiar algo, usa <code class="code code-signal">/setup</code> y <code class="code code-signal">/settings</code>.
+        <p class="mt-5 text-[14px] font-medium text-night-400">
+          Gratis y sin planes de pago. No hace falta configurar nada; si quieres cambiar algo, usa <code class="code code-night">/setup</code> y <code class="code code-night">/settings</code>.
         </p>
       </div>
 
       <div class="relative mx-auto w-full max-w-[460px] pb-[10px] pr-[10px] lg:mx-0 lg:max-w-[440px] lg:justify-self-end">
         <div class="alert-card ml-auto">
           <div class="flex items-center gap-2.5">
-            <img src="/logo.png" alt="" width="36" height="36" class="h-9 w-9" />
+            <img src="/logo.svg" alt="" width="36" height="36" class="h-9 w-9" />
             <span class="text-[15px] font-bold text-night-100">Threat</span>
             <span class="app-badge">APP</span>
             <span class="ml-auto font-mono text-[11px] text-night-500">hoy, 21:04</span>
@@ -334,7 +334,7 @@ const appJsonLd = JSON.stringify({
             </div>
 
             <div id="demo-response" class="step flex gap-3">
-              <img src="/logo.png" alt="" width="36" height="36" class="h-9 w-9 shrink-0" />
+              <img src="/logo.svg" alt="" width="36" height="36" class="h-9 w-9 shrink-0" />
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span class="text-[15px] font-bold text-night-100">Threat</span>
@@ -468,18 +468,18 @@ const appJsonLd = JSON.stringify({
     </div>
   </section>
 
-  <!-- CTA final: el campo ambar vuelve como cierre -->
-  <section class="field-signal relative overflow-hidden px-5 pt-20 sm:px-8 sm:pt-24 lg:pt-28">
+  <!-- CTA final: cierre en noche con el logo -->
+  <section class="relative overflow-hidden border-t border-night-line bg-night-900 px-5 pt-20 sm:px-8 sm:pt-24 lg:pt-28">
     <div class="mx-auto grid max-w-[1240px] items-end gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
       <div class="pb-16 sm:pb-20 lg:pb-28">
-        <h2 class="display text-[clamp(42px,6.6vw,96px)] leading-[0.92] text-ink">
+        <h2 class="display text-[clamp(42px,6.6vw,96px)] leading-[0.92] text-night-100">
           Añade Threat a tu servidor
         </h2>
-        <p class="mt-6 max-w-[560px] text-[18px] leading-[1.55] text-ink sm:text-[20px]">
-          Invítalo y ya está: empieza a revisar los mensajes al momento y te avisa en el canal si detecta algo. No hay que configurar nada; con <code class="code code-signal">/setup</code> ves su estado.
+        <p class="mt-6 max-w-[560px] text-[18px] leading-[1.55] text-night-300 sm:text-[20px]">
+          Invítalo y ya está: empieza a revisar los mensajes al momento y te avisa en el canal si detecta algo. No hay que configurar nada; con <code class="code code-night">/setup</code> ves su estado.
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-          <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-ink btn-lg">
+          <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-night btn-lg">
             <Icon name="plus" size="18" />
             Añadir a Discord
           </a>
@@ -488,14 +488,14 @@ const appJsonLd = JSON.stringify({
             <Icon name="external-link" size="18" />
           </a>
         </div>
-        <p class="mt-5 text-[14px] font-medium text-ink/80">
+        <p class="mt-5 text-[14px] font-medium text-night-400">
           Gratis, sin planes de pago. Código abierto bajo AGPL-3.0.
         </p>
       </div>
 
       <div class="relative hidden justify-self-end pb-16 sm:pb-20 lg:block lg:pb-28" aria-hidden="true">
         <img
-          src="/logo.png"
+          src="/logo.svg"
           alt=""
           width="340"
           height="340"
@@ -569,7 +569,7 @@ const appJsonLd = JSON.stringify({
           url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
           titulo: '',
           emoji: '/emoji-whitelist.png',
-          borderColor: 'rgb(245, 158, 11)',
+          borderColor: 'rgb(235, 227, 209)',
           tipo: 'whitelist',
           conv: 'Miren este video',
           desc: () => '',

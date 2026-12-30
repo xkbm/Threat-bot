@@ -8,7 +8,6 @@ export interface Props {
   description?: string;
   canonical?: string;
   noindex?: boolean;
-  fieldHeader?: boolean;
 }
 
 const {
@@ -16,7 +15,6 @@ const {
   description = 'Threat revisa los enlaces, archivos e imágenes de tu servidor de Discord y avisa de phishing, malware o contenido NSFW antes de que nadie haga clic. Gratis.',
   canonical = Astro.url.pathname,
   noindex = false,
-  fieldHeader = false,
 } = Astro.props;
 
 const siteJsonLd = JSON.stringify({
@@ -38,7 +36,7 @@ const siteJsonLd = JSON.stringify({
       url: 'https://threatbot.pages.dev',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://threatbot.pages.dev/logo.png',
+        url: 'https://threatbot.pages.dev/logo.svg',
         width: 512,
         height: 512,
       },
@@ -86,11 +84,11 @@ const siteJsonLd = JSON.stringify({
   <body class="bg-night-900 font-sans text-night-200 antialiased">
     <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
 
-    <header id="site-header" class:list={['site-header', fieldHeader && 'site-header--field']}>
+    <header id="site-header" class="site-header">
       <div class="mx-auto flex h-[72px] w-full max-w-[1240px] items-center justify-between gap-6 px-5 sm:px-8">
         <a href="/" class="relative z-40 flex shrink-0 items-center gap-2.5" aria-label="Threat, inicio">
           <img
-            src="/logo.png"
+            src="/logo.svg"
             alt=""
             width="38"
             height="38"
@@ -114,7 +112,7 @@ const siteJsonLd = JSON.stringify({
           <div class="flex flex-col items-start gap-4">
             <a href="/" class="flex items-center gap-2.5 text-night-300" aria-label="Threat, inicio">
               <img
-                src="/logo.png"
+                src="/logo.svg"
                 alt=""
                 width="40"
                 height="40"

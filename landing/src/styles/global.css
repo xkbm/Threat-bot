@@ -5,22 +5,15 @@
 @import "@fontsource/jetbrains-mono/500.css";
 
 @theme {
-  /* Campos de color: los colores reales de los veredictos (core/config.py) */
-  --color-signal: #f59e0b;
-  --color-signal-deep: #b45309;
+  /* Los colores reales de los veredictos (core/config.py): solo como detalle */
   --color-malicious: #ea580c;
-  --color-suspicious: #eab308;
+  --color-suspicious: #bdb29c;
   --color-alert: #e11d48;
   --color-safe: #34d399;
-  --color-allow: #f59e0b;
+  --color-allow: #ebe3d1;
 
-  /* Tinta: solo para los campos ambar y lo que se lee encima de ellos */
-  --color-paper: #f4ecdb;
-  --color-paper-deep: #e9dfc9;
-  --color-card: #fbf5e8;
+  /* Tinta: texto oscuro sobre crema y sombras duras */
   --color-ink: #141412;
-  --color-ink-soft: #2f2c25;
-  --color-ink-muted: #524c40;
   --color-rule: rgba(20, 20, 18, 0.16);
   --color-rule-strong: rgba(20, 20, 18, 0.34);
 
@@ -74,14 +67,9 @@
     border-radius: 4px;
   }
 
-  .field-signal :focus-visible,
-  .site-header--field:not(.is-stuck):not(.menu-open) :focus-visible {
-    outline-color: var(--color-ink);
-  }
-
   ::selection {
-    background: var(--color-signal);
-    color: var(--color-ink);
+    background: var(--color-night-100);
+    color: var(--color-night-950);
   }
 
   section[id] {
@@ -98,17 +86,11 @@
     letter-spacing: -0.03em;
   }
 
-  /* Campos de color */
-  .field-signal {
-    background-color: var(--color-signal);
-    color: var(--color-ink);
-  }
-
   /* La palabra "clic" como boton que nadie pulsa */
   .clic {
     display: inline-block;
-    background-color: var(--color-ink);
-    color: var(--color-signal);
+    background-color: var(--color-night-100);
+    color: var(--color-night-950);
     line-height: 0.94;
     padding: 0.1em 0.12em 0.12em;
     margin: 0 -0.01em;
@@ -141,29 +123,6 @@
     transform: translateY(1px);
   }
 
-  .btn-ink {
-    background-color: var(--color-ink);
-    color: var(--color-signal);
-    border-color: var(--color-ink);
-  }
-
-  .btn-ink:hover {
-    background-color: #000;
-    color: #fbbf24;
-    border-color: var(--color-ink);
-  }
-
-  .btn-signal {
-    background-color: var(--color-signal);
-    color: var(--color-ink);
-    border-color: var(--color-signal);
-  }
-
-  .btn-signal:hover {
-    background-color: #fbbf24;
-    border-color: #fbbf24;
-  }
-
   .btn-outline {
     background-color: transparent;
     color: inherit;
@@ -171,12 +130,12 @@
   }
 
   .btn-outline:hover {
-    background-color: var(--color-ink);
-    color: var(--color-signal);
-    border-color: var(--color-ink);
+    background-color: var(--color-night-100);
+    color: var(--color-night-950);
+    border-color: var(--color-night-100);
   }
 
-  /* Boton de la cabecera: hereda el color del header (tinta sobre ambar, crema sobre noche) */
+  /* Boton de la cabecera: contorno crema sobre noche */
   .btn-nav {
     background-color: transparent;
     color: inherit;
@@ -184,9 +143,9 @@
   }
 
   .btn-nav:hover {
-    background-color: var(--color-ink);
-    color: var(--color-signal);
-    border-color: var(--color-ink);
+    background-color: var(--color-night-100);
+    color: var(--color-night-950);
+    border-color: var(--color-night-100);
   }
 
   .btn-night {
@@ -243,10 +202,10 @@
     color: var(--color-night-100);
   }
 
-  /* Resaltador: el acento sobre la noche */
+  /* Resaltador: crema sobre noche, sin color */
   .hl {
-    background-color: var(--color-signal);
-    color: var(--color-ink);
+    background-color: var(--color-night-100);
+    color: var(--color-night-950);
     padding: 0 0.14em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
@@ -284,7 +243,7 @@
     text-decoration: none;
   }
 
-  /* Cabecera: ambar sobre el campo de portada, noche al hacer scroll */
+  /* Cabecera: noche, con borde al hacer scroll */
   .site-header {
     position: sticky;
     top: 0;
@@ -298,19 +257,7 @@
       border-color 180ms var(--ease-out);
   }
 
-  .site-header--field {
-    background-color: var(--color-signal);
-    color: var(--color-ink);
-  }
-
-  .site-header--field.is-stuck,
-  .site-header--field.menu-open {
-    background-color: var(--color-night-900);
-    color: var(--color-night-100);
-    border-bottom-color: var(--color-night-line);
-  }
-
-  .site-header:not(.site-header--field).is-stuck {
+  .site-header.is-stuck {
     border-bottom-color: var(--color-night-line);
   }
 
@@ -337,12 +284,6 @@
     overflow-wrap: anywhere;
   }
 
-  .code-signal {
-    background: rgba(20, 20, 18, 0.92);
-    border-color: transparent;
-    color: var(--color-signal);
-  }
-
   .code-night {
     background: var(--color-night-800);
     border: 1px solid var(--color-night-line);
@@ -359,7 +300,7 @@
     border-radius: 6px;
     background: var(--color-night-800);
     border: 1px solid var(--color-night-line-strong);
-    color: var(--color-signal);
+    color: var(--color-night-100);
   }
 
   /* Ficha de alerta: el embed real del bot sobre negro */
@@ -371,7 +312,7 @@
     border: 1px solid var(--color-night-line-strong);
     border-radius: 14px;
     padding: 18px 18px 20px;
-    box-shadow: 10px 10px 0 0 var(--color-ink);
+    box-shadow: 10px 10px 0 0 var(--color-night-700);
     animation: card-in 560ms var(--ease-out) 80ms both;
   }
 
@@ -542,7 +483,7 @@
 
   .scenario[aria-pressed="true"] {
     background-color: var(--color-night-850);
-    box-shadow: inset 3px 0 0 var(--color-signal);
+    box-shadow: inset 3px 0 0 var(--color-night-100);
   }
 
   .scenario .eye-mark {
@@ -555,7 +496,7 @@
   }
 
   .scenario[aria-pressed="true"] .eye-mark {
-    color: var(--color-signal);
+    color: var(--color-night-100);
   }
 
   .step {
@@ -622,12 +563,12 @@
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 3px;
-    text-decoration-color: var(--color-signal);
+    text-decoration-color: var(--color-night-500);
     transition: background-color 150ms var(--ease-out);
   }
 
   .article a:hover {
-    background-color: rgba(245, 158, 11, 0.22);
+    background-color: rgba(247, 241, 227, 0.12);
   }
 
   .article ul {
@@ -670,7 +611,7 @@
 
 @media (max-width: 480px) {
   .alert-card {
-    box-shadow: 7px 7px 0 0 var(--color-ink);
+    box-shadow: 7px 7px 0 0 var(--color-night-700);
   }
 }
 
