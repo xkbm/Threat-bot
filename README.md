@@ -4,14 +4,14 @@
 
 <p align="center">
   <a href="https://discord.com/oauth2/authorize?client_id=1038186932456390726&permissions=277025745990&scope=bot+applications.commands">
-    <img src="https://img.shields.io/badge/Añadir_a_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Añadir a Discord" />
+    <img src="https://img.shields.io/badge/Añadir%20a%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Añadir a Discord" />
   </a>
   <a href="https://threatbot.pages.dev">
-    <img src="https://img.shields.io/badge/Sitio_web-141412?style=for-the-badge&logo=googlechrome&logoColor=f59e0b" alt="Sitio web" />
+    <img src="https://img.shields.io/badge/Sitio%20web-141412?style=for-the-badge&logo=googlechrome&logoColor=f2f2f2" alt="Sitio web" />
   </a>
   <img src="https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12+" />
   <img src="https://img.shields.io/badge/discord.py-2.7+-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="discord.py 2.7+" />
-  <img src="https://img.shields.io/badge/Licencia-AGPL--3.0-b45309?style=for-the-badge" alt="AGPL-3.0" />
+  <img src="https://img.shields.io/badge/Licencia-AGPL--3.0-3f3f3f?style=for-the-badge" alt="AGPL-3.0" />
 </p>
 
 Threat es un bot de seguridad para Discord. Revisa automáticamente enlaces, archivos e imágenes con **VirusTotal** y **SightEngine**, y avisa en el canal si detecta phishing, malware o contenido NSFW. Funciona nada más añadirlo: no hace falta configurar nada.
