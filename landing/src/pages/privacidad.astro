@@ -8,73 +8,73 @@ import Icon from '../components/Icon.astro';
   description="Política de privacidad de Threat bot de Discord. Conoce qué datos recopilamos, cómo los almacenamos y tus derechos como usuario."
   canonical="/privacidad"
 >
-  <section class="section-scanline px-6 pt-28 pb-24 sm:py-36">
-    <div class="mx-auto max-w-3xl">
-      <a href="/" class="mb-6 inline-flex items-center gap-1.5 text-sm text-surface-400 transition-colors hover:text-surface-200">
-        <Icon name="arrow-left" size="1em" />
+  <section class="px-6 pb-20 pt-14 sm:pb-28 sm:pt-20">
+    <div class="mx-auto max-w-[760px]">
+      <a href="/" class="inline-flex items-center gap-2 text-sm text-ink-400 transition-colors duration-150 hover:text-ink-100">
+        <Icon name="arrow-left" size="16" />
         Volver
       </a>
-      <h1 class="mb-8 text-4xl font-bold tracking-tight md:text-5xl">
-        Política de <span class="text-shield">Privacidad</span>
+      <h1 class="mt-6 text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-ink-50 sm:text-5xl">
+        Política de privacidad
       </h1>
 
-      <div class="space-y-6 text-surface-300 leading-relaxed">
-        <p><strong class="text-white">Última actualización:</strong> Octubre 2026</p>
+      <div class="article mt-8">
+        <p><strong>Última actualización:</strong> Octubre 2026</p>
 
-        <h2 class="text-xl font-semibold text-white">1. Datos que recopilamos</h2>
+        <h2>1. Datos que recopilamos</h2>
         <p>Threat procesa los siguientes datos para proveer el servicio de seguridad:</p>
-        <ul class="list-disc pl-6 space-y-2">
-          <li><strong class="text-surface-200">URLs y enlaces</strong> enviados en mensajes, para análisis de amenazas vía VirusTotal.</li>
-          <li><strong class="text-surface-200">Direcciones IP</strong> extraídas de URLs, para análisis de reputación vía VirusTotal. Retención: 7 días.</li>
-          <li><strong class="text-surface-200">Archivos adjuntos</strong> (imágenes, documentos) para detección NSFW y de malware.</li>
-          <li><strong class="text-surface-200">ID de servidor, canales y usuarios</strong> necesarios para la configuración del bot.</li>
-          <li><strong class="text-surface-200">Hashes SHA-256</strong> de archivos analizados, para caché y evitar reanálisis.</li>
-          <li><strong class="text-surface-200">Historial de actividad</strong> — marcas de tiempo de cada análisis solicitado por usuario, para controlar el spam. Retención: 1 hora en RAM y persistido entre reinicios del bot.</li>
+        <ul>
+          <li><strong>URLs y enlaces</strong> enviados en mensajes, para análisis de amenazas vía VirusTotal.</li>
+          <li><strong>Direcciones IP</strong> extraídas de URLs, para análisis de reputación vía VirusTotal. Retención: 7 días.</li>
+          <li><strong>Archivos adjuntos</strong> (imágenes, documentos) para detección NSFW y de malware.</li>
+          <li><strong>ID de servidor, canales y usuarios</strong> necesarios para la configuración del bot.</li>
+          <li><strong>Hashes SHA-256</strong> de archivos analizados, para caché y evitar reanálisis.</li>
+          <li><strong>Historial de actividad</strong> — marcas de tiempo de cada análisis solicitado por usuario, para controlar el spam. Retención: 1 hora en RAM y persistido entre reinicios del bot.</li>
         </ul>
 
-        <h2 class="text-xl font-semibold text-white">2. Almacenamiento</h2>
+        <h2>2. Almacenamiento</h2>
         <p>Los datos se almacenan localmente en:</p>
-        <ul class="list-disc pl-6 space-y-2">
-          <li><strong class="text-surface-200">SQLite</strong> — caché de análisis (URLs/IPs: 7 días, hashes/NSFW: 30 días) y configuración de servidores: canal de registro, dominios exentos, modos y límites de contenido. La configuración persiste hasta que el usuario la modifique o elimine el bot del servidor. El fichero <code>data.json</code> guarda el estado en ejecución (contadores de cuota de las APIs e historial antispam) y se vuelve a cargar al reiniciar el bot. Además conserva el respaldo de una migración anterior.</li>
-          <li><strong class="text-surface-200">RAM</strong> — caché temporal con expiración de 1 hora (máximo 100.000 entradas).</li>
+        <ul>
+          <li><strong>SQLite</strong> — caché de análisis (URLs/IPs: 7 días, hashes/NSFW: 30 días) y configuración de servidores: canal de registro, dominios exentos, modos y límites de contenido. La configuración persiste hasta que el usuario la modifique o elimine el bot del servidor. El fichero <code>data.json</code> guarda el estado en ejecución (contadores de cuota de las APIs e historial antispam) y se vuelve a cargar al reiniciar el bot. Además conserva el respaldo de una migración anterior.</li>
+          <li><strong>RAM</strong> — caché temporal con expiración de 1 hora (máximo 100.000 entradas).</li>
         </ul>
 
-        <h2 class="text-xl font-semibold text-white">3. Servicios de terceros</h2>
+        <h2>3. Servicios de terceros</h2>
         <p>Threat utiliza APIs externas para el análisis de contenido:</p>
-        <ul class="list-disc pl-6 space-y-2">
-          <li><strong class="text-surface-200">VirusTotal</strong> — análisis de URLs y archivos. Su <a href="https://support.virustotal.com/hc/en-us/articles/115002168385-Privacy-Policy" class="text-shield-light hover:underline" target="_blank" rel="noopener">política de privacidad</a> aplica a los datos enviados.</li>
-          <li><strong class="text-surface-200">SightEngine</strong> — detección NSFW en imágenes.</li>
-          <li><strong class="text-surface-200">Discord</strong> — el bot opera dentro de la plataforma de Discord. Su <a href="https://discord.com/privacy" class="text-shield-light hover:underline" target="_blank" rel="noopener">política de privacidad</a> aplica a la interacción con el bot.</li>
-          <li><strong class="text-surface-200">Cloudflare</strong> — aloja esta web. Su <a href="https://www.cloudflare.com/privacypolicy/" class="text-shield-light hover:underline" target="_blank" rel="noopener">política de privacidad</a> aplica a esos datos.</li>
+        <ul>
+          <li><strong>VirusTotal</strong> — análisis de URLs y archivos. Su <a href="https://support.virustotal.com/hc/en-us/articles/115002168385-Privacy-Policy" target="_blank" rel="noopener">política de privacidad</a> aplica a los datos enviados.</li>
+          <li><strong>SightEngine</strong> — detección NSFW en imágenes.</li>
+          <li><strong>Discord</strong> — el bot opera dentro de la plataforma de Discord. Su <a href="https://discord.com/privacy" target="_blank" rel="noopener">política de privacidad</a> aplica a la interacción con el bot.</li>
+          <li><strong>Cloudflare</strong> — aloja esta web. Su <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">política de privacidad</a> aplica a esos datos.</li>
         </ul>
 
-        <h2 class="text-xl font-semibold text-white">4. Retención y eliminación</h2>
+        <h2>4. Retención y eliminación</h2>
         <p>Los datos de caché expiran automáticamente según los plazos indicados. Al eliminar Threat de un servidor, su configuración, sus infracciones y el registro de eventos de ese servidor se eliminan en el momento. Los datos de análisis en caché permanecen hasta su expiración natural.</p>
-        <p>Cuando un usuario envía contenido que es detectado como amenaza, su ID de usuario queda vinculado a la URL o al hash específico que generó la alerta (sistema de infracciones), guardado en una tabla propia de la base de datos. Estos registros se purgan automáticamente a los <strong class="text-surface-200">90 días</strong>. Esto permite a los administradores del servidor identificar reincidentes.</p>
+        <p>Cuando un usuario envía contenido que es detectado como amenaza, su ID de usuario queda vinculado a la URL o al hash específico que generó la alerta (sistema de infracciones), guardado en una tabla propia de la base de datos. Estos registros se purgan automáticamente a los <strong>90 días</strong>. Esto permite a los administradores del servidor identificar reincidentes.</p>
 
-        <h2 class="text-xl font-semibold text-white">5. Tus derechos</h2>
+        <h2>5. Tus derechos</h2>
         <p>Como usuario, tienes derecho a:</p>
-        <ul class="list-disc pl-6 space-y-2">
+        <ul>
           <li>Solicitar información sobre los datos almacenados relacionados con tu usuario.</li>
           <li>Solicitar la eliminación de tus datos de la caché.</li>
           <li>Eliminar Threat de tu servidor, lo que borra la configuración asociada.</li>
         </ul>
         <p>Para ejercer estos derechos, contacta a imsh4d0w_ a través de Discord.</p>
 
-        <h2 class="text-xl font-semibold text-white">6. Contacto</h2>
+        <h2>6. Contacto</h2>
         <p>Si tienes preguntas sobre esta política de privacidad, puedes contactar a imsh4d0w_ mediante un mensaje directo en Discord.</p>
 
-        <h2 class="text-xl font-semibold text-white">7. Base legal</h2>
+        <h2>7. Base legal</h2>
         <p>El tratamiento de datos se basa en:</p>
-        <ul class="list-disc pl-6 space-y-2">
-          <li><strong class="text-surface-200">Consentimiento</strong> — al invitar y usar Threat en tu servidor, aceptas el procesamiento de datos descrito en esta política.</li>
-          <li><strong class="text-surface-200">Interés legítimo</strong> — Threat procesa URLs y archivos únicamente para proveer el servicio de seguridad solicitado por el servidor.</li>
+        <ul>
+          <li><strong>Consentimiento</strong> — al invitar y usar Threat en tu servidor, aceptas el procesamiento de datos descrito en esta política.</li>
+          <li><strong>Interés legítimo</strong> — Threat procesa URLs y archivos únicamente para proveer el servicio de seguridad solicitado por el servidor.</li>
         </ul>
 
-        <h2 class="text-xl font-semibold text-white">8. Transferencias internacionales</h2>
+        <h2>8. Transferencias internacionales</h2>
         <p>Threat utiliza servicios de terceros ubicados en Estados Unidos (VirusTotal, SightEngine y Cloudflare). Al usar el bot, aceptas que los datos necesarios para el análisis puedan ser transferidos y procesados en servidores fuera de tu país de residencia.</p>
 
-        <h2 class="text-xl font-semibold text-white">9. Analítica y cookies</h2>
+        <h2>9. Analítica y cookies</h2>
         <p>Esta web no usa cookies ni herramientas de analítica propias.</p>
       </div>
     </div>

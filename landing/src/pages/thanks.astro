@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import { DISCORD_INVITE } from '../lib/links';
 
 // Los comandos que aparecen aquí tienen que existir. `tests/test_landing_comandos.py`
 // lo comprueba contra el árbol de comandos del bot: si se borra uno, el test falla.
@@ -33,45 +34,45 @@ const steps = [
   description="Threat ya está en tu servidor. Ejecuta /setup para ver qué está haciendo y /settings para configurarlo."
   canonical="/thanks"
 >
-  <section class="section-scanline relative flex min-h-[100dvh] items-center justify-center px-6 pt-24 pb-16 sm:py-32">
-    <div class="relative z-10 mx-auto max-w-3xl w-full">
-      <div class="flex flex-col items-center text-center">
-        <div class="mb-8 flex h-20 w-20 items-center justify-center rounded-full bg-shield/10">
-          <Icon name="check-circle" class="text-4xl text-shield" />
+  <section class="px-6 pb-20 pt-14 sm:pb-28 sm:pt-20">
+    <div class="mx-auto w-full max-w-[880px]">
+      <div class="flex items-center gap-4">
+        <div class="shrink-0 rounded-full border border-line-strong bg-ink-800 p-2">
+          <img src="/threat-logo.png" alt="" width="56" height="56" class="h-14 w-14 rounded-full" />
         </div>
-
-        <h1 class="mb-4 max-w-2xl text-5xl font-black leading-none tracking-tight sm:text-6xl md:text-7xl">
-          <span class="text-shield">Threat</span> añadido
-        </h1>
-
-        <p class="mb-12 max-w-xl text-base text-surface-400 sm:text-lg">
-          Ya puedes configurarlo con los comandos de abajo y empezar a recibir alertas.
-        </p>
-
-        <div class="mb-12 w-16 border-t border-surface-700"></div>
-
-        <div class="mb-12 grid gap-px sm:grid-cols-2 w-full max-w-2xl bg-surface-800">
-          {steps.map((s) => (
-            <div class="spotlight-item relative bg-surface-900 p-5 text-left group/item">
-              <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-shield/10 text-xl text-shield transition-all duration-300 group-hover/item:bg-shield-light group-hover/item:text-white">
-                <Icon name={s.icon} />
-              </div>
-              <h3 class="mb-1 text-sm font-semibold text-white">{s.title}</h3>
-              <p class="text-xs leading-relaxed text-surface-400">{s.desc}</p>
-            </div>
-          ))}
+        <div>
+          <p class="font-mono text-xs text-ink-400">Threat añadido</p>
+          <h1 class="mt-1 text-3xl font-medium leading-[1.1] tracking-[-0.025em] text-ink-50 sm:text-[44px]">
+            Ya está vigilando tu servidor
+          </h1>
         </div>
+      </div>
 
-        <div class="flex flex-col items-center gap-4 sm:flex-row">
-          <a href="/" class="group inline-flex items-center gap-3 rounded-full bg-discord px-8 py-3.5 font-semibold text-white transition-transform duration-160 ease-out-expo hover:bg-discord-light active:scale-[0.97]">
-            <Icon name="arrow-left" size="1.125em" />
-            Volver al inicio
-          </a>
-          <a href="https://discord.com/oauth2/authorize?client_id=1038186932456390726&permissions=277025745990&scope=bot+applications.commands&redirect_uri=https%3A%2F%2Fthreatbot.pages.dev%2Fthanks&response_type=code" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-3 rounded-full border border-surface-600 px-8 py-3.5 font-semibold text-surface-300 transition-all duration-200 hover:border-surface-400 hover:text-white active:scale-[0.97]">
-            <Icon name="plus" size="1.125em" />
-            Invitar a otro servidor
-          </a>
-        </div>
+      <p class="mt-6 max-w-[600px] text-base leading-[1.7] text-ink-400 sm:text-lg">
+        Ya puedes configurarlo con los comandos de abajo y empezar a recibir alertas.
+      </p>
+
+      <div class="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {steps.map((s) => (
+          <article class="rounded-xl border border-line bg-ink-850 p-6">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-ink-800 text-steel-200">
+              <Icon name={s.icon} size="18" />
+            </span>
+            <h2 class="mt-4 text-base font-medium text-ink-50">{s.title}</h2>
+            <p class="mt-1.5 text-sm leading-[1.65] text-ink-400">{s.desc}</p>
+          </article>
+        ))}
+      </div>
+
+      <div class="mt-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
+        <a href="/" class="btn btn-primary">
+          <Icon name="arrow-left" size="18" />
+          Volver al inicio
+        </a>
+        <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+          <Icon name="plus" size="18" />
+          Invitar a otro servidor
+        </a>
       </div>
     </div>
   </section>

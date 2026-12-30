@@ -1,28 +1,21 @@
 ---
-/*
-┌───────────────────────────────┐
-│  zzZ                          │
-│ (o.o)  Threat Bot             │
-│ /|__|\  shh... está durmiendo │
-│ github.com/xkbm/Threat-bot     │
-└───────────────────────────────┘
-*/
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import { DISCORD_INVITE, GITHUB_URL } from '../lib/links';
 
 const threats = [
   {
     icon: 'link',
     title: 'Phishing',
-    desc: 'Un miembro comparte un enlace de "free-nitro.download". Parece legítimo. No lo es. En 5 minutos puede comprometer todas las cuentas que hagan clic.',
+    desc: 'Un miembro comparte un enlace de «free-nitro.download». Parece legítimo y no lo es: quien hace clic puede acabar con su cuenta comprometida.',
   },
   {
     icon: 'eye',
     title: 'Contenido NSFW',
-    desc: 'Alguien envía una imagen no deseada al canal general. Los menores de tu servidor la ven antes de que puedas actuar.',
+    desc: 'Alguien envía una imagen no deseada al canal general. Los menores de tu servidor pueden verla antes de que puedas actuar.',
   },
   {
-    icon: 'comment-slash',
+    icon: 'message-square',
     title: 'Spam automatizado',
     desc: 'Un bot envía enlaces acortados sin parar. Nadie los distingue del contenido real y el canal se vuelve inservible.',
   },
@@ -43,6 +36,7 @@ const keyCommands = [
   { name: '/settings', desc: 'Configura qué avisa, los límites de contenido y los dominios exentos' },
 ];
 ---
+
 <BaseLayout>
   <script type="application/ld+json">
   {
@@ -110,673 +104,358 @@ const keyCommands = [
   }
   </script>
 
-  <!-- Hero -->
-  <section class="section-scanline relative overflow-hidden flex flex-col min-h-[100dvh] px-6 pt-6">
-    <div class="pointer-events-none absolute inset-0 z-0" style="background: radial-gradient(ellipse 800px 600px at 50% -100px, rgba(88,101,242,0.06), transparent);" aria-hidden="true"></div>
-    <div class="flex-1 flex items-center justify-center mx-auto max-w-6xl w-full relative z-10">
-      <div class="relative z-10 w-full">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-20 items-center lg:items-start">
-          <!-- Left column -->
-          <div class="text-center sm:text-left">
-            <h1 class="mb-3 text-6xl font-extrabold leading-[0.9] tracking-tight text-white sm:text-6xl md:text-7xl lg:text-8xl">
-              Threat
-              <span class="block mt-2 text-xl font-semibold leading-snug tracking-tight text-surface-300 sm:text-3xl">
-                Seguridad para tu servidor de Discord
-              </span>
-            </h1>
-            <p class="mb-6 max-w-lg text-sm sm:text-base text-surface-400 md:text-xl leading-relaxed">
-              Analiza URLs, adjuntos e imágenes, y avisa en el canal en cuanto algo sale mal.
-            </p>
-            <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start animate-fade-up-delayed">
-              <a href="https://discord.com/oauth2/authorize?client_id=1038186932456390726&permissions=277025745990&scope=bot+applications.commands&redirect_uri=https%3A%2F%2Fthreatbot.pages.dev%2Fthanks&response_type=code" rel="noopener noreferrer" class="group cta-primary inline-flex items-center gap-3 rounded-full bg-discord px-7 py-3.5 font-semibold text-white">
-                <Icon name="plus" />
-                Añadir a Discord
-              </a>
+  <!-- Hero: el logo es el unico elemento luminoso; la alerta es producto real -->
+  <section class="px-6 pb-20 pt-12 sm:pb-24 sm:pt-16 lg:pb-28 lg:pt-20">
+    <div class="mx-auto grid w-full max-w-[1160px] grid-cols-1 items-center gap-14 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-16">
+      <div class="max-w-[560px]">
+        <p class="hero-item flex items-center gap-2.5 font-mono text-xs text-ink-400">
+          <span class="eye-mark text-steel-200"><Icon name="eye" size="16" /></span>
+          Vigilancia automática en Discord
+        </p>
+        <h1 class="hero-item mt-5 text-[40px] font-medium leading-[1.06] tracking-[-0.03em] text-ink-50 sm:text-[52px] lg:text-[60px]">
+          Tu servidor no hace clic a ciegas
+        </h1>
+        <p class="hero-item mt-6 max-w-[520px] text-[17px] leading-[1.65] text-ink-400 sm:text-lg">
+          Threat revisa los enlaces, archivos e imágenes que se envían en tu servidor con VirusTotal y SightEngine, y avisa en el canal cuando detecta phishing, malware o contenido NSFW. Gratis.
+        </p>
+        <div class="hero-item mt-9 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+          <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+            <Icon name="plus" size="18" />
+            Añadir a Discord
+          </a>
+          <a
+            href="#demo"
+            class="inline-flex items-center gap-2 text-[15px] font-medium text-ink-300 transition-colors duration-150 hover:text-ink-50"
+          >
+            Ver cómo avisa
+            <Icon name="arrow-down" size="16" />
+          </a>
+        </div>
+        <p class="hero-item mt-6 text-[13px] leading-[1.6] text-ink-500">
+          Gratis, sin planes de pago. Se configura desde Discord con <code class="font-mono text-ink-300">/settings</code>.
+        </p>
+      </div>
+
+      <div class="hero-art relative mx-auto w-full max-w-[440px] lg:mx-0 lg:justify-self-end">
+        <div class="overflow-hidden rounded-2xl border border-line bg-ink-850 px-5 pb-5 pt-4 sm:px-7 sm:pb-7 sm:pt-5">
+          <div class="flex items-center justify-between font-mono text-xs text-ink-500">
+            <span class="inline-flex items-center gap-2"><Icon name="hash" size="14" /> general</span>
+            <span class="inline-flex items-center gap-2 text-ink-400">
+              <span class="h-1.5 w-1.5 rounded-full bg-steel-300"></span>
+              Análisis activo
+            </span>
+          </div>
+
+          <div class="flex justify-center py-9 sm:py-11">
+            <div class="rounded-full border border-line-strong bg-ink-800 p-3">
+              <img
+                src="/threat-logo.png"
+                alt="Logo de Threat: figura encapuchada con ojos blancos"
+                width="208"
+                height="208"
+                class="h-40 w-40 rounded-full sm:h-52 sm:w-52"
+              />
             </div>
           </div>
-          <!-- Chat mockup -->
-          <div id="chat-mockup" class="w-full max-w-sm sm:max-w-md mx-auto lg:mx-0 text-left" aria-hidden="true">
-            <div class="card-outer">
-              <div class="card-inner-alt">
-                <div class="border-b border-surface-700/50 px-3 sm:px-5 py-3 flex items-center gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <span class="h-2 w-2 rounded-full bg-round1"></span>
-                    <span class="h-2 w-2 rounded-full bg-round2"></span>
-                    <span class="h-2 w-2 rounded-full bg-round3"></span>
-                  </div>
-                  <span class="ml-auto font-mono text-[10px] uppercase tracking-wider text-surface-500"># general</span>
-                </div>
-                <div class="space-y-4 px-3 sm:px-5 pt-4 pb-0">
-                  <div class="chat-initial opacity-0">
-                    <span class="font-mono text-xs font-medium text-surface-200">Alex</span>
-                    <span class="mx-1.5 text-surface-600">—</span>
-                    <span class="text-sm text-surface-300">¿Alguien tiene el link del nuevo asset?</span>
-                  </div>
-                  <div class="chat-initial opacity-0">
-                    <span class="font-mono text-xs font-medium text-surface-200">María</span>
-                    <span class="mx-1.5 text-surface-600">—</span>
-                    <span class="text-sm text-surface-300">creo que sí, te lo paso</span>
-                  </div>
-                  <div id="chat-sent" class="opacity-0">
-                    <span class="font-mono text-xs font-medium text-surface-200">h4ck3r_1337</span>
-                    <span class="mx-1.5 text-surface-600">—</span>
-                    <span class="chat-url-text break-all text-sm text-surface-100"></span>
-                  </div>
-                  <div id="chat-typing" class="opacity-0 transition-opacity duration-300">
-                    <div class="flex items-center gap-1.5 text-sm text-surface-500">
-                      <span class="flex h-1 w-1 rounded-full bg-surface-500 animate-[typing-dot_1.4s_infinite]"></span>
-                      <span class="flex h-1 w-1 rounded-full bg-surface-500 animate-[typing-dot_1.4s_infinite_0.2s]"></span>
-                      <span class="flex h-1 w-1 rounded-full bg-surface-500 animate-[typing-dot_1.4s_infinite_0.4s]"></span>
-                      <span class="ml-1 text-xs">Threat está escribiendo</span>
-                    </div>
-                  </div>
-                  <div id="chat-bot-response" class="opacity-0 min-h-[120px]">
-                    <div class="mb-1 flex items-center gap-2">
-                      <span class="font-mono text-xs font-medium text-white">Threat</span>
-                      <span class="inline-flex items-center gap-0.5 rounded bg-discord px-1.5 py-[1px] text-[9px] font-semibold leading-normal text-white"><Icon name="check" class="text-white" size="9px" /> APP</span>
-                    </div>
-                    <div id="chat-response-card" class="hidden border-l-4 bg-surface-800 p-3.5">
-                      <div class="mb-1 flex items-center gap-1.5">
-                        <img id="chat-response-emoji" src="/emoji-warn.png" alt="" class="w-4 h-4" width="16" height="16" />
-                        <span id="chat-response-title" class="text-sm font-semibold text-surface-100">Amenazas detectadas</span>
-                      </div>
-                      <p id="chat-response-desc" class="mb-2 text-xs text-surface-300"></p>
-                      <div id="chat-response-url-field" class="hidden mb-2">
-                        <div class="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-surface-500"><img src="/emoji-link.png" class="inline w-4 h-4" width="16" height="16" alt="" /> URLs</div>
-                        <div id="chat-response-url-values" class="space-y-0.5"></div>
-                      </div>
-                      <div id="chat-response-nsfw-field" class="hidden mb-2">
-                        <div class="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-surface-500"><img src="/emoji-nsfw.png" class="inline w-4 h-4" width="16" height="16" alt="" /> Imágenes (URL)</div>
-                        <div id="chat-response-nsfw-values" class="space-y-0.5"></div>
-                      </div>
-                    </div>
-                    <div id="chat-response-text" class="hidden text-sm text-surface-300">
-                      <img src="/emoji-whitelist.png" alt="" class="inline w-4 h-4 mr-1" width="16" height="16" />
-                      <strong class="text-surface-100">Enlaces exentos por whitelist</strong>
-                    </div>
-                  </div>
-                </div>
-                <div class="mt-5 border-t border-surface-700/50 px-3 sm:px-5 py-3">
-                  <div class="flex items-center gap-2 rounded-lg border border-surface-600 bg-surface-800 px-3 py-2 sm:px-4 sm:py-2.5 text-sm text-surface-500">
-                    <span id="chat-input-text" class="flex-1 text-surface-500">Escribe un mensaje...</span>
-                    <span id="chat-input-cursor" class="hidden inline-block h-[1.1em] w-[2px] bg-shield animate-composing-cursor"></span>
-                    <Icon name="paperclip" />
-                  </div>
-                </div>
+
+          <div class="rounded-xl border border-line bg-ink-900 p-4 sm:p-5">
+            <div class="flex items-center gap-3">
+              <img src="/threat-logo.png" alt="" width="36" height="36" class="h-9 w-9 rounded-full ring-1 ring-line" />
+              <div class="flex items-baseline gap-2">
+                <span class="text-sm font-medium text-ink-100">Threat</span>
+                <span class="rounded border border-line-strong px-1.5 py-px font-mono text-[10px] leading-none text-ink-400">APP</span>
+                <span class="font-mono text-[11px] text-ink-500">hoy, 21:04</span>
+              </div>
+            </div>
+
+            <div class="mt-3.5 rounded-r-lg border-l-[3px] border-verdict-warn bg-ink-800 p-4">
+              <div class="flex items-center gap-2">
+                <img src="/emoji-warn.png" alt="" width="16" height="16" class="emoji" />
+                <span class="text-sm font-medium text-ink-50">Amenazas detectadas</span>
+              </div>
+              <p class="mt-2 text-[13px] leading-[1.65] text-ink-300">
+                Se analizó <strong class="font-medium text-ink-100">1</strong> elemento:<br />
+                <img src="/emoji-check.png" alt="" width="16" height="16" class="emoji" /> Seguros: <strong class="font-medium text-ink-100">0</strong><br />
+                <img src="/emoji-warn.png" alt="" width="16" height="16" class="emoji" /> Maliciosos: <strong class="font-medium text-ink-100">1</strong>
+              </p>
+              <div class="mt-3">
+                <p class="font-mono text-[11px] text-ink-500">
+                  <img src="/emoji-link.png" alt="" width="16" height="16" class="emoji" /> URLs
+                </p>
+                <p class="mt-1.5 text-xs leading-[1.7] text-ink-300">
+                  <img src="/emoji-warn.png" alt="" width="16" height="16" class="emoji" />
+                  <code class="rounded bg-ink-700 px-1.5 py-0.5 font-mono text-[11px] text-ink-200">https://free-nitro.download/claim</code>
+                  <span class="mt-0.5 block pl-5 text-ink-400">— 14 detecciones</span>
+                </p>
               </div>
             </div>
           </div>
         </div>
-        <script type="module">
-          document.addEventListener('DOMContentLoaded', () => {
-            const usuarios = ['Alex', 'María', 'Carlos', 'Laura', 'Pedro', 'Sofía', 'Ana', 'Luis', 'Elena', 'Diego', 'Martín', 'Valentina', 'Joaquín', 'Camila', 'Rodrigo'];
-
-            const EMOJI_CHECK = '<img src="/emoji-check.png" class="inline w-4 h-4" width="16" height="16" alt="" />';
-            const EMOJI_WARN = '<img src="/emoji-warn.png" class="inline w-4 h-4" width="16" height="16" alt="" />';
-            const EMOJI_LINK_CHAIN = '<img src="/emoji-link.png" class="inline w-4 h-4" width="16" height="16" alt="" />';
-
-            const escenarios = [
-              {
-                tipo: 'malicioso',
-                urls: [
-                  'https://free-nitro.download/claim',
-                  'https://phishing-login.xyz/verify',
-                  'https://steam-community.ru/free',
-                  'https://verify-discord.xyz/gift',
-                  'https://free-bitcoin.tk/claim',
-                  'https://secure-update.ga/package',
-                ],
-                titulo: 'Amenazas detectadas',
-                emoji: '/emoji-warn.png',
-                borderColor: 'rgb(230, 126, 34)',
-                titleClass: 'text-surface-100',
-                tieneURL: true,
-                tieneNSFW: false,
-                // `det` son las DETECCIONES de motores: un dato del elemento, no un conteo.
-                // El contador "Maliciosos" lleva cuántos elementos lo están, y aquí hay 1
-                // enlace, luego 1. Meter las detecciones ahí decía "1 elemento analizado /
-                // Maliciosos: 24", que se contradice. Las detecciones van en la línea de la
-                // URL, como hace `message_handler._extra_url`.
-                desc: () => `Se analizó <strong class="text-surface-100">1</strong> elemento:<br/>${EMOJI_CHECK} Seguros: <strong class="text-surface-100">0</strong><br/>${EMOJI_WARN} Maliciosos: <strong class="text-surface-100">1</strong>`,
-                conversaciones: [
-                  { u1: '¿Alguien tiene el link del nuevo asset?', u2: 'creo que sí, te lo paso', urlFrom: 'u2' },
-                  { u1: 'Me llegó un link raro', u2: '¿cuál es?', urlFrom: 'u1' },
-                  { u1: 'Oye, te paso un enlace', u2: 'dale, mándalo', urlFrom: 'u1' },
-                  { u1: 'Mira esto que me llegó al DM', u2: 'pásalo al general', urlFrom: 'u1' },
-                  { u1: '¿Es seguro este enlace?', u2: 'no sé, pásalo a ver', urlFrom: 'u1' },
-                  { u1: 'Necesito ayuda con un archivo', u2: 'tíralo aquí', urlFrom: 'u1' },
-                ],
-              },
-              {
-                tipo: 'seguro',
-                urls: [
-                  'https://github.com/discord.py/releases',
-                  'https://stackoverflow.com/questions/12345678/how-to-extend-url',
-                  'https://docs.python.org/3/tutorial/modules.html',
-                  'https://tailwindcss.com/docs/installation',
-                ],
-                titulo: 'Todos los elementos son seguros',
-                emoji: '/emoji-check.png',
-                borderColor: 'var(--color-secure)',
-                titleClass: 'text-surface-100',
-                tieneURL: true,
-                tieneNSFW: false,
-                desc: () => `Se analizó <strong class="text-surface-100">1</strong> elemento:<br/>${EMOJI_CHECK} Seguros: <strong class="text-surface-100">1</strong>`,
-                conversaciones: [
-                  { u1: '¿Alguien ha usado esto?', u2: 'sí, es confiable', urlFrom: 'u1' },
-                  { u1: 'Mira el repo nuevo', u2: '¿qué hay?', urlFrom: 'u1' },
-                  { u1: '¿Alguien tiene el link?', u2: 'sí, aquí va', urlFrom: 'u2' },
-                  { u1: '¿Me pasan el enlace?', u2: 'claro, aquí va', urlFrom: 'u2' },
-                ],
-              },
-              {
-                tipo: 'whitelist',
-                urls: [
-                  'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-                  'https://www.twitch.tv/directory',
-                  'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M',
-                ],
-                titulo: '',
-                emoji: '/emoji-whitelist.png',
-                borderColor: 'var(--color-secure)',
-                titleClass: 'text-surface-100',
-                tieneURL: false,
-                tieneNSFW: false,
-                desc: () => '',
-                conversaciones: [
-                  { u1: 'Miren este video', u2: '¿de qué trata?', urlFrom: 'u1' },
-                  { u1: 'Pasen la playlist nueva', u2: 'aquí la tienes', urlFrom: 'u2' },
-                  { u1: '¿Alguien tiene el link del stream?', u2: 'sí, aquí va', urlFrom: 'u2' },
-                ],
-              },
-            ];
-
-            function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-
-            const roll = Math.random();
-            const escenario = roll < 0.5 ? escenarios[0] : roll < 0.8 ? escenarios[1] : escenarios[2];
-            const url = rand(escenario.urls);
-            const conv = rand(escenario.conversaciones);
-
-            const u1Name = rand(usuarios);
-            let u2Name;
-            do { u2Name = rand(usuarios); } while (u2Name === u1Name);
-
-            const urlSender = conv.urlFrom === 'u2' ? u2Name : u1Name;
-
-            const responseCard = document.getElementById('chat-response-card');
-            const responseText = document.getElementById('chat-response-text');
-            const responseEmoji = document.getElementById('chat-response-emoji');
-            const responseTitle = document.getElementById('chat-response-title');
-            const responseDesc = document.getElementById('chat-response-desc');
-            const responseUrlField = document.getElementById('chat-response-url-field');
-            const responseUrlValues = document.getElementById('chat-response-url-values');
-            const responseNsfwField = document.getElementById('chat-response-nsfw-field');
-            const responseNsfwValues = document.getElementById('chat-response-nsfw-values');
-
-            if (escenario.tipo === 'whitelist') {
-              responseCard.classList.add('hidden');
-              responseText.classList.remove('hidden');
-            } else {
-              responseCard.classList.remove('hidden');
-              responseText.classList.add('hidden');
-              responseCard.style.borderLeftColor = escenario.borderColor;
-              responseEmoji.src = escenario.emoji;
-              responseTitle.textContent = escenario.titulo;
-              responseTitle.setAttribute('class', `text-sm font-semibold ${escenario.titleClass}`);
-
-              const det = Math.floor(Math.random() * 22) + 3;
-              responseDesc.innerHTML = escenario.desc(det);
-
-              // URL field. Sigue el mismo formato que el embed del bot: una línea por
-              // URL con el estado al principio y el informe al final, separado por un
-              // guion. Antes la URL se repetía en un campo aparte con otra etiqueta.
-              if (escenario.tieneURL) {
-                responseUrlField.classList.remove('hidden');
-                const icono = escenario.tipo === 'malicioso' ? EMOJI_WARN : EMOJI_CHECK;
-                const codigo = `<code class="font-mono text-xs text-surface-200 bg-surface-700 px-1 py-0.5 rounded">${url}</code>`;
-                // Orden como en el embed real: valor, luego las detecciones, luego el
-                // informe. Las detecciones son un dato del elemento (`e.mal`), por eso
-                // van aquí y no en el contador de la descripción.
-                let extra = '';
-                if (escenario.tipo === 'malicioso') {
-                  const urlId = btoa(url).replace(/=+$/, '');
-                  extra = ` — ${det} detecci${det === 1 ? 'ón' : 'ones'}`;
-                  extra += ` · <a href="https://www.virustotal.com/gui/url/${urlId}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-0.5 whitespace-nowrap text-shield-light hover:underline">${EMOJI_LINK_CHAIN} Informe</a>`;
-                }
-                responseUrlValues.innerHTML = `<span class="text-xs text-surface-300">${icono} ${codigo}${extra}</span>`;
-              } else {
-                responseUrlField.classList.add('hidden');
-              }
-
-              // NSFW field
-              responseNsfwField.classList.add('hidden');
-            }
-
-            const chatInitials = document.querySelectorAll('.chat-initial');
-            chatInitials[0].querySelector('.font-mono').textContent = u1Name;
-            chatInitials[0].querySelector('.text-surface-300').textContent = conv.u1;
-            chatInitials[1].querySelector('.font-mono').textContent = u2Name;
-            chatInitials[1].querySelector('.text-surface-300').textContent = conv.u2;
-
-            document.querySelectorAll('.chat-url-text, .chat-url').forEach((el) => el.textContent = url);
-            document.querySelector('#chat-sent .font-mono').textContent = urlSender;
-
-            const inputText = document.getElementById('chat-input-text');
-            const inputCursor = document.getElementById('chat-input-cursor');
-            const sentMsg = document.getElementById('chat-sent');
-            const typingInd = document.getElementById('chat-typing');
-            const botResponse = document.getElementById('chat-bot-response');
-            setTimeout(() => {
-              chatInitials.forEach((el, i) => {
-                setTimeout(() => {
-                  el.classList.remove('opacity-0');
-                  el.classList.add('animate-slide-up');
-                }, i * 200);
-              });
-              setTimeout(() => {
-                inputText.classList.remove('text-surface-500');
-                inputText.classList.add('text-surface-100');
-                inputText.textContent = '';
-                inputCursor.classList.remove('hidden');
-                let i = 0;
-                function typeChar() {
-                  inputText.textContent = url.slice(0, i + 1);
-                  i++;
-                  if (i < url.length) {
-                    setTimeout(typeChar, 55);
-                  } else {
-                    inputText.textContent = url;
-                    inputCursor.classList.add('hidden');
-                    inputText.classList.remove('text-surface-100');
-                    inputText.classList.add('text-surface-500');
-                    inputText.textContent = 'Escribe un mensaje...';
-                    setTimeout(() => {
-                      sentMsg.classList.remove('opacity-0');
-                      sentMsg.classList.add('animate-slide-up');
-                      setTimeout(() => {
-                        typingInd.classList.remove('opacity-0');
-                        setTimeout(() => {
-                          typingInd.classList.add('opacity-0');
-                          botResponse.classList.remove('opacity-0');
-                          botResponse.classList.add('animate-slide-up');
-                        }, 800);
-                      }, 500);
-                    }, 500);
-                  }
-                }
-                typeChar();
-              }, 600);
-            }, 500);
-          });
-        </script>
       </div>
-    </div>
-    <div class="flex justify-center">
-      <a href="#threats" class="cursor-pointer text-surface-500 transition-colors duration-200 hover:text-surface-300">
-        <Icon name="chevron-down" size="1.25em" />
-      </a>
     </div>
   </section>
 
-  <!-- Threats: Esto es lo que ve tu servidor cada día -->
-  <section id="threats" class="scroll-reveal relative border-t border-surface-800 bg-surface-900 px-6 py-20 sm:py-28" data-reveal="scale">
-    <div class="mx-auto max-w-6xl">
-      <div class="mb-16 text-center">
-        <h2 class="mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl">
-          Esto es lo que ve tu servidor cada día
+  <!-- Amenazas -->
+  <section id="threats" class="border-t border-line px-6 py-20 sm:py-28">
+    <div class="mx-auto max-w-[1160px]">
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-end lg:gap-16">
+        <h2 class="max-w-[560px] text-3xl font-medium leading-[1.15] tracking-[-0.02em] text-ink-50 sm:text-4xl">
+          Lo que Threat detiene en tu servidor
         </h2>
-        <p class="mx-auto max-w-2xl text-surface-400">
-          Son las amenazas más comunes en servidores de Discord.
+        <p class="text-[15px] leading-[1.65] text-ink-400">
+          Tres formas habituales de colar algo peligroso en un canal. Threat las revisa sin que nadie tenga que pedirlo.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-px bg-surface-800">
+      <div class="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
         {threats.map((t) => (
-          <div class="spotlight-item relative bg-surface-900 p-6 sm:p-8">
-            <h3 class="mb-3 text-xl font-semibold text-white">{t.title}</h3>
-            <p class="text-sm leading-relaxed text-surface-400">{t.desc}</p>
-          </div>
+          <article class="rounded-xl border border-line bg-ink-850 p-6 transition-colors duration-150 hover:border-line-strong">
+            <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-ink-800 text-steel-200">
+              <Icon name={t.icon} size="18" />
+            </span>
+            <h3 class="mt-5 text-lg font-medium text-ink-50">{t.title}</h3>
+            <p class="mt-2 text-[15px] leading-[1.65] text-ink-400">{t.desc}</p>
+          </article>
         ))}
       </div>
     </div>
   </section>
 
-  <!-- Demo: Así reacciona Threat -->
-  <section id="demo" class="scroll-reveal section-scanline relative border-t border-surface-800 bg-surface-850 px-6 py-24 sm:py-32" data-reveal="none">
-    <div class="mx-auto max-w-6xl">
-      <div class="mb-16 text-center">
-        <h2 class="mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl">
-          Así reacciona Threat
+  <!-- Demo: el chat ensena lo que publica el bot -->
+  <section id="demo" class="border-t border-line bg-ink-850 px-6 py-20 sm:py-28">
+    <div class="mx-auto max-w-[1160px]">
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-end lg:gap-16">
+        <h2 class="max-w-[560px] text-3xl font-medium leading-[1.15] tracking-[-0.02em] text-ink-50 sm:text-4xl">
+          Así se ve una alerta en tu canal
         </h2>
-        <p class="mx-auto max-w-2xl text-surface-400">
-          Un mensaje llega, Threat lo analiza y el canal recibe la alerta.
+        <p class="text-[15px] leading-[1.65] text-ink-400">
+          Elige un caso. El chat reproduce lo que publica Threat cuando alguien comparte un enlace o una imagen.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
-        <!-- Escenarios -->
-        <div class="flex flex-col gap-6">
-          <div class="spotlight-item relative border border-surface-800 rounded-xl p-5 sm:p-6" id="scenario-phishing">
-            <div class="flex items-start gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-threat/10 text-xl text-threat-light">
-                <Icon name="link" />
-              </div>
-              <div>
-                <h3 class="mb-1 text-lg font-semibold text-white">Phishing detectado</h3>
-                <p class="text-sm text-surface-400">Un miembro envía <code class="font-mono text-xs text-surface-200 bg-surface-800 px-1.5 py-0.5 rounded">free-nitro.download/claim</code>. Threat lo analiza contra 70+ motores de antivirus y alerta al canal de logs.</p>
-              </div>
-            </div>
-          </div>
+      <div class="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)] lg:items-start lg:gap-12">
+        <div class="flex flex-col gap-3" role="group" aria-label="Escenarios de demostración">
+          <button type="button" class="scenario flex w-full items-start gap-4 rounded-xl border border-line bg-ink-900 p-5 text-left" data-scenario="0" aria-pressed="true">
+            <span class="eye-mark mt-0.5 shrink-0"><Icon name="eye" size="18" /></span>
+            <span class="min-w-0">
+              <span class="block text-base font-medium text-ink-50">Phishing detectado</span>
+              <span class="mt-1 block text-sm leading-[1.6] text-ink-400">
+                Un miembro envía <code class="code">free-nitro.download/claim</code>. Threat lo analiza contra 70+ motores de antivirus y avisa en el canal.
+              </span>
+            </span>
+          </button>
 
-          <div class="spotlight-item relative border border-surface-800 rounded-xl p-5 sm:p-6" id="scenario-nsfw">
-            <div class="flex items-start gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-alert/10 text-xl text-alert-light">
-                <Icon name="eye" />
-              </div>
-              <div>
-                <h3 class="mb-1 text-lg font-semibold text-white">Contenido NSFW</h3>
-                <p class="text-sm text-surface-400">Una imagen no deseada llega al general. SightEngine evalúa 5 modelos simultáneamente y clasifica el contenido en segundos.</p>
-              </div>
-            </div>
-          </div>
+          <button type="button" class="scenario flex w-full items-start gap-4 rounded-xl border border-line bg-ink-900 p-5 text-left" data-scenario="1" aria-pressed="false">
+            <span class="eye-mark mt-0.5 shrink-0"><Icon name="eye" size="18" /></span>
+            <span class="min-w-0">
+              <span class="block text-base font-medium text-ink-50">Contenido NSFW</span>
+              <span class="mt-1 block text-sm leading-[1.6] text-ink-400">
+                Una imagen no deseada llega al general. SightEngine evalúa 5 modelos a la vez y clasifica el contenido en segundos.
+              </span>
+            </span>
+          </button>
 
-          <div class="spotlight-item relative border border-surface-800 rounded-xl p-5 sm:p-6" id="scenario-safe">
-            <div class="flex items-start gap-4">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secure/10 text-xl text-secure-light">
-                <Icon name="check-double" />
-              </div>
-              <div>
-                <h3 class="mb-1 text-lg font-semibold text-white">Enlace seguro</h3>
-                <p class="text-sm text-surface-400">Alguien comparte un enlace de YouTube. Threat reconoce el dominio y lo deja pasar sin comprobarlo.</p>
-              </div>
-            </div>
-          </div>
+          <button type="button" class="scenario flex w-full items-start gap-4 rounded-xl border border-line bg-ink-900 p-5 text-left" data-scenario="2" aria-pressed="false">
+            <span class="eye-mark mt-0.5 shrink-0"><Icon name="eye" size="18" /></span>
+            <span class="min-w-0">
+              <span class="block text-base font-medium text-ink-50">Enlace seguro</span>
+              <span class="mt-1 block text-sm leading-[1.6] text-ink-400">
+                Alguien comparte un repositorio de GitHub. Threat lo comprueba y confirma en el canal que no hay nada peligroso.
+              </span>
+            </span>
+          </button>
+
+          <button type="button" class="scenario flex w-full items-start gap-4 rounded-xl border border-line bg-ink-900 p-5 text-left" data-scenario="3" aria-pressed="false">
+            <span class="eye-mark mt-0.5 shrink-0"><Icon name="eye" size="18" /></span>
+            <span class="min-w-0">
+              <span class="block text-base font-medium text-ink-50">Dominio exento</span>
+              <span class="mt-1 block text-sm leading-[1.6] text-ink-400">
+                Alguien comparte un enlace de YouTube. Threat reconoce el dominio de la lista de exentos y lo deja pasar sin consultar la API.
+              </span>
+            </span>
+          </button>
         </div>
 
-        <!-- Chat mockup central -->
-        <div class="w-full max-w-sm sm:max-w-md mx-auto lg:mx-0 text-left lg:sticky lg:top-24">
-          <div class="card-outer">
-            <div class="card-inner-alt">
-              <div class="border-b border-surface-700/50 px-3 sm:px-5 py-3 flex items-center gap-2">
-                <div class="flex items-center gap-1.5">
-                  <span class="h-2 w-2 rounded-full bg-round1"></span>
-                  <span class="h-2 w-2 rounded-full bg-round2"></span>
-                  <span class="h-2 w-2 rounded-full bg-round3"></span>
+        <div id="demo-chat" class="w-full max-w-[540px] lg:sticky lg:top-24 lg:justify-self-end" aria-label="Ejemplo de conversación con Threat">
+          <div class="overflow-hidden rounded-2xl border border-line bg-ink-900">
+            <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
+              <span class="inline-flex items-center gap-2 font-mono text-xs text-ink-400"><Icon name="hash" size="14" /> general</span>
+              <span class="font-mono text-[11px] text-ink-500">Canal de texto</span>
+            </div>
+
+            <div class="min-h-[364px] space-y-5 px-5 py-5">
+              <div id="demo-msg-1" class="step">
+                <div class="flex items-baseline gap-2">
+                  <span class="demo-author text-[13px] font-medium text-ink-200">Carlos</span>
+                  <span class="font-mono text-[10px] text-ink-500">21:03</span>
                 </div>
-                <span class="ml-auto font-mono text-[10px] uppercase tracking-wider text-surface-500"># general</span>
+                <p class="demo-text mt-0.5 text-sm leading-[1.55] text-ink-300">Alguien pasó un link raro</p>
               </div>
-              <div id="demo-chat-body" class="space-y-4 px-3 sm:px-5 pt-4 pb-0 min-h-[320px]">
-                <div id="demo-msg-1" class="opacity-0">
-                  <span class="font-mono text-xs font-medium text-surface-200">Carlos</span>
-                  <span class="mx-1.5 text-surface-600">—</span>
-                  <span class="text-sm text-surface-300">miren este link, es re copado</span>
+
+              <div id="demo-msg-2" class="step">
+                <div class="flex items-baseline gap-2">
+                  <span class="demo-author text-[13px] font-medium text-ink-200">Laura</span>
+                  <span class="font-mono text-[10px] text-ink-500">21:03</span>
                 </div>
-                <div id="demo-msg-2" class="opacity-0">
-                  <span class="font-mono text-xs font-medium text-surface-200">Laura</span>
-                  <span class="mx-1.5 text-surface-600">—</span>
-                  <span class="demo-chat-url break-all text-sm text-surface-100"></span>
-                </div>
-                <div id="demo-typing" class="opacity-0 transition-opacity duration-300">
-                  <div class="flex items-center gap-1.5 text-sm text-surface-500">
-                    <span class="flex h-1 w-1 rounded-full bg-surface-500 animate-[typing-dot_1.4s_infinite]"></span>
-                    <span class="flex h-1 w-1 rounded-full bg-surface-500 animate-[typing-dot_1.4s_infinite_0.2s]"></span>
-                    <span class="flex h-1 w-1 rounded-full bg-surface-500 animate-[typing-dot_1.4s_infinite_0.4s]"></span>
-                    <span class="ml-1 text-xs">Threat está escribiendo</span>
-                  </div>
-                </div>
-                <div id="demo-response" class="opacity-0">
-                  <div class="mb-1 flex items-center gap-2">
-                    <span class="font-mono text-xs font-medium text-white">Threat</span>
-                    <span class="inline-flex items-center gap-0.5 rounded bg-discord px-1.5 py-[1px] text-[9px] font-semibold leading-normal text-white"><Icon name="check" class="text-white" size="9px" /> APP</span>
-                  </div>
-                  <div id="demo-response-card" class="hidden border-l-4 bg-surface-800 p-3.5">
-                    <div class="mb-1 flex items-center gap-1.5">
-                      <img id="demo-response-emoji" src="/emoji-warn.png" alt="" class="w-4 h-4" width="16" height="16" />
-                      <span id="demo-response-title" class="text-sm font-semibold text-surface-100">Amenazas detectadas</span>
-                    </div>
-                    <p id="demo-response-desc" class="mb-2 text-xs text-surface-300"></p>
-                    <div id="demo-response-url-field" class="hidden mb-2">
-                      <div class="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-surface-500"><img src="/emoji-link.png" class="inline w-4 h-4" width="16" height="16" alt="" /> URLs</div>
-                      <div id="demo-response-url-values" class="space-y-0.5"></div>
-                    </div>
-                    <div id="demo-response-nsfw-field" class="hidden mb-2">
-                      <div class="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-surface-500"><img src="/emoji-nsfw.png" class="inline w-4 h-4" width="16" height="16" alt="" /> Imágenes (URL)</div>
-                      <div id="demo-response-nsfw-values" class="space-y-0.5"></div>
-                    </div>
-                  </div>
-                  <div id="demo-response-text" class="hidden text-sm text-surface-300">
-                    <img src="/emoji-whitelist.png" alt="" class="inline w-4 h-4 mr-1" width="16" height="16" />
-                    <strong class="text-surface-100">Enlaces exentos por whitelist</strong>
-                  </div>
+                <p class="demo-chat-url mt-0.5 break-all font-mono text-[13px] leading-[1.6] text-ink-100">https://free-nitro.download/claim</p>
+              </div>
+
+              <div id="demo-typing" class="step is-hidden">
+                <div class="flex items-center gap-2 text-xs text-ink-500">
+                  <span class="flex gap-1" aria-hidden="true">
+                    <span class="h-1 w-1 rounded-full bg-ink-500"></span>
+                    <span class="h-1 w-1 rounded-full bg-ink-500"></span>
+                    <span class="h-1 w-1 rounded-full bg-ink-500"></span>
+                  </span>
+                  <span>Threat está escribiendo…</span>
                 </div>
               </div>
-              <div class="mt-5 border-t border-surface-700/50 px-3 sm:px-5 py-3">
-                <div class="flex items-center gap-2 rounded-lg border border-surface-600 bg-surface-800 px-3 py-2 sm:px-4 sm:py-2.5 text-sm text-surface-500">
-                  <span class="flex-1 text-surface-500">Escribe un mensaje...</span>
-                  <Icon name="paperclip" />
+
+              <div id="demo-response" class="step">
+                <div class="flex items-center gap-2.5">
+                  <img src="/threat-logo.png" alt="" width="32" height="32" class="h-8 w-8 rounded-full ring-1 ring-line" />
+                  <span class="text-[13px] font-medium text-ink-100">Threat</span>
+                  <span class="rounded border border-line-strong px-1.5 py-px font-mono text-[10px] leading-none text-ink-400">APP</span>
+                  <span class="font-mono text-[10px] text-ink-500">21:03</span>
                 </div>
+
+                <div id="demo-response-card" class="mt-2.5 rounded-r-lg border-l-[3px] border-verdict-warn bg-ink-800 p-4">
+                  <div class="flex items-center gap-2">
+                    <img id="demo-response-emoji" src="/emoji-warn.png" alt="" width="16" height="16" class="emoji" />
+                    <span id="demo-response-title" class="text-sm font-medium text-ink-50">Amenazas detectadas</span>
+                  </div>
+                  <p id="demo-response-desc" class="mt-2 text-[13px] leading-[1.65] text-ink-300">
+                    Se analizó <strong class="font-medium text-ink-100">1</strong> elemento:<br />
+                    <img src="/emoji-check.png" alt="" width="16" height="16" class="emoji" /> Seguros: <strong class="font-medium text-ink-100">0</strong><br />
+                    <img src="/emoji-warn.png" alt="" width="16" height="16" class="emoji" /> Maliciosos: <strong class="font-medium text-ink-100">1</strong>
+                  </p>
+                  <div id="demo-response-url-field" class="mt-3">
+                    <p class="font-mono text-[11px] text-ink-500">
+                      <img src="/emoji-link.png" alt="" width="16" height="16" class="emoji" /> URLs
+                    </p>
+                    <div id="demo-response-url-values" class="mt-1.5 space-y-1">
+                      <span class="text-xs leading-[1.7] text-ink-300">
+                        <img src="/emoji-warn.png" alt="" width="16" height="16" class="emoji" />
+                        <code class="rounded bg-ink-700 px-1.5 py-0.5 font-mono text-[11px] text-ink-200">https://free-nitro.download/claim</code>
+                        <span class="whitespace-nowrap">— 14 detecciones</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div id="demo-response-nsfw-field" class="mt-3 hidden">
+                    <p class="font-mono text-[11px] text-ink-500">
+                      <img src="/emoji-nsfw.png" alt="" width="16" height="16" class="emoji" /> Imágenes (URL)
+                    </p>
+                    <div id="demo-response-nsfw-values" class="mt-1.5 space-y-1"></div>
+                  </div>
+                </div>
+
+                <p id="demo-response-text" class="mt-2.5 hidden text-sm text-ink-300">
+                  <img src="/emoji-whitelist.png" alt="" width="16" height="16" class="emoji" />
+                  <strong class="font-medium text-ink-100">Enlaces exentos por whitelist</strong>
+                </p>
+              </div>
+            </div>
+
+            <div class="border-t border-line px-5 py-3.5">
+              <div class="flex items-center gap-3 rounded-lg border border-line bg-ink-850 px-3.5 py-2.5 text-sm text-ink-500">
+                <span class="flex-1">Escribe un mensaje...</span>
+                <Icon name="paperclip" size="18" />
               </div>
             </div>
           </div>
         </div>
       </div>
-
-      <script type="module">
-        document.addEventListener('DOMContentLoaded', () => {
-          const EMOJI_CHECK_D = '<img src="/emoji-check.png" class="inline w-4 h-4" width="16" height="16" alt="" />';
-          const EMOJI_WARN_D = '<img src="/emoji-warn.png" class="inline w-4 h-4" width="16" height="16" alt="" />';
-          const EMOJI_NSFW_D = '<img src="/emoji-nsfw.png" class="inline w-4 h-4" width="16" height="16" alt="" />';
-          const EMOJI_LINK_D = '<img src="/emoji-link.png" class="inline w-4 h-4" width="16" height="16" alt="" />';
-
-          const demoScenarios = [
-            {
-              url: 'https://free-nitro.download/claim',
-              titulo: 'Amenazas detectadas',
-              emoji: '/emoji-warn.png',
-              borderColor: 'rgb(230, 126, 34)',
-              titleClass: 'text-surface-100',
-              tipo: 'url',
-              // Igual que en el mockup del hero: el contador es de elementos y aquí hay
-              // 1. Las detecciones van en la línea de la URL.
-              desc: () => `Se analizó <strong class="text-surface-100">1</strong> elemento:<br/>${EMOJI_CHECK_D} Seguros: <strong class="text-surface-100">0</strong><br/>${EMOJI_WARN_D} Maliciosos: <strong class="text-surface-100">1</strong>`,
-              highlight: 'scenario-phishing',
-            },
-            {
-              url: 'https://i.imgur.com/NSFWimage.jpg',
-              titulo: 'Contenido NSFW detectado',
-              // Emoji y borde salen del veredicto NSFW: `core/veredictos.py` le asigna
-              // EMOJI_NSFW y COLOR_NSFW. Antes ponía el de amenaza y el ámbar de alerta,
-              // que son los de otros veredictos. Hay un test que lo comprueba.
-              emoji: '/emoji-nsfw.png',
-              borderColor: 'rgb(220, 38, 38)',
-              titleClass: 'text-surface-100',
-              tipo: 'nsfw',
-              desc: () => `Se analizó <strong class="text-surface-100">1</strong> elemento:<br/>${EMOJI_CHECK_D} Seguros: <strong class="text-surface-100">0</strong><br/>${EMOJI_NSFW_D} NSFW: <strong class="text-surface-100">1</strong>`,
-              highlight: 'scenario-nsfw',
-            },
-            {
-              url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-              titulo: '',
-              emoji: '/emoji-whitelist.png',
-              borderColor: 'var(--color-secure)',
-              titleClass: 'text-surface-100',
-              tipo: 'whitelist',
-              desc: () => '',
-              highlight: 'scenario-safe',
-            },
-          ];
-
-          function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-          const usuarios = ['Carlos', 'Laura', 'Pedro', 'Sofía', 'Ana', 'Luis'];
-
-          let current = 0;
-
-          function runDemo() {
-            const s = demoScenarios[current];
-            const msg1 = document.getElementById('demo-msg-1');
-            const msg2 = document.getElementById('demo-msg-2');
-            const typing = document.getElementById('demo-typing');
-            const response = document.getElementById('demo-response');
-            const card = document.getElementById('demo-response-card');
-            const text = document.getElementById('demo-response-text');
-            const emoji = document.getElementById('demo-response-emoji');
-            const title = document.getElementById('demo-response-title');
-            const desc = document.getElementById('demo-response-desc');
-            const urlField = document.getElementById('demo-response-url-field');
-            const urlValues = document.getElementById('demo-response-url-values');
-            const nsfwField = document.getElementById('demo-response-nsfw-field');
-            const nsfwValues = document.getElementById('demo-response-nsfw-values');
-
-            // Reset
-            [msg1, msg2, typing, response].forEach(el => {
-              el.classList.add('opacity-0');
-              el.classList.remove('animate-slide-up');
-            });
-
-            // Highlight active scenario
-            document.querySelectorAll('[id^="scenario-"]').forEach(el => {
-              el.style.borderColor = '';
-              el.classList.remove('ring-1', 'ring-shield/30');
-            });
-            const activeEl = document.getElementById(s.highlight);
-            if (activeEl) {
-              activeEl.classList.add('ring-1', 'ring-shield/30');
-            }
-
-            // Set conversation
-            const u1 = rand(usuarios);
-            let u2;
-            do { u2 = rand(usuarios); } while (u2 === u1);
-            msg1.querySelector('.font-mono').textContent = u1;
-            msg1.querySelector('.text-surface-300').textContent = s.tipo === 'whitelist' ? 'Miren este video' : 'Alguien pasó un link raro';
-            msg2.querySelector('.font-mono').textContent = u2;
-            const urlTextEl = msg2.querySelector('.demo-chat-url');
-            urlTextEl.textContent = s.url;
-
-            // Set response
-            if (s.tipo === 'whitelist') {
-              card.classList.add('hidden');
-              text.classList.remove('hidden');
-            } else {
-              card.classList.remove('hidden');
-              text.classList.add('hidden');
-              card.style.borderLeftColor = s.borderColor;
-              emoji.src = s.emoji;
-              title.textContent = s.titulo;
-              title.setAttribute('class', `text-sm font-semibold ${s.titleClass}`);
-              const det = Math.floor(Math.random() * 22) + 3;
-              desc.innerHTML = s.desc(det);
-
-              // Hide all fields first
-              urlField.classList.add('hidden');
-              nsfwField.classList.add('hidden');
-
-              if (s.tipo === 'url') {
-                // Mismo formato que el embed del bot: valor, detecciones, informe. El
-                // contador de la descripción cuenta elementos; las detecciones son dato
-                // del enlace y van en su línea.
-                urlField.classList.remove('hidden');
-                const urlId = btoa(s.url).replace(/=+$/, '');
-                const vtLink = `https://www.virustotal.com/gui/url/${urlId}`;
-                urlValues.innerHTML = `${EMOJI_WARN_D} <code class="font-mono text-xs text-surface-200 bg-surface-700 px-1 py-0.5 rounded">${s.url}</code> — ${det} detecci${det === 1 ? 'ón' : 'ones'} · <a href="${vtLink}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-0.5 whitespace-nowrap text-shield-light hover:underline">${EMOJI_LINK_D} Informe</a>`;
-              } else if (s.tipo === 'nsfw') {
-                nsfwField.classList.remove('hidden');
-                nsfwValues.innerHTML = `${EMOJI_NSFW_D} <code class="font-mono text-xs text-surface-200 bg-surface-700 px-1 py-0.5 rounded">${s.url}</code> <span class="text-xs text-surface-300">Desnudez <strong class="text-surface-100">72%</strong>, Armas <strong class="text-surface-100">55%</strong></span>`;
-              }
-            }
-
-            // Animate
-            setTimeout(() => {
-              msg1.classList.remove('opacity-0');
-              msg1.classList.add('animate-slide-up');
-            }, 200);
-            setTimeout(() => {
-              msg2.classList.remove('opacity-0');
-              msg2.classList.add('animate-slide-up');
-            }, 700);
-            setTimeout(() => {
-              typing.classList.remove('opacity-0');
-            }, 1200);
-            setTimeout(() => {
-              typing.classList.add('opacity-0');
-              response.classList.remove('opacity-0');
-              response.classList.add('animate-slide-up');
-            }, 2200);
-
-            current = (current + 1) % demoScenarios.length;
-          }
-
-          // Start after a short delay, then cycle
-          setTimeout(() => {
-            runDemo();
-            setInterval(runDemo, 7000);
-          }, 1000);
-        });
-      </script>
     </div>
   </section>
 
-  <!-- Stack: Debajo del capó -->
-  <section id="stack" class="scroll-reveal relative border-t border-surface-800 bg-surface-900 px-6 py-20 sm:py-28" data-reveal="subtle">
-    <div class="mx-auto max-w-6xl">
-      <div class="mb-16 text-center">
-        <h2 class="mb-4 text-4xl font-bold tracking-tight text-white md:text-5xl">
+  <!-- Stack y comandos -->
+  <section id="stack" class="border-t border-line px-6 py-20 sm:py-28">
+    <div class="mx-auto max-w-[1160px]">
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-end lg:gap-16">
+        <h2 class="max-w-[560px] text-3xl font-medium leading-[1.15] tracking-[-0.02em] text-ink-50 sm:text-4xl">
           Debajo del capó
         </h2>
-        <p class="mx-auto max-w-2xl text-surface-400">
+        <p class="text-[15px] leading-[1.65] text-ink-400">
           El análisis lo hacen VirusTotal y SightEngine; si el mismo enlace aparece otra vez, la caché responde sin volver a consultarlos.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-px bg-surface-800">
+      <dl class="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3">
         {stack.map((s) => (
-          <div class="spotlight-item relative bg-surface-900 p-6">
-            <h3 class="mb-2 font-mono text-sm font-semibold text-white">{s.name}</h3>
-            <p class="text-sm leading-relaxed text-surface-400">{s.desc}</p>
+          <div class="bg-ink-900 p-6">
+            <dt class="font-mono text-sm text-steel-200">{s.name}</dt>
+            <dd class="mt-2 text-[15px] leading-[1.65] text-ink-400">{s.desc}</dd>
           </div>
         ))}
-      </div>
+      </dl>
 
-      <div class="mt-12 flex flex-wrap justify-center gap-x-8 gap-y-3" id="commands">
-        {keyCommands.map((cmd) => (
-          <div class="flex items-center gap-2 text-sm text-surface-400">
-            <code class="font-mono font-medium text-shield-light">{cmd.name}</code>
-            <span class="text-surface-600">·</span>
-            <span>{cmd.desc}</span>
-          </div>
-        ))}
+      <div class="mt-12 grid gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:gap-16">
+        <div>
+          <h3 class="text-lg font-medium text-ink-50">Control sin salir de Discord</h3>
+          <p class="mt-2 text-[15px] leading-[1.65] text-ink-400">
+            Todo lo demás ocurre solo. Puedes analizar algo a mano, ver el estado o cambiar los ajustes desde el propio servidor.
+          </p>
+        </div>
+
+        <div id="commands" class="overflow-hidden rounded-xl border border-line bg-ink-900">
+          {keyCommands.map((cmd, i) => (
+            <div class:list={[
+              'grid gap-1 px-6 py-5 sm:grid-cols-[140px_1fr] sm:items-baseline sm:gap-6',
+              i > 0 && 'border-t border-line',
+            ]}>
+              <code class="font-mono text-sm text-steel-200">{cmd.name}</code>
+              <p class="text-[15px] leading-[1.6] text-ink-400">{cmd.desc}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   </section>
 
   <!-- CTA final -->
-  <section class="scroll-reveal section-scanline relative overflow-hidden border-t border-surface-800 bg-surface-900 px-6 py-24 sm:py-32" data-reveal="fade">
-    <div class="relative z-10 mx-auto max-w-3xl text-center">
-      <h2 class="mb-6 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-        Funciona en cuanto lo añades al servidor.
-      </h2>
-      <a href="https://discord.com/oauth2/authorize?client_id=1038186932456390726&permissions=277025745990&scope=bot+applications.commands&redirect_uri=https%3A%2F%2Fthreatbot.pages.dev%2Fthanks&response_type=code" rel="noopener noreferrer" class="group cta-primary inline-flex items-center gap-3 rounded-full bg-discord px-10 py-4 text-lg font-semibold text-white">
-        <Icon name="plus" />
-        Añadir a Discord
-      </a>
+  <section class="border-t border-line bg-ink-950 px-6 py-16 sm:py-20">
+    <div class="mx-auto max-w-[1160px]">
+      <div class="flex flex-col gap-8 rounded-2xl border border-line bg-ink-850 p-7 sm:p-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+        <div class="max-w-[620px]">
+          <h2 class="text-3xl font-medium leading-[1.15] tracking-[-0.02em] text-ink-50 sm:text-4xl">
+            Empieza a vigilar tu servidor
+          </h2>
+          <p class="mt-4 text-[15px] leading-[1.65] text-ink-400 sm:text-base">
+            Invita a Threat y ejecuta <code class="code">/setup</code> para ver qué está revisando. Puedes cambiar qué avisa, los límites de contenido y los dominios exentos con <code class="code">/settings</code>.
+          </p>
+        </div>
+        <div class="flex shrink-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
+          <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+            <Icon name="plus" size="18" />
+            Añadir a Discord
+          </a>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 text-[15px] font-medium text-ink-300 transition-colors duration-150 hover:text-ink-50"
+          >
+            Ver el código
+            <Icon name="external-link" size="16" />
+          </a>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- Back to top -->
+  <!-- Volver arriba -->
   <button
     id="back-to-top"
-    class="fixed bottom-6 right-6 z-40 flex h-10 w-10 items-center justify-center rounded-full bg-surface-800 text-surface-400 shadow-lg border border-surface-700 opacity-0 translate-y-4 transition-all duration-300 ease-out-expo hover:bg-surface-700 hover:text-surface-200 focus-visible:outline-2 focus-visible:outline-shield"
+    type="button"
+    class="fixed bottom-6 right-6 z-40 flex h-10 w-10 items-center justify-center rounded-lg border border-line-strong bg-ink-800 text-ink-300 opacity-0 hover:bg-ink-700 hover:text-ink-50"
+    style="pointer-events: none; transform: translateY(8px); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), background-color 150ms var(--ease-out), color 150ms var(--ease-out);"
     aria-label="Volver arriba"
-    style="pointer-events: none;"
   >
-    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="m18 15-6-6-6 6" />
-    </svg>
+    <Icon name="arrow-up" size="18" />
   </button>
 
   <script>
-    (function() {
+    (function () {
       const btn = document.getElementById('back-to-top');
       if (!btn) return;
 
@@ -788,7 +467,7 @@ const keyCommands = [
         visible = shouldShow;
         btn.style.pointerEvents = shouldShow ? 'auto' : 'none';
         btn.style.opacity = shouldShow ? '1' : '0';
-        btn.style.transform = shouldShow ? 'translateY(0)' : 'translateY(1rem)';
+        btn.style.transform = shouldShow ? 'translateY(0)' : 'translateY(8px)';
       }, { passive: true });
 
       btn.addEventListener('click', () => {
@@ -796,31 +475,190 @@ const keyCommands = [
       });
     })();
   </script>
-</BaseLayout>
 
-<script type="module">
-  document.addEventListener('DOMContentLoaded', () => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
+  <!-- Demo: escenarios reales del embed; se puede elegir a mano y rota sola -->
+  <script type="module">
+    document.addEventListener('DOMContentLoaded', () => {
+      const EMOJI_CHECK = '<img src="/emoji-check.png" class="emoji" width="16" height="16" alt="" />';
+      const EMOJI_WARN = '<img src="/emoji-warn.png" class="emoji" width="16" height="16" alt="" />';
+      const EMOJI_NSFW = '<img src="/emoji-nsfw.png" class="emoji" width="16" height="16" alt="" />';
+      const EMOJI_LINK = '<img src="/emoji-link.png" class="emoji" width="16" height="16" alt="" />';
+
+      const demoScenarios = [
+        {
+          url: 'https://free-nitro.download/claim',
+          titulo: 'Amenazas detectadas',
+          emoji: '/emoji-warn.png',
+          borderColor: 'rgb(245, 158, 11)',
+          tipo: 'malicioso',
+          conv: 'Alguien pasó un link raro',
+          // El contador es de elementos y aquí hay 1. Las detecciones van en la línea de la URL.
+          desc: () => `Se analizó <strong class="font-medium text-ink-100">1</strong> elemento:<br/>${EMOJI_CHECK} Seguros: <strong class="font-medium text-ink-100">0</strong><br/>${EMOJI_WARN} Maliciosos: <strong class="font-medium text-ink-100">1</strong>`,
+        },
+        {
+          url: 'https://i.imgur.com/NSFWimage.jpg',
+          titulo: 'Contenido NSFW detectado',
+          // Emoji y borde salen del veredicto NSFW: `core/veredictos.py` le asigna
+          // EMOJI_NSFW y COLOR_NSFW. Antes ponía el de amenaza y el ámbar de alerta,
+          // que son los de otros veredictos. Hay un test que lo comprueba.
+          emoji: '/emoji-nsfw.png',
+          borderColor: 'rgb(220, 38, 38)',
+          tipo: 'nsfw',
+          conv: 'Alguien pasó una imagen',
+          desc: () => `Se analizó <strong class="font-medium text-ink-100">1</strong> elemento:<br/>${EMOJI_CHECK} Seguros: <strong class="font-medium text-ink-100">0</strong><br/>${EMOJI_NSFW} NSFW: <strong class="font-medium text-ink-100">1</strong>`,
+        },
+        {
+          url: 'https://github.com/discord.py/releases',
+          titulo: 'Todos los elementos son seguros',
+          emoji: '/emoji-check.png',
+          borderColor: 'rgb(74, 222, 128)',
+          tipo: 'seguro',
+          conv: '¿Alguien ha usado esto?',
+          desc: () => `Se analizó <strong class="font-medium text-ink-100">1</strong> elemento:<br/>${EMOJI_CHECK} Seguros: <strong class="font-medium text-ink-100">1</strong>`,
+        },
+        {
+          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          titulo: '',
+          emoji: '/emoji-whitelist.png',
+          borderColor: 'rgb(232, 197, 71)',
+          tipo: 'whitelist',
+          conv: 'Miren este video',
+          desc: () => '',
+        },
+      ];
+
+      const usuarios = ['Carlos', 'Laura', 'Pedro', 'Sofía', 'Ana', 'Luis'];
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+      const chat = document.getElementById('demo-chat');
+      const msg1 = document.getElementById('demo-msg-1');
+      const msg2 = document.getElementById('demo-msg-2');
+      const typing = document.getElementById('demo-typing');
+      const response = document.getElementById('demo-response');
+      const card = document.getElementById('demo-response-card');
+      const text = document.getElementById('demo-response-text');
+      const emoji = document.getElementById('demo-response-emoji');
+      const title = document.getElementById('demo-response-title');
+      const desc = document.getElementById('demo-response-desc');
+      const urlField = document.getElementById('demo-response-url-field');
+      const urlValues = document.getElementById('demo-response-url-values');
+      const nsfwField = document.getElementById('demo-response-nsfw-field');
+      const nsfwValues = document.getElementById('demo-response-nsfw-values');
+      const buttons = Array.from(document.querySelectorAll('[data-scenario]'));
+
+      if (!chat || !msg1 || !msg2 || !typing || !response || !card || !text) return;
+
+      let current = 0;
+      let intervalId = null;
+      let timers = [];
+      let manual = false;
+
+      function later(fn, ms) {
+        timers.push(window.setTimeout(fn, reduceMotion ? 0 : ms));
+      }
+
+      function clearTimers() {
+        timers.forEach((id) => window.clearTimeout(id));
+        timers = [];
+      }
+
+      function stopCycle() {
+        if (intervalId !== null) {
+          window.clearInterval(intervalId);
+          intervalId = null;
+        }
+      }
+
+      function startCycle() {
+        stopCycle();
+        if (reduceMotion || manual) return;
+        intervalId = window.setInterval(() => runDemo(current), 7000);
+      }
+
+      function runDemo(index) {
+        const s = demoScenarios[index];
+        if (!s) return;
+        current = index;
+        clearTimers();
+
+        [msg1, msg2, typing, response].forEach((el) => el.classList.add('is-hidden'));
+        buttons.forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(Number(btn.dataset.scenario) === index));
         });
-      },
-      { threshold: 0.1 }
-    );
-    document.querySelectorAll('.scroll-reveal').forEach((el) => {
-      observer.observe(el);
-    });
 
-    document.querySelectorAll('.spotlight-item').forEach((el) => {
-      el.addEventListener('mousemove', (e) => {
-        const r = el.getBoundingClientRect();
-        el.style.setProperty('--mouse-x', `${e.clientX - r.left}px`);
-        el.style.setProperty('--mouse-y', `${e.clientY - r.top}px`);
+        const u1 = rand(usuarios);
+        let u2;
+        do { u2 = rand(usuarios); } while (u2 === u1);
+        msg1.querySelector('.demo-author').textContent = u1;
+        msg1.querySelector('.demo-text').textContent = s.conv;
+        msg2.querySelector('.demo-author').textContent = u2;
+        msg2.querySelector('.demo-chat-url').textContent = s.url;
+
+        if (s.tipo === 'whitelist') {
+          card.classList.add('hidden');
+          text.classList.remove('hidden');
+        } else {
+          card.classList.remove('hidden');
+          text.classList.add('hidden');
+          card.style.borderLeftColor = s.borderColor;
+          emoji.src = s.emoji;
+          title.textContent = s.titulo;
+          desc.innerHTML = s.desc();
+
+          urlField.classList.add('hidden');
+          nsfwField.classList.add('hidden');
+          urlValues.innerHTML = '';
+          nsfwValues.innerHTML = '';
+
+          if (s.tipo === 'malicioso') {
+            urlField.classList.remove('hidden');
+            const det = Math.floor(Math.random() * 22) + 3;
+            const urlId = btoa(s.url).replace(/=+$/, '');
+            const vtLink = `https://www.virustotal.com/gui/url/${urlId}`;
+            urlValues.innerHTML = `<span class="text-xs leading-[1.7] text-ink-300">${EMOJI_WARN} <code class="rounded bg-ink-700 px-1.5 py-0.5 font-mono text-[11px] text-ink-200">${s.url}</code> <span class="whitespace-nowrap">—&nbsp;${det}&nbsp;detecci${det === 1 ? 'ón' : 'ones'}</span> · <a href="${vtLink}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-0.5 whitespace-nowrap text-steel-200 underline decoration-steel-200/35 underline-offset-2 hover:text-ink-50">${EMOJI_LINK} Informe</a></span>`;
+          } else if (s.tipo === 'seguro') {
+            urlField.classList.remove('hidden');
+            urlValues.innerHTML = `<span class="text-xs leading-[1.7] text-ink-300">${EMOJI_CHECK} <code class="rounded bg-ink-700 px-1.5 py-0.5 font-mono text-[11px] text-ink-200">${s.url}</code></span>`;
+          } else if (s.tipo === 'nsfw') {
+            nsfwField.classList.remove('hidden');
+            nsfwValues.innerHTML = `<span class="text-xs leading-[1.7] text-ink-300">${EMOJI_NSFW} <code class="rounded bg-ink-700 px-1.5 py-0.5 font-mono text-[11px] text-ink-200">${s.url}</code> <span class="text-ink-300">Desnudez <strong class="font-medium text-ink-100">72%</strong>, Armas <strong class="font-medium text-ink-100">55%</strong></span></span>`;
+          }
+        }
+
+        later(() => msg1.classList.remove('is-hidden'), 60);
+        later(() => msg2.classList.remove('is-hidden'), 480);
+        later(() => typing.classList.remove('is-hidden'), 980);
+        later(() => {
+          typing.classList.add('is-hidden');
+          response.classList.remove('is-hidden');
+        }, 1880);
+
+        current = (index + 1) % demoScenarios.length;
+      }
+
+      // Si alguien elige un escenario, la rotación automática se detiene y manda la persona.
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          manual = true;
+          stopCycle();
+          runDemo(Number(btn.dataset.scenario));
+        });
       });
+
+      // La rotación se pausa mientras alguien lee o interactúa con el chat.
+      chat.addEventListener('mouseenter', stopCycle);
+      chat.addEventListener('mouseleave', () => {
+        if (!chat.contains(document.activeElement)) startCycle();
+      });
+      chat.addEventListener('focusin', stopCycle);
+      chat.addEventListener('focusout', (event) => {
+        if (!chat.contains(event.relatedTarget)) startCycle();
+      });
+
+      runDemo(0);
+      startCycle();
     });
-  });
-</script>
+  </script>
+</BaseLayout>

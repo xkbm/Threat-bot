@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import { DISCORD_INVITE } from '../lib/links';
 ---
 
 <BaseLayout
@@ -9,32 +10,24 @@ import Icon from '../components/Icon.astro';
   canonical="/404"
 >
   <meta slot="head" name="robots" content="noindex, follow" />
-  <section class="section-scanline relative flex min-h-[100dvh] items-center justify-center px-6 pt-24 pb-16 sm:py-32">
-    <div class="relative z-10 mx-auto max-w-2xl w-full">
-      <div class="flex flex-col items-center text-center">
-        <h1 class="mb-4 text-8xl font-black leading-none tracking-tight sm:text-9xl md:text-[10rem]">
-          <span class="text-shield">404</span>
-        </h1>
-
-        <p class="mb-2 text-xl font-semibold text-white">
-          Página no encontrada
-        </p>
-
-        <p class="mb-12 max-w-md text-surface-400">
-          El enlace puede ser incorrecto o la página fue movida.
-          Revisa la URL o vuelve al inicio.
-        </p>
-
-        <div class="flex flex-col items-center gap-4 sm:flex-row">
-          <a href="/" class="group inline-flex items-center gap-3 rounded-full bg-discord px-8 py-3.5 font-semibold text-white transition-transform duration-160 ease-out-expo hover:bg-discord-light active:scale-[0.97]">
-            <Icon name="arrow-left" size="1.125em" />
-            Volver al inicio
-          </a>
-          <a href="https://discord.com/oauth2/authorize?client_id=1038186932456390726&permissions=277025745990&scope=bot+applications.commands&redirect_uri=https%3A%2F%2Fthreatbot.pages.dev%2Fthanks&response_type=code" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-3 rounded-full border border-surface-600 px-8 py-3.5 font-semibold text-surface-300 transition-all duration-200 hover:border-surface-400 hover:text-white active:scale-[0.97]">
-            <Icon name="plus" size="1.125em" />
-            Invitar a Threat
-          </a>
-        </div>
+  <section class="flex min-h-[60vh] items-center px-6 py-20 sm:py-28">
+    <div class="mx-auto w-full max-w-[720px]">
+      <p class="font-mono text-sm text-steel-300">Error 404</p>
+      <h1 class="mt-4 text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-ink-50 sm:text-5xl">
+        Página no encontrada
+      </h1>
+      <p class="mt-4 max-w-[480px] text-base leading-[1.7] text-ink-400">
+        El enlace puede ser incorrecto o la página fue movida. Revisa la URL o vuelve al inicio.
+      </p>
+      <div class="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
+        <a href="/" class="btn btn-primary">
+          <Icon name="arrow-left" size="18" />
+          Volver al inicio
+        </a>
+        <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+          <Icon name="plus" size="18" />
+          Invitar a Threat
+        </a>
       </div>
     </div>
   </section>

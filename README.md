@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="landing/public/favicon.png" alt="Threat" width="80" />
+  <img src="landing/public/threat-logo.png" alt="Threat" width="80" />
 </p>
 
 <h1 align="center">Threat</h1>
