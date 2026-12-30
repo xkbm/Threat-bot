@@ -115,11 +115,6 @@
     border-radius: 0.05em;
   }
 
-  /* Marca redonda: un borde tenue para que el circulo negro no se funda con la noche */
-  .logo-mark {
-    box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 26%, transparent);
-  }
-
   /* Botones */
   .btn {
     display: inline-flex;
@@ -481,11 +476,6 @@
 
   .embed-link .emoji {
     margin-right: 0;
-  }
-
-  /* Disco del logo en el cierre */
-  .cta-disc {
-    box-shadow: 12px 12px 0 0 var(--color-ink);
   }
 
   /* Emojis reales del bot dentro del embed */
