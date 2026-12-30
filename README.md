@@ -57,7 +57,7 @@ uv run ruff check .
 uv run pytest tests -q
 ```
 
-Cada push a `dev` o `main` ejecuta **Bot Check**; si pasa en `dev`, se fusiona solo en `main` y reinicia el bot. El flujo de un mensaje y las decisiones de diseño están en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
+Cada push a `main` ejecuta **Bot Check**; si pasa, sincroniza el servidor y reinicia el bot. El flujo de un mensaje y las decisiones de diseño están en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
 No borres `analisis.db*` ni `data.json`: contienen la configuración, las infracciones y las cuotas, y están ignorados por git a propósito.
 
