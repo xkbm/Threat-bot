@@ -29,13 +29,13 @@ import Icon from '../components/Icon.astro';
           <li><strong>Archivos adjuntos</strong> (imágenes, documentos) para detección NSFW y de malware.</li>
           <li><strong>ID de servidor, canales y usuarios</strong> necesarios para la configuración del bot.</li>
           <li><strong>Hashes SHA-256</strong> de archivos analizados, para caché y evitar reanálisis.</li>
-          <li><strong>Historial de actividad</strong> — marcas de tiempo de cada análisis solicitado por usuario, para controlar el spam. Retención: 1 hora en RAM y persistido entre reinicios del bot.</li>
+          <li><strong>Historial de actividad</strong> — marcas de tiempo de cada análisis solicitado por usuario, para limitar el abuso del bot. Retención: 1 hora en RAM y persistido entre reinicios del bot.</li>
         </ul>
 
         <h2>2. Almacenamiento</h2>
         <p>Los datos se almacenan localmente en:</p>
         <ul>
-          <li><strong>SQLite</strong> — caché de análisis (URLs/IPs: 7 días, hashes/NSFW: 30 días) y configuración de servidores: canal de registro, dominios de confianza, modos y límites de contenido. La configuración persiste hasta que el usuario la modifique o elimine el bot del servidor. El fichero <code>data.json</code> guarda el estado en ejecución (contadores de cuota de las APIs e historial antispam) y se vuelve a cargar al reiniciar el bot. Además conserva el respaldo de una migración anterior.</li>
+          <li><strong>SQLite</strong> — caché de análisis (URLs/IPs: 7 días, hashes/NSFW: 30 días) y configuración de servidores: canal de registro, dominios de confianza, modos y límites de contenido. La configuración persiste hasta que el usuario la modifique o elimine el bot del servidor. El fichero <code>data.json</code> guarda el estado en ejecución (contadores de cuota de las APIs e historial de uso para limitar abusos) y se vuelve a cargar al reiniciar el bot. Además conserva el respaldo de una migración anterior.</li>
           <li><strong>RAM</strong> — caché temporal con expiración de 1 hora (máximo 100.000 entradas).</li>
         </ul>
 

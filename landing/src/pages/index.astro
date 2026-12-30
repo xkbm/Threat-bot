@@ -67,7 +67,7 @@ const commands = [
 const faqs = [
   {
     q: '¿Qué hace Threat exactamente?',
-    a: 'Revisa automáticamente los enlaces, archivos e imágenes que se envían en tu servidor. Usa VirusTotal para detectar malware y phishing, y SightEngine para detectar contenido NSFW (desnudez, gore, armas, alcohol y contenido ofensivo). Si encuentra algo peligroso, te avisa en el canal. También frena el spam y avisa de dominios que imitan a una marca real.',
+    a: 'Revisa automáticamente los enlaces, archivos e imágenes que se envían en tu servidor. Usa VirusTotal para detectar malware y phishing, y SightEngine para detectar contenido NSFW (desnudez, gore, armas, alcohol y contenido ofensivo). Si encuentra algo peligroso, te avisa en el canal. También limita el abuso del bot y avisa de dominios que imitan a una marca real.',
   },
   {
     q: '¿Tengo que configurar algo después de invitarlo?',
@@ -222,7 +222,7 @@ const appJsonLd = JSON.stringify({
           <mark class="hl">Si no puede comprobar algo, lo dice.</mark> Aunque se agote la cuota, falle la API o el archivo sea demasiado grande, Threat nunca da por seguro lo que no ha mirado.
         </p>
         <p class="text-[16px] leading-[1.65] text-night-300 lg:col-span-4">
-          También frena el spam (30 análisis por hora y 10 segundos entre uno y otro), detecta dominios que imitan a una marca real como <code class="code">rnicrosoft.com</code> y avisa de archivos con doble extensión, como <code class="code">factura.pdf.exe</code>.
+          También limita el abuso del bot (30 análisis por hora y 10 segundos entre uno y otro), detecta dominios que imitan a una marca real como <code class="code">rnicrosoft.com</code> y avisa de archivos con doble extensión, como <code class="code">factura.pdf.exe</code>.
         </p>
       </div>
     </div>
