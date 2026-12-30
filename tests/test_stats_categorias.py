@@ -82,7 +82,7 @@ class TestStatsEnsenanTodasLasCategorias:
         """Un `data.json` viejo no trae `phishing`; el embed no puede reventar ni mentir."""
         embed = await _embed_de_stats(monkeypatch, {"total_analisis": 3})
         nombres = {f.name for f in embed.fields}
-        assert any("Phishing" in n for n in nombres), nombres
+        assert any("Suplantaciones" in n for n in nombres), nombres
         assert any("Restringidos" in n for n in nombres), nombres
 
 class TestElPorcentajeCuentaTodasLasAmenazas:

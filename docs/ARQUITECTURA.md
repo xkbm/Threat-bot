@@ -49,7 +49,7 @@ funciones que `bot.py` inyecta en la instancia del bot.
 | `ui/embed.py` | Constructor único de embeds: resultados, errores, avisos, amenazas. |
 | `ui/message_handler.py` | Flujo principal de análisis de un mensaje: extrae URLs/adjuntos, llama a las APIs, construye señales, decide aviso/borrado y registra. |
 | `ui/panel.py` | Vistas del panel `/settings` generadas desde `config_schema`. |
-| `ui/views.py` | Botones de moderación en el canal de registro, confirmación de ban y paginador de dominios exentos. |
+| `ui/views.py` | Botones de moderación en el canal de registro, confirmación de ban y paginador de dominios de confianza. |
 | `cogs/analisis.py` | Comando `/scan` (URL, IP, hash, archivo) y su cooldown. |
 | `cogs/historial.py` | `/history` y el menú contextual "Analizar con Threat". |
 | `cogs/configuracion.py` | `/settings` y `/setup`. |
@@ -64,7 +64,7 @@ funciones que `bot.py` inyecta en la instancia del bot.
    `procesar_analisis` bajo un semáforo (`MAX_ANALYSIS_TASKS`).
 2. `ui/message_handler.procesar_analisis` lee la configuración del servidor y extrae
    URLs y adjuntos.
-3. **URLs**: se comprueba la lista de dominios exentos (`whitelist`), se expanden
+3. **URLs**: se comprueba la lista de dominios de confianza (`whitelist`), se expanden
    redirecciones, se detecta phishing local y, si procede, se consulta VirusTotal o
    SightEngine (si el enlace apunta a una imagen).
 4. **Adjuntos**: se descarga el archivo (con límite de tamaño), se detecta el tipo real

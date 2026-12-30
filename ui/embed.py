@@ -213,8 +213,8 @@ _HEADLINE = {
     "sospechoso": "resultó **sospechoso**",
 }
 _COLOR_POR_VEREDICTO = {
-    "malicioso": COLOR_ERROR,
-    "restringido": COLOR_MALICIOSO,
+    "malicioso": COLOR_MALICIOSO,
+    "restringido": COLOR_SOSPECHOSO,
     "sospechoso": COLOR_SOSPECHOSO,
 }
 
@@ -223,7 +223,7 @@ def amenaza(tipo: str, valor: str, detalles: str, usuario: discord.abc.User,
             mensaje: str = "") -> discord.Embed:
     """Log de amenaza enviado al canal del servidor."""
     headline = _HEADLINE.get(veredicto, _HEADLINE["malicioso"])
-    color = _COLOR_POR_VEREDICTO.get(veredicto, COLOR_ERROR)
+    color = _COLOR_POR_VEREDICTO.get(veredicto, COLOR_MALICIOSO)
     embed = _nuevo(TITULOS["amenaza"], color, f"**{tipo.upper()}** {headline}")
     embed.add_field(name=f"{EMOJI_FINGERPRINT} Valor", value=f"```{valor}```", inline=False)
     embed.add_field(name=f"{EMOJI_GUARDIAN} Usuario", value=usuario.mention, inline=True)
@@ -262,7 +262,7 @@ def amenaza_agrupada(detecciones: list[tuple[str, str, str, Optional[str]]],
         title=f"{TITULOS['amenaza']} · {total} {plural}",
         description=("Todo lo encontrado en **un mismo mensaje**." if total > 1
                      else "Encontrado en un mismo mensaje."),
-        color=discord.Color(COLOR_ERROR),
+        color=discord.Color(COLOR_MALICIOSO),
     )
 
     MAX_CAMPOS = 10

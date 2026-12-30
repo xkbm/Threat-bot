@@ -168,8 +168,8 @@ async def _construir_embed_unificado(
     if senales.cooldown:
         desc += f"{EMOJI_COOLDOWN} Se alcanzó el límite de análisis: no se revisaron los enlaces\n"
     if senales.whitelist_omitidos:
-        desc += (f"{EMOJI_WHITELIST} **{senales.whitelist_omitidos}** enlace(s) exento(s) "
-                 "en dominios de confianza, no analizados")
+        desc += (f"{EMOJI_WHITELIST} **{senales.whitelist_omitidos}** enlace(s) permitido(s) "
+                 "por tu lista de confianza, no analizados")
 
     embed = emb.aviso(titulo_texto, desc.rstrip("\n"), color=color,
                   icono=emb.EMOJI_SHIELD, con_pie=False)
@@ -322,7 +322,7 @@ def _resumen_breve(senales: Senales) -> str:
     if senales.cooldown:
         partes.append("límite alcanzado")
     if senales.whitelist_omitidos:
-        partes.append(f"{senales.whitelist_omitidos} exentos")
+        partes.append(f"{senales.whitelist_omitidos} permitidos")
     return ", ".join(partes)
 
 async def _reputacion_de_imagen(

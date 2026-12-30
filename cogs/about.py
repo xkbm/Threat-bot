@@ -57,16 +57,18 @@ class InfoCog(commands.Cog):
 
         embed = emb.aviso(
             "Acerca de Threat",
-            "Threat revisa enlaces, archivos e imágenes con **VirusTotal** (malware) y "
-            "**SightEngine** (contenido). Si no puede comprobar algo, lo indica; nunca lo da por seguro.",
+            "Threat es un bot de seguridad para Discord. Revisa automáticamente los enlaces, "
+            "archivos e imágenes que se envían en tu servidor y te avisa en el canal si "
+            "encuentra algo peligroso. Funciona nada más invitarlo: no hace falta configurar nada.",
             campos=[
                 ("Qué detecta", (
-                    "• **Malware** en URLs, archivos e imágenes\n"
-                    f"• **{self.bot.EMOJI_NSFW} NSFW**: desnudez, gore y contenido ofensivo\n"
-                    f"• **{self.bot.EMOJI_RESTRINGIDO} Restringido**: alcohol y armas (solo avisa)\n"
-                    f"• **{self.bot.EMOJI_PHISHING} Suplantación**: dominios que imitan marcas reales\n"
+                    "• **Malware** en enlaces, archivos e imágenes\n"
+                    f"• **{self.bot.EMOJI_NSFW} Contenido NSFW**: desnudez, gore y contenido ofensivo\n"
+                    f"• **{self.bot.EMOJI_RESTRINGIDO} Contenido restringido**: alcohol y armas (solo avisa)\n"
+                    f"• **{self.bot.EMOJI_PHISHING} Suplantación de marca**: dominios que imitan a marcas reales\n"
                     "• **Nombres engañosos**: doble extensión o extensión que no coincide con el contenido"
                 ), False),
+                ("Si algo falla", "Si no puede comprobar un elemento, lo dice; nunca lo da por seguro.", False),
                 ("Licencia", "AGPL-3.0 · el código está en GitHub.", False),
             ],
         )

@@ -56,7 +56,7 @@ API falla, el bot lo dice; no afirma estar limpio de algo que nunca miró.
 | Característica | Descripción |
 |---------|-------------|
 | **Modo estricto** | Borra los mensajes con malware o NSFW confirmados |
-| **Dominios exentos** | Lista por servidor de dominios cuyos enlaces no se analizan |
+| **Dominios de confianza** | Lista por servidor de dominios cuyos enlaces no se analizan |
 | **Anti-spam** | 30 análisis por hora y usuario, con 10 segundos de espera entre uno y otro |
 | **Anti-phishing** | Detecta `rnicrosoft.com`, `steamcomunnity.ru` o `discord.com.evil.io` sin gastar cuota |
 | **Panel `/settings`** | Todos los ajustes por servidor en un panel con botones y desplegables, generado desde un esquema declarativo |
@@ -123,7 +123,7 @@ Todas están documentadas en [`.env.example`](.env.example):
 | `LOG_FORMAT` | no | `text` (por defecto) o `json` |
 | `BETA_MODE` / `BETA_GUILD_IDS` | no | Activa funciones nuevas solo en servidores concretos |
 
-Los ajustes por servidor (modo estricto, dominios exentos, umbrales de contenido,
+Los ajustes por servidor (modo estricto, dominios de confianza, umbrales de contenido,
 categorías que avisan, canal de registro...) se cambian desde el panel `/settings`, no
 por variables de entorno.
 

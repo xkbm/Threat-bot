@@ -7,13 +7,45 @@ export interface Props {
   title?: string;
   description?: string;
   canonical?: string;
+  noindex?: boolean;
+  fieldHeader?: boolean;
 }
 
 const {
   title = 'Threat — Bot de seguridad gratis para Discord',
-  description = 'Threat revisa enlaces, archivos e imágenes en tu servidor de Discord y avisa cuando detecta phishing, malware o contenido NSFW. Gratis.',
+  description = 'Threat revisa los enlaces, archivos e imágenes de tu servidor de Discord y avisa de phishing, malware o contenido NSFW antes de que nadie haga clic. Gratis.',
   canonical = Astro.url.pathname,
+  noindex = false,
+  fieldHeader = false,
 } = Astro.props;
+
+const siteJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': 'https://threatbot.pages.dev/#website',
+      name: 'Threat',
+      url: 'https://threatbot.pages.dev',
+      inLanguage: 'es-ES',
+      description: 'Bot de seguridad gratis para Discord: analiza enlaces, archivos e imágenes y avisa de phishing, malware y contenido NSFW.',
+      publisher: { '@id': 'https://threatbot.pages.dev/#organization' },
+    },
+    {
+      '@type': 'Organization',
+      '@id': 'https://threatbot.pages.dev/#organization',
+      name: 'Threat',
+      url: 'https://threatbot.pages.dev',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://threatbot.pages.dev/threat-logo.png',
+        width: 512,
+        height: 512,
+      },
+      sameAs: [GITHUB_URL, TOPGG_URL],
+    },
+  ],
+});
 ---
 
 <!doctype html>
@@ -21,49 +53,52 @@ const {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0f1319" />
+    <meta name="theme-color" content="#16130e" />
     <meta name="description" content={description} />
+    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
 
+    <title>{title}</title>
+    <link rel="canonical" href={`https://threatbot.pages.dev${canonical}`} />
+
+    <meta property="og:site_name" content="Threat" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://threatbot.pages.dev/ogimage.png" />
     <meta property="og:url" content={`https://threatbot.pages.dev${canonical}`} />
     <meta property="og:locale" content="es_ES" />
+    <meta property="og:image" content="https://threatbot.pages.dev/ogimage.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Threat: tu servidor no hace clic a ciegas. Bot de seguridad gratis para Discord." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content="https://threatbot.pages.dev/ogimage.png" />
+    <meta name="twitter:image:alt" content="Threat: tu servidor no hace clic a ciegas. Bot de seguridad gratis para Discord." />
 
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="canonical" href={`https://threatbot.pages.dev${canonical}`} />
 
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "Threat",
-      "url": "https://threatbot.pages.dev",
-      "description": "Threat es un bot de seguridad para Discord. Analiza URLs y archivos con VirusTotal y revisa el contenido de las imágenes con SightEngine. También detecta dominios que imitan a una marca real. Todo eso se ajusta desde el panel.",
-      "logo": "https://threatbot.pages.dev/threat-logo.png"
-    }
-    </script>
-
-    <title>{title}</title>
+    <script type="application/ld+json" set:html={siteJsonLd} />
     <slot name="head" />
   </head>
-  <body class="bg-ink-900 font-sans text-ink-100 antialiased">
+  <body class="bg-night-900 font-sans text-night-200 antialiased">
     <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
 
-    <header class="sticky top-0 z-40 border-b border-line bg-ink-900">
-      <div class="mx-auto flex h-16 w-full max-w-[1160px] items-center justify-between gap-6 px-6">
-        <a href="/" class="flex items-center gap-2.5" aria-label="Threat, inicio">
-          <img src="/threat-logo.png" alt="" width="32" height="32" class="h-8 w-8 rounded-full ring-1 ring-line-strong" />
-          <span class="text-[17px] font-medium tracking-[-0.01em] text-ink-100">Threat</span>
+    <header id="site-header" class:list={['site-header', fieldHeader && 'site-header--field']}>
+      <div class="mx-auto flex h-[72px] w-full max-w-[1240px] items-center justify-between gap-6 px-5 sm:px-8">
+        <a href="/" class="relative z-40 flex shrink-0 items-center gap-2.5" aria-label="Threat, inicio">
+          <img
+            src="/threat-logo.png"
+            alt=""
+            width="38"
+            height="38"
+            class="logo-mark h-[38px] w-[38px] rounded-full bg-[#070707]"
+          />
+          <span class="display text-[23px] leading-none">Threat</span>
         </a>
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-1 sm:gap-2">
           <Nav />
         </div>
       </div>
@@ -73,54 +108,76 @@ const {
       <slot />
     </main>
 
-    <footer class="border-t border-line bg-ink-950">
-      <div class="mx-auto w-full max-w-[1160px] px-6 py-12">
-        <div class="grid grid-cols-1 gap-10 sm:grid-cols-[1.4fr_1fr_1fr] sm:gap-8">
-          <div class="flex flex-col items-start gap-3">
-            <a href="/" class="flex items-center gap-2.5">
-              <img src="/threat-logo.png" alt="" width="28" height="28" class="h-7 w-7 rounded-full ring-1 ring-line-strong" />
-              <span class="text-[15px] font-medium tracking-[-0.01em] text-ink-100">Threat</span>
+    <footer class="bg-night-950 text-night-300">
+      <div class="mx-auto w-full max-w-[1240px] px-5 py-14 sm:px-8 sm:py-16">
+        <div class="grid grid-cols-1 gap-10 sm:grid-cols-[1.5fr_1fr_1fr] sm:gap-8">
+          <div class="flex flex-col items-start gap-4">
+            <a href="/" class="flex items-center gap-2.5 text-night-300" aria-label="Threat, inicio">
+              <img
+                src="/threat-logo.png"
+                alt=""
+                width="40"
+                height="40"
+                class="logo-mark h-10 w-10 rounded-full bg-[#070707]"
+              />
+              <span class="display text-[24px] leading-none text-night-100">Threat</span>
             </a>
-            <p class="max-w-[18rem] text-sm leading-[1.6] text-ink-500">
-              Enlaces, archivos e imágenes revisados antes de que nadie haga clic.
+            <p class="max-w-[19rem] text-[15px] leading-[1.6] text-night-400">
+              Enlaces, archivos e imágenes revisados antes de que nadie haga clic en tu servidor de Discord.
             </p>
           </div>
 
-          <div class="flex flex-col items-start gap-3">
-            <span class="text-sm font-medium text-ink-500">Producto</span>
+          <nav class="flex flex-col items-start gap-3" aria-label="Producto">
+            <span class="text-sm font-bold text-night-100">Producto</span>
             <a href="/#threats" class="footer-link">Amenazas</a>
             <a href="/#demo" class="footer-link">Demo</a>
             <a href="/#stack" class="footer-link">Análisis</a>
-          </div>
+            <a href="/#faq" class="footer-link">Preguntas frecuentes</a>
+          </nav>
 
-          <div class="flex flex-col items-start gap-3">
-            <span class="text-sm font-medium text-ink-500">Legal</span>
+          <nav class="flex flex-col items-start gap-3" aria-label="Legal">
+            <span class="text-sm font-bold text-night-100">Legal</span>
             <a href="/privacidad" class="footer-link">Privacidad</a>
             <a href="/terminos" class="footer-link">Términos</a>
-          </div>
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" class="footer-link">Código en GitHub</a>
+          </nav>
         </div>
 
-        <div class="mt-10 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p class="font-mono text-xs text-ink-500">&copy; {new Date().getFullYear()} Threat</p>
-          <div class="-mr-3 flex items-center gap-1 text-ink-500">
-            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer"
-               class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-ink-800 hover:text-ink-100"
-               aria-label="GitHub">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <div class="mt-12 flex flex-col gap-4 border-t border-night-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <p class="text-sm text-night-500">
+            &copy; {new Date().getFullYear()} Threat. Código abierto bajo AGPL-3.0.
+          </p>
+          <div class="-mr-2 flex items-center gap-1 text-night-400">
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-night-800 hover:text-night-100"
+              aria-label="Threat en GitHub"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
               </svg>
             </a>
-            <a href={TOPGG_URL} target="_blank" rel="noopener noreferrer"
-               class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-ink-800 hover:text-ink-100"
-               aria-label="Top.gg">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <a
+              href={TOPGG_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-night-800 hover:text-night-100"
+              aria-label="Threat en Top.gg"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M0 4.3785h7.6215V12H2.329A2.3212 2.3212 0 0 1 .0077 9.6788Zm24 0H8.757v15.243h3.1144a4.5071 4.5071 0 0 0 4.507-4.5071V12h3.1145A4.5073 4.5073 0 0 0 24 7.4929Z"/>
               </svg>
             </a>
-            <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer"
-               class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-ink-800 hover:text-ink-100"
-               aria-label="Añadir a Discord">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <a
+              href={DISCORD_INVITE}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-night-800 hover:text-night-100"
+              aria-label="Añadir Threat a Discord"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 5v14"/><path d="M5 12h14"/>
               </svg>
             </a>
@@ -128,5 +185,17 @@ const {
         </div>
       </div>
     </footer>
+
+    <script is:inline>
+      (function () {
+        var header = document.getElementById('site-header');
+        if (!header) return;
+        function update() {
+          header.classList.toggle('is-stuck', window.scrollY > 24);
+        }
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+      })();
+    </script>
   </body>
 </html>

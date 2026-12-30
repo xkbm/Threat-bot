@@ -215,7 +215,7 @@ class WhitelistPaginatorView(discord.ui.View):
         page_domains = self.domains[start:end]
         lista = "\n".join(f"• `{d}`" for d in page_domains)
         return emb.aviso(
-            f"Dominios exentos de {self.guild_name}",
+            f"Dominios de confianza de {self.guild_name}",
             lista,
             campos=[
                 (f"{self.shield_emoji} Paginación",

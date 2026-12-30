@@ -18,8 +18,8 @@ def _que_reviso(config: dict) -> str:
                 "Solo analizo cuando alguien usa `/scan`.")
     enlaces = "enlaces"
     if config.get("detectar_phishing", True):
-        enlaces += " (incluidos los que imitan a una marca conocida)"
-    return (f"Reviso cada mensaje de este servidor: {enlaces}, "
+        enlaces += " (también los que imitan a una marca conocida)"
+    return (f"Estoy revisando cada mensaje de este servidor: {enlaces}, "
             "archivos adjuntos e imágenes.")
 
 class ConfiguracionCog(commands.Cog):
@@ -45,7 +45,11 @@ class ConfiguracionCog(commands.Cog):
         description="Abre los ajustes del bot en este servidor (solo administradores)",
     )
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(seccion="Sección a la que abrir el panel. Por defecto, Avisos.")
+    @app_commands.describe(seccion="Elige la sección que quieres abrir. Por defecto, Avisos.")
+    @app_commands.choices(seccion=[
+        app_commands.Choice(name=esq.TITULOS_SECCION[s], value=s)
+        for s in esq.secciones()
+    ])
     async def settings(
         self,
         interaction: discord.Interaction,
@@ -99,7 +103,8 @@ class ConfiguracionCog(commands.Cog):
         if borrado:
             partes.append(borrado)
         if revisa:
-            partes.append(f"No reviso los enlaces a {len(config.get('whitelist') or [])} dominios exentos.")
+            partes.append(f"No analizo los enlaces a {len(config.get('whitelist') or [])} dominios de tu lista de confianza.")
+        partes.append("Lo demás ya funciona solo: no hace falta configurar nada más.")
         descripcion = "\n\n".join(partes)
 
         campos = [
@@ -113,7 +118,7 @@ class ConfiguracionCog(commands.Cog):
             descripcion,
             campos,
             icono=self.bot.EMOJI_SHIELD,
-            pie_texto="Todo esto se cambia en /settings",
+            pie_texto="Puedes cambiar cualquier ajuste en /settings",
         )
         log.debug(f"SETUP → guild={interaction.guild.id}")
         await self._safe_followup(interaction, embed=embed, ephemeral=True)

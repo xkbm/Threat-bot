@@ -192,7 +192,7 @@ class TestDatosAdicionales:
     @pytest.mark.asyncio
     async def test_whitelist_en_el_embed(self):
         e = await _construir(_senales(_img("a.png", Veredicto.SEGURO), whitelist_omitidos=2))
-        assert "exento" in e.description.lower()
+        assert "permitido" in e.description.lower()
 
     @pytest.mark.asyncio
     async def test_omitidos_reportados(self):
@@ -306,7 +306,7 @@ class TestResumenBreve:
     def test_menciona_la_whitelist(self):
         s = Senales()
         s.whitelist_omitidos = 3
-        assert "3 exentos" in _resumen_breve(s)
+        assert "3 permitidos" in _resumen_breve(s)
 
 class TestPanel:
     """El panel tiene que construirse sin petarse con cualquier configuración."""

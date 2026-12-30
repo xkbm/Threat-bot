@@ -20,11 +20,11 @@ TITULOS_SECCION = {
 }
 
 DESCRIPCION_SECCION = {
-    GENERAL: "Qué analiza el bot y dónde manda sus avisos.",
-    AVISO: "Qué te avisa el bot, y cómo.",
-    CONTENIDO: "Qué considera peligroso en las imágenes.",
-    MODERACION: "Qué hace el bot cuando encuentra algo.",
-    EXCLUSIONES: "Dónde el bot no mira.",
+    GENERAL: "Qué revisa Threat y dónde te avisa.",
+    AVISO: "Qué avisos recibes y cómo te avisa.",
+    CONTENIDO: "Qué imágenes considera peligrosas.",
+    MODERACION: "Qué hace Threat cuando encuentra algo.",
+    EXCLUSIONES: "Qué dominios de confianza no revisa Threat.",
 }
 
 ACCIONES = ("ignorar", "borrar", "timeout", "banear")
@@ -42,7 +42,7 @@ CATEGORIAS: dict[str, tuple[str, str]] = {
     "sin_resultados": ("Sin resultados", "La API respondió pero sin datos útiles"),
     "cooldown": ("Límite de escaneos", "El usuario alcanzó su límite por hora"),
     "tamano": ("No analizable por tamaño", "El archivo supera lo que admite la API"),
-    "whitelist": ("Enlaces exentos", "Había enlaces a dominios de confianza, ignorados a propósito"),
+    "whitelist": ("Enlaces permitidos", "Había enlaces a dominios de tu lista de confianza, ignorados a propósito"),
     "omitidos": ("Demasiados adjuntos", "El mensaje traía más adjuntos de los que se analizan"),
     "limpio": ("Mensajes limpios", "No se encontró nada"),
 }
@@ -139,24 +139,24 @@ def _e(nombre, seccion, etiqueta, default, opciones, ayuda="") -> Clave:
 
 ESQUEMA: tuple[Clave, ...] = (
     _b("auto_scan_enabled", GENERAL, "Analizar los mensajes", True,
-       "Con esto apagado el bot solo responde cuando alguien usa /scan."),
+       "Apagado, solo analiza cuando alguien usa /scan."),
     _b("avisar_amenazas", GENERAL, "Avisar en el canal de registro", True,
-       "Deja constancia de cada hallazgo en el canal de registro. Puedes desactivarlo y "
-       "seguir recibiendo avisos en el chat donde se publicó el mensaje."),
+       "Guarda una copia de cada hallazgo en el canal de registro. Aunque lo apagues, "
+       "seguirás viendo los avisos en el canal donde se publicó el mensaje."),
     Clave("log_channel_id", "int", GENERAL, "Canal de registro", None,
-          ayuda="Dónde se guarda el registro de lo encontrado. Déjalo vacío para no usar "
-                "canal de registro."),
+          ayuda="Canal donde se guarda una copia de cada aviso. Déjalo vacío para no "
+                "usar canal de registro."),
     Clave("avisar_todo", "bool", AVISO, "Avisar de todo", True,
           afirmativa=True,
-          ayuda="Interruptor general. Desactivado, el bot no envía ningún aviso, tampoco "
+          ayuda="Interruptor general. Desactivado, no envía ningún aviso, tampoco "
                 "de amenazas: úsalo si está saturando un canal. Para silenciar solo una "
-                "categoría, desmárcala abajo. Las reacciones siguen funcionando."),
+                "categoría, desmárcala abajo. Los emojis siguen funcionando."),
     _b("reacciones", AVISO, "Poner un emoji en el mensaje", True,
-       "El emoji que resume cómo acabó el análisis. Es independiente de los avisos: "
-       "puedes querer el emoji aunque no quieras mensajes largos."),
+       "Añade un emoji al mensaje que resume el resultado. Es independiente de los "
+       "avisos: puedes querer el emoji aunque no quieras mensajes largos."),
     Clave("notificar", "list", AVISO, "Avisar de",
           list(CATEGORIAS_POR_DEFECTO), opciones=CATEGORIAS_AVISO,
-          ayuda="Marca lo que quieres recibir en el canal. Lo que no marques no se envía."),
+          ayuda="Marca los avisos que quieres recibir en el canal. Lo que no marques no se envía."),
 
     _n("umbral_nudity", CONTENIDO, "Desnudez explícita", 0.5, 0.0, 1.0,
        ayuda="Contenido sexual explícito. Al 50% solo marca lo muy claro."),
@@ -179,13 +179,13 @@ ESQUEMA: tuple[Clave, ...] = (
        "cuota. Avisa, pero no borra el mensaje."),
 
     _b("strict_mode", MODERACION, "Borrar los mensajes peligrosos", False,
-       "Apagado de serie: el bot avisa pero no borra hasta que lo actives. Solo borra "
+       "Apagado de serie: Threat avisa pero no borra hasta que lo actives. Solo borra "
        "ante malware y NSFW confirmados; el alcohol, las armas y los enlaces sospechosos "
        "nunca se borran."),
 
     Clave("whitelist", "list", EXCLUSIONES, "Dominios en los que no se mira", [],
           ayuda="Los enlaces a estos dominios no se analizan. Útil para sitios "
-                "legítimos que dan falsos positivos."),
+                "legítimos que dan avisos por error."),
 
 )
 
@@ -221,7 +221,7 @@ def validar(config: dict) -> dict:
     return limpio
 
 def defaults() -> Dict[str, Any]:
-    """Defaults del esquema, con la lista de exentos real."""
+    """Defaults del esquema, con la lista de dominios de confianza real."""
     from core.config import DOMINIOS_PROTEGIDOS
 
     valores = {c.nombre: c.default for c in ESQUEMA}

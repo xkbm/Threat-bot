@@ -274,18 +274,25 @@ async def _saludar_owner(guild: discord.Guild) -> None:
             owner = await guild.fetch_member(guild.owner_id)
         embed = emb.aviso(
             f"Gracias por añadirme a **{guild.name}**",
-            "Reviso cada mensaje: los enlaces (incluidos los que imitan a una marca "
-            "conocida), los archivos adjuntos y las imágenes.\n\n"
-            "**De momento no borro nada.** Si encuentro algo peligroso, aviso con un "
-            "mensaje y una reacción; el mensaje sigue publicado. Para borrar malware y "
-            "NSFW confirmados, activa el modo estricto en `/settings` → Moderación.\n\n"
-            "Si quieres silenciarme, cambiar lo que te aviso o excluir tus dominios, "
-            "está todo en `/settings`.\n"
-            "Y si quieres saber qué estoy haciendo aquí ahora mismo: `/setup`.",
+            "**Ya estoy listo para usar.** No tienes que configurar nada para empezar: "
+            "reviso automáticamente los enlaces, los archivos adjuntos y las imágenes "
+            "que se envían en el servidor.\n\n"
+            "**Cómo funciono por defecto**\n"
+            "• Si encuentro phishing, malware o contenido NSFW, aviso en el canal con "
+            "un mensaje y una reacción.\n"
+            "• **De momento no borro nada**: el mensaje sigue publicado. Si quieres que "
+            "borre el malware y el NSFW confirmados, activa el modo estricto en "
+            "`/settings` → Moderación.\n"
+            "• Si no puedo comprobar algo, lo digo; nunca lo doy por seguro.\n\n"
+            "**Atajos útiles**\n"
+            "• `/setup` — ver qué estoy haciendo ahora mismo en tu servidor.\n"
+            "• `/settings` — cambiar qué aviso, los límites de contenido o los dominios "
+            "de confianza.\n"
+            "• `/help` — ver todos los comandos.",
             icono=EMOJI_SHIELD,
             con_pie=False,
         )
-        emb.pie(embed, "Threat · Configuración")
+        emb.pie(embed, "Threat · Bienvenida")
         await owner.send(embed=embed)
         log.info(f"Bienvenida enviada al owner de {guild.id} ({guild.name})")
     except discord.errors.Forbidden:

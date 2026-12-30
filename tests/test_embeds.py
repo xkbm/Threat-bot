@@ -130,9 +130,9 @@ class TestPaletaPorSeveridad:
         e = emb.nsfw("Imagen", "http://x.png", "Desnudez 90%", u)
         assert e.color == discord.Color(COLOR_NSFW)
 
-    def test_amenaza_roja(self):
+    def test_amenaza_naranja(self):
         u = type("U", (), {"mention": "<@1>", "id": 1})()
-        assert emb.amenaza("URL", "http://x", "3 detecciones", u).color == discord.Color(COLOR_ERROR)
+        assert emb.amenaza("URL", "http://x", "3 detecciones", u).color == discord.Color(COLOR_MALICIOSO)
 
     def test_topgg_rosa(self):
         assert emb.topgg("reseña").color == discord.Color(COLOR_TOPGG)

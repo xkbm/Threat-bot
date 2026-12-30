@@ -6,34 +6,35 @@ const links = [
   { href: '/#threats', label: 'Amenazas' },
   { href: '/#demo', label: 'Demo' },
   { href: '/#stack', label: 'Análisis' },
+  { href: '/#faq', label: 'Preguntas' },
 ];
 ---
 
 <!-- Escritorio -->
-<nav class="hidden items-center gap-1 md:flex" aria-label="Navegación principal">
+<nav class="hidden items-center gap-0.5 md:flex" aria-label="Navegación principal">
   {links.map((link) => (
     <a
       href={link.href}
-      class="rounded-lg px-3 py-2 text-sm text-ink-400 transition-colors duration-150 hover:text-ink-100"
+      class="nav-link rounded-md px-3 py-2 text-[15px] font-semibold text-current"
     >
       {link.label}
     </a>
   ))}
 </nav>
 
-<div class="hidden items-center gap-2 md:flex">
+<div class="hidden items-center gap-1.5 md:flex">
   <a
     href={TOPGG_URL}
     target="_blank"
     rel="noopener noreferrer"
-    class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-500 transition-colors duration-150 hover:text-ink-100"
+    class="nav-link inline-flex h-10 w-10 items-center justify-center rounded-lg text-current"
     aria-label="Threat en Top.gg"
   >
     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M0 4.3785h7.6215V12H2.329A2.3212 2.3212 0 0 1 .0077 9.6788Zm24 0H8.757v15.243h3.1144a4.5071 4.5071 0 0 0 4.507-4.5071V12h3.1145A4.5073 4.5073 0 0 0 24 7.4929Z"/>
     </svg>
   </a>
-  <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+  <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-nav btn-sm">
     <Icon name="plus" size="16" />
     Añadir a Discord
   </a>
@@ -43,35 +44,36 @@ const links = [
 <button
   id="nav-toggle"
   type="button"
-  class="relative z-[60] inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-300 transition-colors duration-150 hover:text-ink-100 md:hidden"
+  class="nav-link relative z-[60] inline-flex h-10 w-10 items-center justify-center rounded-lg text-current md:hidden"
   aria-label="Abrir menú"
   aria-expanded="false"
   aria-controls="nav-mobile-menu"
 >
-  <span class="nav-icon-open"><Icon name="bars" size="20" /></span>
-  <span class="nav-icon-close hidden"><Icon name="times" size="20" /></span>
+  <span class="nav-icon-open"><Icon name="bars" size="22" /></span>
+  <span class="nav-icon-close hidden"><Icon name="times" size="22" /></span>
 </button>
 
 <div
   id="nav-mobile-menu"
-  class="fixed inset-0 z-50 hidden bg-ink-950 md:hidden"
+  class="fixed inset-0 z-30 hidden bg-night-950 text-night-100 md:hidden"
   role="dialog"
   aria-modal="true"
   aria-label="Menú de navegación"
 >
-  <div class="flex h-full flex-col px-6 pb-10 pt-24">
-    <nav class="flex flex-col" aria-label="Navegación móvil">
+  <div class="flex h-full flex-col overflow-y-auto px-5 pb-10 pt-[88px] sm:px-8">
+    <nav class="flex flex-col border-t border-night-line" aria-label="Navegación móvil">
       {links.map((link) => (
         <a
           href={link.href}
-          class="nav-mobile-link border-b border-line py-4 text-2xl font-medium text-ink-200 transition-colors duration-150 hover:text-ink-50"
+          class="nav-mobile-link display flex items-center justify-between border-b border-night-line py-4 text-[32px] leading-none text-night-100"
         >
           {link.label}
+          <Icon name="arrow-up" size="20" class="rotate-45 text-night-500" />
         </a>
       ))}
     </nav>
-    <div class="mt-auto flex flex-col gap-3">
-      <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-primary w-full">
+    <div class="mt-auto flex flex-col gap-2 pt-10">
+      <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-signal w-full">
         <Icon name="plus" size="18" />
         Añadir a Discord
       </a>
@@ -79,7 +81,7 @@ const links = [
         href={TOPGG_URL}
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex h-10 items-center justify-center text-sm text-ink-400 transition-colors duration-150 hover:text-ink-100"
+        class="inline-flex h-12 items-center justify-center text-[15px] font-semibold text-night-300 transition-colors duration-150 hover:text-night-100"
       >
         Ver en Top.gg
       </a>
@@ -91,6 +93,7 @@ const links = [
   (function () {
     var toggle = document.getElementById('nav-toggle');
     var overlay = document.getElementById('nav-mobile-menu');
+    var header = document.getElementById('site-header');
     if (!toggle || !overlay) return;
 
     var iconOpen = toggle.querySelector('.nav-icon-open');
@@ -102,6 +105,7 @@ const links = [
       document.body.style.position = 'fixed';
       document.body.style.top = '-' + scrollY + 'px';
       document.body.style.width = '100%';
+      if (header) header.classList.add('menu-open');
       overlay.classList.remove('hidden');
       iconOpen.classList.add('hidden');
       iconClose.classList.remove('hidden');
@@ -115,6 +119,7 @@ const links = [
       document.body.style.top = '';
       document.body.style.width = '';
       if (top) window.scrollTo(0, parseInt(top || '0', 10) * -1);
+      if (header) header.classList.remove('menu-open');
       overlay.classList.add('hidden');
       iconOpen.classList.remove('hidden');
       iconClose.classList.add('hidden');

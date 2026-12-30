@@ -135,7 +135,7 @@ class SelectorCanalLog(discord.ui.Select):
         valor = int(self.values[0])
         await _guardar(interaction, "log_channel_id", valor or None)
 
-class AnadirWhitelist(discord.ui.Modal, title="Añadir dominio exento"):
+class AnadirWhitelist(discord.ui.Modal, title="Añadir dominio de confianza"):
     """Pedir el dominio a escribir. Un `Select` de canales no sirve para texto libre."""
 
     def __init__(self):
@@ -161,13 +161,13 @@ class AnadirWhitelist(discord.ui.Modal, title="Añadir dominio exento"):
         config = await obtener_config_guild(interaction.guild.id)
         if bruto in config.get("whitelist", []):
             await interaction.response.send_message(
-                f"{EMOJI_CORRECTO} `{bruto}` ya está en la lista de dominios exentos.",
+                f"{EMOJI_CORRECTO} `{bruto}` ya está en tu lista de dominios de confianza.",
                 ephemeral=True)
             return
 
         await agregar_dominio(interaction.guild.id, bruto)
         await interaction.response.send_message(
-            f"{EMOJI_CORRECTO} `{bruto}` añadido a los dominios exentos. Sus enlaces no se "
+            f"{EMOJI_CORRECTO} `{bruto}` añadido a tus dominios de confianza. Sus enlaces no se "
             f"analizan.",
             ephemeral=True)
 
@@ -180,20 +180,20 @@ class BotonAnadirWhitelist(discord.ui.Button):
         await interaction.response.send_modal(AnadirWhitelist())
 
 class SelectorQuitarWhitelist(discord.ui.Select):
-    """Quita un dominio exento."""
+    """Quita un dominio de confianza."""
 
     def __init__(self, dominios: list[str], protegidos: frozenset):
         self.dominios = list(dominios)
         quitables = [d for d in self.dominios if d not in protegidos]
         if len(quitables) > 25:
             log.warning(
-                f"PANEL dominios exentos: {len(quitables)} dominios propios y el desplegable "
+                f"PANEL dominios de confianza: {len(quitables)} dominios propios y el desplegable "
                 f"admite 25. Se muestran los 25 primeros."
             )
             quitables = quitables[:25]
         opciones = [
             discord.SelectOption(label=d[:100], value=d,
-                                 description="Quitar de los dominios exentos")
+                                 description="Quitar de los dominios de confianza")
             for d in quitables
         ]
         super().__init__(placeholder="Quitar un dominio…", min_values=1, max_values=1,
@@ -211,7 +211,7 @@ class SelectorQuitarWhitelist(discord.ui.Select):
             )
             return
         await interaction.response.send_message(
-            f"{EMOJI_CORRECTO} `{dominio}` quitado de los dominios exentos. Sus enlaces se "
+            f"{EMOJI_CORRECTO} `{dominio}` quitado de tus dominios de confianza. Sus enlaces se "
             f"analizarán con normalidad.",
             ephemeral=True,
         )
@@ -394,17 +394,16 @@ class PanelConfig(discord.ui.View):
         descripcion = esq.DESCRIPCION_SECCION[self.seccion]
         if self.seccion == esq.GENERAL:
             descripcion += (
-                "\n\nTodo se ajusta desde aquí: el interruptor general silencia el bot "
-                "de golpe, y en **Aviso** hay un dial por cada categoría."
+                "\n\nDesde aquí controlas qué revisa Threat y dónde guarda el registro. "
+                "En la sección **Avisos** eliges qué mensajes quieres recibir."
             )
         if self.seccion == esq.EXCLUSIONES:
             protegidos = len(esq.DOMINIOS_PROTEGIDOS)
             descripcion += (
-                f"\n\nLos {protegidos} dominios protegidos vienen de serie y **no se "
-                "pueden quitar**. Están aquí para no gastar peticiones de la cuota del "
-                "bot: un enlace de youtube.com o de spotify.com no llega a analizarse "
-                "nunca, así que no consumen la cuota compartida de SightEngine y "
-                "VirusTotal. Quitar uno no ahorraría nada: gastaría más de esa cuota."
+                f"\n\nEstos son tus dominios de confianza: Threat no analiza sus enlaces. "
+                f"Los {protegidos} dominios protegidos vienen de serie y **no se pueden "
+                "quitar**, porque son sitios habituales y así ahorramos consultas para el "
+                "resto. Solo se analizan los dominios que añadas tú."
             )
         return emb.aviso(
             f"Ajustes \u00b7 {esq.TITULOS_SECCION[self.seccion]}",

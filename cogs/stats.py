@@ -83,9 +83,9 @@ class EstadisticasCog(commands.Cog):
                 (f"{self.bot.EMOJI_WARNING} Maliciosos", stats["maliciosos"]),
                 (f"{self.bot.EMOJI_NSFW} NSFW", stats.get("nsfw", 0)),
                 (f"{self.bot.EMOJI_RESTRINGIDO} Restringidos", stats.get("restringidos", 0)),
-                (f"{self.bot.EMOJI_PHISHING} Phishing", stats.get("phishing", 0)),
+                (f"{self.bot.EMOJI_PHISHING} Suplantaciones", stats.get("phishing", 0)),
                 (f"{self.bot.EMOJI_INCORRECTO} Errores", stats["errores"]),
-                (f"{self.bot.EMOJI_WHITELIST} Ignorados", stats.get("ignorados", 0)),
+                (f"{self.bot.EMOJI_WHITELIST} Permitidos", stats.get("ignorados", 0)),
             ]
             for nombre, valor in resumen:
                 embed.add_field(name=nombre, value=f"**{valor}**", inline=True)

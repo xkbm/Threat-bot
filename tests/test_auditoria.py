@@ -249,7 +249,7 @@ class TestElEmbedNoDiceTodoLimpioCuandoNoSeMiroNada:
 
         assert "Todos los elementos son seguros" not in embed.title
         assert Veredicto.IGNORADO.titulo in embed.title
-        assert "exento" in embed.description.lower()
+        assert "permitido" in embed.description.lower()
 
 class TestNoSeDejanTemporalesNiFilas:
     """ALTO: dos fugas silenciosas de `on_guild_remove` y del volcado."""

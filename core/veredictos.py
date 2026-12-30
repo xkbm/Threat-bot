@@ -83,7 +83,7 @@ _COLORES: Dict[Veredicto, int] = {
     Veredicto.RESTRINGIDO: config.COLOR_SOSPECHOSO,
     Veredicto.PHISHING: config.COLOR_SOSPECHOSO,
     Veredicto.ERROR: config.COLOR_ERROR,
-    Veredicto.IGNORADO: config.COLOR_SOSPECHOSO,
+    Veredicto.IGNORADO: config.COLOR_NEUTRAL,
 }
 
 _EMOJIS: Dict[Veredicto, str] = {
@@ -105,7 +105,7 @@ _TITULOS: Dict[Veredicto, str] = {
     Veredicto.RESTRINGIDO: "Contenido restringido detectado",
     Veredicto.PHISHING: "Posible suplantación de marca",
     Veredicto.ERROR: "Análisis completado con errores",
-    Veredicto.IGNORADO: "Enlaces exentos por whitelist",
+    Veredicto.IGNORADO: "Enlaces permitidos por tu lista de confianza",
 }
 
 _CONTADORES: Dict[Veredicto, str] = {
@@ -116,7 +116,7 @@ _CONTADORES: Dict[Veredicto, str] = {
     Veredicto.RESTRINGIDO: "Restringidos",
     Veredicto.PHISHING: "Suplantaciones",
     Veredicto.ERROR: "Errores",
-    Veredicto.IGNORADO: "En whitelist",
+    Veredicto.IGNORADO: "Permitidos",
 }
 
 ORDEN_CONTADORES = (
