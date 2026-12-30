@@ -129,7 +129,7 @@ const appJsonLd = JSON.stringify({
   <script type="application/ld+json" set:html={faqJsonLd} />
 
   <!-- Portada: noche calida y el embed real en primer plano, con el color solo en el veredicto -->
-  <section class="relative overflow-hidden border-b border-night-line bg-night-900 pb-16 pt-8 sm:pb-20 sm:pt-12 lg:pb-24 lg:pt-14">
+  <section class="relative overflow-hidden border-b border-night-line bg-night-900 pb-16 pt-8 sm:pb-20 sm:pt-12 lg:flex lg:min-h-[calc(100svh-72px)] lg:items-center lg:pb-24 lg:pt-14">
     <div class="mx-auto grid w-full max-w-[1240px] items-center gap-x-10 gap-y-16 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.58fr)_minmax(0,1fr)]">
       <div class="min-w-0">
         <h1 class="display text-[clamp(46px,5.6vw,78px)] leading-[0.93] text-night-100">
@@ -157,9 +157,9 @@ const appJsonLd = JSON.stringify({
 
       <div class="relative mx-auto w-full max-w-[460px] pb-[10px] pr-[10px] lg:mx-0 lg:max-w-[440px] lg:justify-self-end">
         <div class="alert-card ml-auto">
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-3">
             <img src="/logo.svg" alt="" width="36" height="36" class="h-9 w-9" />
-            <span class="text-[15px] font-bold text-night-100">Threat</span>
+            <span class="text-[15px] font-semibold text-night-100">Threat</span>
             <span class="app-badge">APP</span>
             <span class="ml-auto font-mono text-[11px] text-night-500">hoy, 21:04</span>
           </div>
@@ -197,7 +197,7 @@ const appJsonLd = JSON.stringify({
           Cuatro avisos posibles en el canal
         </h2>
         <p class="max-w-[440px] text-[17px] leading-[1.6] text-night-300 lg:col-span-5 lg:justify-self-end">
-          Cuando alguien comparte un enlace, un archivo o una imagen, Threat lo analiza y responde con uno de estos cuatro mensajes, con el texto y el color que ves en Discord.
+          Cuando alguien comparte un enlace, un archivo o una imagen, Threat responde con uno de estos cuatro mensajes, con el texto y el color de Discord.
         </p>
       </div>
 
@@ -209,7 +209,7 @@ const appJsonLd = JSON.stringify({
               <h3 class="display text-[clamp(23px,2.4vw,31px)] leading-[1.05] text-night-100">{v.title}</h3>
               <p class="mt-2 max-w-[580px] text-[16px] leading-[1.6] text-night-300">{v.desc}</p>
             </div>
-            <p class="text-[15px] leading-[1.45] font-bold text-night-100 lg:pt-1.5">
+            <p class="text-[15px] leading-[1.45] font-semibold text-night-100 lg:pt-1.5">
               <span class="mb-0.5 block text-[13px] font-medium text-night-500">En el canal</span>
               {v.action}
             </p>
@@ -242,48 +242,44 @@ const appJsonLd = JSON.stringify({
 
       <div class="mt-12 grid gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start lg:gap-14">
         <div>
-          <p class="text-[14px] font-bold text-night-400">Elige un ejemplo</p>
+          <p class="text-[14px] font-semibold text-night-400">Elige un ejemplo</p>
           <div class="mt-3 border-t border-night-line" role="group" aria-label="Escenarios de demostración">
-            <button type="button" class="scenario grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-night-line px-3 py-5 text-left" data-scenario="0" aria-pressed="true">
-              <span class="eye-mark row-span-2 mt-0.5 shrink-0"><Icon name="eye" size="18" /></span>
-              <span class="flex flex-wrap items-baseline gap-x-2.5">
-                <span class="text-[16px] font-bold text-night-100">Enlace peligroso</span>
+            <button type="button" class="scenario block w-full border-b border-night-line px-4 py-5 text-left" data-scenario="0" aria-pressed="true">
+              <span class="flex flex-wrap items-baseline gap-x-3">
+                <span class="text-[16px] font-semibold text-night-100">Enlace peligroso</span>
                 <span class="font-mono text-[11px] text-night-500">21:03</span>
               </span>
-              <span class="text-[15px] leading-[1.55] text-night-400">
+              <span class="mt-1 block text-[15px] leading-[1.55] text-night-400">
                 Alguien envía <code class="code code-night">free-nitro.download/claim</code>. Threat lo comprueba con VirusTotal y avisa de que es phishing.
               </span>
             </button>
 
-            <button type="button" class="scenario grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-night-line px-3 py-5 text-left" data-scenario="1" aria-pressed="false">
-              <span class="eye-mark row-span-2 mt-0.5 shrink-0"><Icon name="eye" size="18" /></span>
-              <span class="flex flex-wrap items-baseline gap-x-2.5">
-                <span class="text-[16px] font-bold text-night-100">Imagen NSFW</span>
+            <button type="button" class="scenario block w-full border-b border-night-line px-4 py-5 text-left" data-scenario="1" aria-pressed="false">
+              <span class="flex flex-wrap items-baseline gap-x-3">
+                <span class="text-[16px] font-semibold text-night-100">Imagen NSFW</span>
                 <span class="font-mono text-[11px] text-night-500">21:03</span>
               </span>
-              <span class="text-[15px] leading-[1.55] text-night-400">
+              <span class="mt-1 block text-[15px] leading-[1.55] text-night-400">
                 Alguien sube una imagen no apta. SightEngine la revisa en segundos y Threat avisa en el canal.
               </span>
             </button>
 
-            <button type="button" class="scenario grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-night-line px-3 py-5 text-left" data-scenario="2" aria-pressed="false">
-              <span class="eye-mark row-span-2 mt-0.5 shrink-0"><Icon name="eye" size="18" /></span>
-              <span class="flex flex-wrap items-baseline gap-x-2.5">
-                <span class="text-[16px] font-bold text-night-100">Enlace seguro</span>
+            <button type="button" class="scenario block w-full border-b border-night-line px-4 py-5 text-left" data-scenario="2" aria-pressed="false">
+              <span class="flex flex-wrap items-baseline gap-x-3">
+                <span class="text-[16px] font-semibold text-night-100">Enlace seguro</span>
                 <span class="font-mono text-[11px] text-night-500">21:03</span>
               </span>
-              <span class="text-[15px] leading-[1.55] text-night-400">
+              <span class="mt-1 block text-[15px] leading-[1.55] text-night-400">
                 Alguien comparte un repositorio de GitHub. Threat lo comprueba y confirma en el canal que no hay nada peligroso.
               </span>
             </button>
 
-            <button type="button" class="scenario grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-night-line px-3 py-5 text-left" data-scenario="3" aria-pressed="false">
-              <span class="eye-mark row-span-2 mt-0.5 shrink-0"><Icon name="eye" size="18" /></span>
-              <span class="flex flex-wrap items-baseline gap-x-2.5">
-                <span class="text-[16px] font-bold text-night-100">Dominio de confianza</span>
+            <button type="button" class="scenario block w-full border-b border-night-line px-4 py-5 text-left" data-scenario="3" aria-pressed="false">
+              <span class="flex flex-wrap items-baseline gap-x-3">
+                <span class="text-[16px] font-semibold text-night-100">Dominio de confianza</span>
                 <span class="font-mono text-[11px] text-night-500">21:03</span>
               </span>
-              <span class="text-[15px] leading-[1.55] text-night-400">
+              <span class="mt-1 block text-[15px] leading-[1.55] text-night-400">
                 Alguien comparte un enlace de YouTube. Threat reconoce que el dominio está en tu lista de confianza y lo deja pasar sin gastar una consulta.
               </span>
             </button>
@@ -291,8 +287,8 @@ const appJsonLd = JSON.stringify({
         </div>
 
         <div id="demo-chat" class="channel w-full max-w-[560px] lg:sticky lg:top-24 lg:justify-self-end" aria-label="Ejemplo de conversación con Threat">
-          <div class="flex items-center justify-between border-b border-night-line px-5 py-3.5">
-            <span class="inline-flex items-center gap-1.5 text-[15px] font-bold text-night-200">
+          <div class="flex items-center justify-between border-b border-night-line px-5 py-4">
+            <span class="inline-flex items-center gap-2 text-[15px] font-semibold text-night-200">
               <Icon name="hashtag" size="16" class="text-night-500" />
               general
             </span>
@@ -301,10 +297,10 @@ const appJsonLd = JSON.stringify({
 
           <div class="min-h-[400px] space-y-5 px-5 py-5">
             <div id="demo-msg-1" class="step flex gap-3">
-              <span class="demo-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-night-700 text-[13px] font-bold text-night-100" aria-hidden="true">C</span>
+              <span class="demo-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-night-700 text-[13px] font-semibold text-night-100" aria-hidden="true">C</span>
               <div class="min-w-0">
                 <div class="flex items-baseline gap-2">
-                  <span class="demo-author text-[15px] font-bold text-night-100">Carlos</span>
+                  <span class="demo-author text-[15px] font-semibold text-night-100">Carlos</span>
                   <span class="font-mono text-[11px] text-night-500">21:03</span>
                 </div>
                 <p class="demo-text mt-0.5 text-[15px] leading-[1.5] text-night-300">Alguien pasó un link raro</p>
@@ -312,10 +308,10 @@ const appJsonLd = JSON.stringify({
             </div>
 
             <div id="demo-msg-2" class="step flex gap-3">
-              <span class="demo-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-night-700 text-[13px] font-bold text-night-100" aria-hidden="true">L</span>
+              <span class="demo-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-night-700 text-[13px] font-semibold text-night-100" aria-hidden="true">L</span>
               <div class="min-w-0">
                 <div class="flex items-baseline gap-2">
-                  <span class="demo-author text-[15px] font-bold text-night-100">Laura</span>
+                  <span class="demo-author text-[15px] font-semibold text-night-100">Laura</span>
                   <span class="font-mono text-[11px] text-night-500">21:03</span>
                 </div>
                 <p class="demo-chat-url mt-0.5 break-all font-mono text-[13px] leading-[1.6] text-night-100">https://free-nitro.download/claim</p>
@@ -337,7 +333,7 @@ const appJsonLd = JSON.stringify({
               <img src="/logo.svg" alt="" width="36" height="36" class="h-9 w-9 shrink-0" />
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span class="text-[15px] font-bold text-night-100">Threat</span>
+                  <span class="text-[15px] font-semibold text-night-100">Threat</span>
                   <span class="app-badge">APP</span>
                   <span class="font-mono text-[11px] text-night-500">21:03</span>
                 </div>
@@ -371,7 +367,7 @@ const appJsonLd = JSON.stringify({
                   </div>
                 </div>
 
-                <p id="demo-response-text" class="mt-2.5 hidden text-[14px] font-semibold text-night-200">
+                <p id="demo-response-text" class="mt-3 hidden text-[14px] font-semibold text-night-200">
                   <img src="/emoji-whitelist.png" alt="" width="16" height="16" class="emoji" />
                   Enlaces permitidos por tu lista de confianza
                 </p>
@@ -379,8 +375,8 @@ const appJsonLd = JSON.stringify({
             </div>
           </div>
 
-          <div class="border-t border-night-line px-5 py-3.5">
-            <div class="flex items-center gap-3 rounded-lg border border-night-line bg-night-800 px-3.5 py-2.5 text-[14px] text-night-500">
+          <div class="border-t border-night-line px-5 py-4">
+            <div class="flex items-center gap-3 rounded-lg border border-night-line bg-night-800 px-4 py-3 text-[14px] text-night-500">
               <span class="flex-1">Escribe un mensaje...</span>
               <Icon name="paperclip" size="18" />
             </div>
@@ -413,7 +409,7 @@ const appJsonLd = JSON.stringify({
           >
             <dt>
               <span class="display block text-[44px] leading-none text-night-100 sm:text-[54px]">{s.figure}</span>
-              <span class="mt-4 block text-[22px] font-bold leading-none text-night-100">{s.name}</span>
+              <span class="mt-4 block text-[22px] font-semibold leading-none text-night-100">{s.name}</span>
             </dt>
             <dd class="mt-3 max-w-[330px] text-[16px] leading-[1.6] text-night-300">{s.desc}</dd>
           </div>
@@ -459,7 +455,7 @@ const appJsonLd = JSON.stringify({
           <details class="faq border-b border-night-line">
             <summary class="flex items-baseline justify-between gap-6 py-5 text-night-100">
               <span class="display text-[clamp(19px,1.8vw,23px)] leading-[1.2]">{f.q}</span>
-              <span class="faq-icon text-night-100" aria-hidden="true"><Icon name="plus" size="20" /></span>
+              <span class="faq-icon text-night-100" aria-hidden="true"><Icon name="plus" size="18" /></span>
             </summary>
             <p class="max-w-[640px] pb-6 text-[16px] leading-[1.65] text-night-300">{f.a}</p>
           </details>
@@ -489,7 +485,7 @@ const appJsonLd = JSON.stringify({
           </a>
         </div>
         <p class="mt-5 text-[14px] font-medium text-night-400">
-          Gratis, sin planes de pago. Código abierto bajo AGPL-3.0.
+          Gratis, sin planes de pago. Código abierto bajo AGPL-3.0
         </p>
       </div>
 
@@ -532,7 +528,7 @@ const appJsonLd = JSON.stringify({
       const EMOJI_WARN = '<img src="/emoji-warn.png" class="emoji" width="16" height="16" alt="" />';
       const EMOJI_NSFW = '<img src="/emoji-nsfw.png" class="emoji" width="16" height="16" alt="" />';
       const EMOJI_LINK = '<img src="/emoji-link.png" class="emoji" width="16" height="16" alt="" />';
-      const STRONG = '<strong class="font-bold text-night-100">';
+      const STRONG = '<strong class="font-semibold text-night-100">';
       const URL_CODE = 'font-mono text-[12px] leading-[1.6] px-1.5 py-0.5 rounded bg-night-800 border border-night-line text-night-200 break-all';
 
       const demoScenarios = [
@@ -544,7 +540,7 @@ const appJsonLd = JSON.stringify({
           tipo: 'malicioso',
           conv: 'Alguien pasó un link raro',
           // El contador es de elementos y aquí hay 1. Las detecciones van en la línea de la URL.
-          desc: () => `Se analizó <strong class="font-bold text-night-100">1</strong> elemento:<br/>${EMOJI_CHECK} Seguros: <strong class="font-bold text-night-100">0</strong><br/>${EMOJI_WARN} Maliciosos: <strong class="font-bold text-night-100">1</strong>`,
+          desc: () => `Se analizó <strong class="font-semibold text-night-100">1</strong> elemento:<br/>${EMOJI_CHECK} Seguros: <strong class="font-semibold text-night-100">0</strong><br/>${EMOJI_WARN} Maliciosos: <strong class="font-semibold text-night-100">1</strong>`,
         },
         {
           url: 'https://i.imgur.com/NSFWimage.jpg',
@@ -554,7 +550,7 @@ const appJsonLd = JSON.stringify({
           borderColor: 'rgb(225, 29, 72)',
           tipo: 'nsfw',
           conv: 'Alguien pasó una imagen',
-          desc: () => `Se analizó <strong class="font-bold text-night-100">1</strong> elemento:<br/>${EMOJI_CHECK} Seguros: <strong class="font-bold text-night-100">0</strong><br/>${EMOJI_NSFW} NSFW: <strong class="font-bold text-night-100">1</strong>`,
+          desc: () => `Se analizó <strong class="font-semibold text-night-100">1</strong> elemento:<br/>${EMOJI_CHECK} Seguros: <strong class="font-semibold text-night-100">0</strong><br/>${EMOJI_NSFW} NSFW: <strong class="font-semibold text-night-100">1</strong>`,
         },
         {
           url: 'https://github.com/discord.py/releases',
@@ -563,7 +559,7 @@ const appJsonLd = JSON.stringify({
           borderColor: 'rgb(52, 211, 153)',
           tipo: 'seguro',
           conv: '¿Alguien ha usado esto?',
-          desc: () => `Se analizó <strong class="font-bold text-night-100">1</strong> elemento:<br/>${EMOJI_CHECK} Seguros: <strong class="font-bold text-night-100">1</strong>`,
+          desc: () => `Se analizó <strong class="font-semibold text-night-100">1</strong> elemento:<br/>${EMOJI_CHECK} Seguros: <strong class="font-semibold text-night-100">1</strong>`,
         },
         {
           url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
@@ -598,9 +594,7 @@ const appJsonLd = JSON.stringify({
       if (!chat || !msg1 || !msg2 || !typing || !response || !card || !text || !emoji || !title || !desc || !urlField || !urlValues || !nsfwField || !nsfwValues) return;
 
       let current = 0;
-      let intervalId: number | null = null;
       let timers: number[] = [];
-      let manual = false;
 
       function later(fn: () => void, ms: number) {
         timers.push(window.setTimeout(fn, reduceMotion ? 0 : ms));
@@ -609,19 +603,6 @@ const appJsonLd = JSON.stringify({
       function clearTimers() {
         timers.forEach((id) => window.clearTimeout(id));
         timers = [];
-      }
-
-      function stopCycle() {
-        if (intervalId !== null) {
-          window.clearInterval(intervalId);
-          intervalId = null;
-        }
-      }
-
-      function startCycle() {
-        stopCycle();
-        if (reduceMotion || manual) return;
-        intervalId = window.setInterval(() => runDemo(current), 7000);
       }
 
       function runDemo(index: number) {
@@ -687,27 +668,14 @@ const appJsonLd = JSON.stringify({
         current = (index + 1) % demoScenarios.length;
       }
 
-      // Si alguien elige un escenario, la rotación automática se detiene y manda la persona.
+      // Un solo ejemplo al cargar; el resto solo cuando alguien lo elige.
       buttons.forEach((btn) => {
         btn.addEventListener('click', () => {
-          manual = true;
-          stopCycle();
           runDemo(Number(btn.dataset.scenario));
         });
       });
 
-      // La rotación se pausa mientras alguien lee o interactúa con el chat.
-      chat.addEventListener('mouseenter', stopCycle);
-      chat.addEventListener('mouseleave', () => {
-        if (!chat.contains(document.activeElement)) startCycle();
-      });
-      chat.addEventListener('focusin', stopCycle);
-      chat.addEventListener('focusout', (event) => {
-        if (!chat.contains(event.relatedTarget as Node | null)) startCycle();
-      });
-
       runDemo(0);
-      startCycle();
     });
   </script>
 </BaseLayout>
