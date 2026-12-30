@@ -30,13 +30,13 @@ DB_FILE: str = os.path.join(BASE_DIR, "analisis.db")
 
 # Paleta de marca (noche cálida + ámbar). El neutro es el ámbar de Threat; los
 # veredictos escalan de verde a amarillo, naranja y rojo para leerse de un vistazo.
-COLOR_NEUTRAL: int = 0xEBE3D1
+COLOR_NEUTRAL: int = 0xFFFFFF
 COLOR_SEGURO: int = 0x34D399
 COLOR_SOSPECHOSO: int = 0xBDB29C
 COLOR_MALICIOSO: int = 0xEA580C
 COLOR_ERROR: int = 0xDC2626
 COLOR_NSFW: int = 0xE11D48
-COLOR_TOPGG: int = 0xEBE3D1
+COLOR_TOPGG: int = 0xFFFFFF
 
 SEVERIDAD_COLOR: dict[str, int] = {
     "seguro": COLOR_SEGURO,
