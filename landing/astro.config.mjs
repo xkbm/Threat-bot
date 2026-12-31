@@ -11,5 +11,6 @@ export default defineConfig({
   // leerse de aquí. Cambiar de dominio son ~17 reemplazos. Centralizar cuando cambie dos
   // veces, no antes.
   site: 'https://threatbot.pages.dev',
-  integrations: [sitemap()],
+  // /thanks/ es noindex: no debe aparecer en el sitemap.
+  integrations: [sitemap({ filter: (page) => !page.includes('/thanks') })],
 });
