@@ -1,1 +1,3 @@
 * text=auto
+# Cloudflare Pages solo aplica `_headers` si el archivo usa saltos de línea LF.
+landing/public/_headers text eol=lf
