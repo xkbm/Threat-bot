@@ -6,21 +6,24 @@ import logging
 
 from core import config_schema as esq
 from core.guild_config import actualizar_config, obtener_config_guild
+from core.i18n import idioma_de_interaccion, t
 from ui import embed as emb
-from ui.panel import panel_por_guild
+from ui.panel import _legible as _legible_local, panel_por_guild
 
 log = logging.getLogger("configuracion")
 
-def _que_reviso(config: dict) -> str:
+
+def _que_reviso(config: dict, lang: str = "es") -> str:
     """Primera línea del explicador, según lo que el servidor tenga activado."""
     if not config.get("auto_scan_enabled", True):
-        return ("No estoy revisando los mensajes de este servidor por mi cuenta. "
-                "Solo analizo cuando alguien usa `/scan`.")
-    enlaces = "enlaces"
-    if config.get("detectar_phishing", True):
-        enlaces += " (también los que imitan a una marca conocida)"
-    return (f"Estoy revisando cada mensaje de este servidor: {enlaces}, "
-            "archivos adjuntos e imágenes.")
+        return t("setup.no_scan", lang)
+    enlaces = (
+        t("setup.scan_links_extra", lang)
+        if config.get("detectar_phishing", True)
+        else t("setup.scan_links_plain", lang)
+    )
+    return t("setup.scan_links", lang, enlaces=enlaces)
+
 
 class ConfiguracionCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
@@ -56,10 +59,12 @@ class ConfiguracionCog(commands.Cog):
         seccion: Optional[str] = None,
     ) -> None:
         """Abre el panel de configuración."""
+        lang = await idioma_de_interaccion(interaction)
         await interaction.response.defer(ephemeral=True)
         if not interaction.guild:
             await self._safe_followup(
-                interaction, f"{self.bot.EMOJI_INCORRECTO} Este comando solo funciona en servidores.",
+                interaction,
+                f"{self.bot.EMOJI_INCORRECTO} {t('common.server_only', lang)}",
                 ephemeral=True)
             return
 
@@ -75,10 +80,12 @@ class ConfiguracionCog(commands.Cog):
     @app_commands.default_permissions(administrator=True)
     async def puesta_en_marcha(self, interaction: discord.Interaction) -> None:
         """Explica, en texto, qué está haciendo el bot aquí y ahora."""
+        lang = await idioma_de_interaccion(interaction)
         await interaction.response.defer(ephemeral=True)
         if not interaction.guild:
             await self._safe_followup(
-                interaction, f"{self.bot.EMOJI_INCORRECTO} Este comando solo funciona en servidores.",
+                interaction,
+                f"{self.bot.EMOJI_INCORRECTO} {t('common.server_only', lang)}",
                 ephemeral=True)
             return
 
@@ -88,40 +95,37 @@ class ConfiguracionCog(commands.Cog):
         if not revisa:
             borrado = ""
         elif config.get("strict_mode", False):
-            borrado = (
-                "**Ahora sí borro:** si detecto malware o NSFW confirmado, el mensaje "
-                "se elimina y no se puede recuperar."
-            )
+            borrado = t("setup.delete_now", lang)
         else:
-            borrado = (
-                "**Ahora no borro nada.** Si encuentro algo peligroso, aviso con un "
-                "mensaje y una reacción; el mensaje sigue publicado. Para borrar "
-                "malware y NSFW confirmados, activa el modo estricto en `/settings`."
-            )
+            borrado = t("setup.no_delete", lang)
 
-        partes = [_que_reviso(config)]
+        partes = [_que_reviso(config, lang)]
         if borrado:
             partes.append(borrado)
         if revisa:
-            partes.append(f"No analizo los enlaces a {len(config.get('whitelist') or [])} dominios de tu lista de confianza.")
-        partes.append("Lo demás ya funciona solo: no hace falta configurar nada más.")
+            partes.append(t("setup.whitelist", lang, n=len(config.get("whitelist") or [])))
+        partes.append(t("setup.ready", lang))
         descripcion = "\n\n".join(partes)
 
-        campos = [
-            (etiqueta, valor, True)
-            for seccion in (esq.GENERAL, esq.MODERACION)
-            for etiqueta, valor in esq.resumen_seccion(config, seccion)
-        ]
+        campos = []
+        for seccion in (esq.GENERAL, esq.MODERACION):
+            for clave in esq.claves_de(seccion):
+                etiqueta = t(f"schema.{clave.nombre}.label", lang)
+                if etiqueta == f"schema.{clave.nombre}.label":
+                    etiqueta = clave.etiqueta
+                valor = _legible_local(clave, config.get(clave.nombre, clave.default), lang)
+                campos.append((etiqueta, valor, True))
 
         embed = emb.aviso(
-            "Threat · estado del bot",
+            t("setup.title", lang),
             descripcion,
             campos,
             icono=self.bot.EMOJI_SHIELD,
-            pie_texto="Puedes cambiar cualquier ajuste en /settings",
+            pie_texto=t("setup.footer", lang),
         )
         log.debug(f"SETUP → guild={interaction.guild.id}")
         await self._safe_followup(interaction, embed=embed, ephemeral=True)
+
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(ConfiguracionCog(bot))

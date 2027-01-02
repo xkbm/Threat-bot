@@ -5,9 +5,11 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from core.i18n import idioma_de_interaccion, t
 from ui import embed as emb
 
 log = logging.getLogger("about")
+
 
 class InfoCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
@@ -18,6 +20,7 @@ class InfoCog(commands.Cog):
     async def uptime(self, interaction: discord.Interaction) -> None:
         log.debug(f"UPTIME → usuario={interaction.user.id}")
         await interaction.response.defer(ephemeral=True)
+        lang = await idioma_de_interaccion(interaction)
 
         delta = time.time() - self.start_time
         days, rem = divmod(int(delta), 86400)
@@ -32,7 +35,10 @@ class InfoCog(commands.Cog):
         parts.append(f"{minutes}m")
         parts.append(f"{seconds}s")
 
-        embed = emb.aviso("Tiempo en línea", f"El bot lleva **{' '.join(parts)}** funcionando.")
+        embed = emb.aviso(
+            t("about.uptime_title", lang),
+            t("about.uptime_desc", lang, tiempo=" ".join(parts)),
+        )
         try:
             await interaction.edit_original_response(embed=embed)
         except discord.errors.NotFound:
@@ -42,9 +48,13 @@ class InfoCog(commands.Cog):
     async def ping(self, interaction: discord.Interaction) -> None:
         log.debug(f"PING → usuario={interaction.user.id}")
         await interaction.response.defer(ephemeral=True)
+        lang = await idioma_de_interaccion(interaction)
 
         ws_latency = round(self.bot.latency * 1000)
-        embed = emb.aviso("Latencia", f"Tiempo de respuesta del bot: **{ws_latency} ms**.")
+        embed = emb.aviso(
+            t("about.ping_title", lang),
+            t("about.ping_desc", lang, ms=ws_latency),
+        )
         try:
             await interaction.edit_original_response(embed=embed)
         except discord.errors.NotFound:
@@ -54,22 +64,20 @@ class InfoCog(commands.Cog):
     async def about(self, interaction: discord.Interaction) -> None:
         log.debug(f"ABOUT → usuario={interaction.user.id} guild={interaction.guild.id if interaction.guild else None}")
         await interaction.response.defer()
+        lang = await idioma_de_interaccion(interaction)
 
         embed = emb.aviso(
-            "Acerca de Threat",
-            "Threat es un bot de seguridad para Discord. Revisa automáticamente los enlaces, "
-            "archivos e imágenes que se envían en tu servidor y te avisa en el canal si "
-            "encuentra algo peligroso. Funciona nada más invitarlo: no hace falta configurar nada.",
+            t("about.title", lang),
+            t("about.desc", lang),
             campos=[
-                ("Qué detecta", (
-                    "• **Malware** en enlaces, archivos e imágenes\n"
-                    f"• **{self.bot.EMOJI_NSFW} Contenido NSFW**: desnudez, gore y contenido ofensivo\n"
-                    f"• **{self.bot.EMOJI_RESTRINGIDO} Contenido restringido**: alcohol y armas (solo avisa)\n"
-                    f"• **{self.bot.EMOJI_PHISHING} Suplantación de marca**: dominios que imitan a marcas reales\n"
-                    "• **Nombres engañosos**: doble extensión o extensión que no coincide con el contenido"
+                (t("about.detects_name", lang), t(
+                    "about.detects_value", lang,
+                    nsfw=self.bot.EMOJI_NSFW,
+                    flag=self.bot.EMOJI_RESTRINGIDO,
+                    phish=self.bot.EMOJI_PHISHING,
                 ), False),
-                ("Si algo falla", "Si no puede comprobar un elemento, lo dice; nunca lo da por seguro.", False),
-                ("Licencia", "AGPL-3.0 · el código está en GitHub.", False),
+                (t("about.fail_name", lang), t("about.fail_value", lang), False),
+                (t("about.license_name", lang), t("about.license_value", lang), False),
             ],
         )
 
@@ -77,7 +85,7 @@ class InfoCog(commands.Cog):
         view.add_item(discord.ui.Button(
             style=discord.ButtonStyle.link,
             url="https://threatbot.pages.dev",
-            label="Sitio web",
+            label=t("common.website", lang),
             emoji=self.bot.EMOJI_LINK,
         ))
         view.add_item(discord.ui.Button(
@@ -91,6 +99,7 @@ class InfoCog(commands.Cog):
             await interaction.edit_original_response(embed=embed, view=view)
         except discord.errors.NotFound:
             pass
+
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(InfoCog(bot))

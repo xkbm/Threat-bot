@@ -16,6 +16,30 @@ MARCAS: tuple[str, ...] = (
     "activision", "ubisoft", "gog", "origin", "battle",
 )
 
+_NOMBRES_MARCA: dict[str, str] = {
+    "epicgames": "Epic Games",
+    "riotgames": "Riot Games",
+    "trustwallet": "Trust Wallet",
+    "youtube": "YouTube",
+    "tiktok": "TikTok",
+    "whatsapp": "WhatsApp",
+    "paypal": "PayPal",
+    "metamask": "MetaMask",
+    "icloud": "iCloud",
+    "gog": "GOG",
+    "gun": "Gun",
+}
+
+def nombre_marca(marca: Optional[str]) -> str:
+    """Nombre visible de una marca (`discord` → `Discord`)."""
+    if not marca:
+        return ""
+    if marca in _NOMBRES_MARCA:
+        return _NOMBRES_MARCA[marca]
+    if marca.islower() and marca.isalpha():
+        return marca[0].upper() + marca[1:]
+    return marca
+
 CONFUSABLES: dict[str, str] = {
     "0": "o", "1": "l", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b",
     "rn": "m", "vm": "m", "vv": "w", "cl": "d", "nn": "m",
@@ -70,6 +94,19 @@ class ResultadoPhishing(NamedTuple):
     es_phishing: bool
     marca: Optional[str]
     razon: str
+    clave: str = ""
+    params: Optional[dict] = None
+
+
+def traducir_razon(resultado: ResultadoPhishing, lang: str) -> str:
+    """Devuelve la explicación en el idioma pedido (cae al español si no hay clave)."""
+    if not resultado.clave:
+        return resultado.razon
+    from core.i18n import formatear_porcentaje, t
+    params = dict(resultado.params or {})
+    if "ratio" in params:
+        params["pct"] = formatear_porcentaje(params.pop("ratio") * 100, lang, 0)
+    return t(resultado.clave, lang, **params)
 
 def _normalizar(texto: str) -> str:
     """Pasa a ASCII minúsculas y aplica los homoglifos más comunes."""
@@ -137,8 +174,8 @@ def _es_infraestructura_real(registrable: str) -> bool:
     dominio = registrable.lower()
     return any(dominio == s or dominio.endswith("." + s) for s in SUFIJOS_INFRAESTRUCTURA)
 
-def _imita_marca(etiqueta_cruda: str, marcas_norm: dict[str, str]) -> Optional[Tuple[str, str]]:
-    """Devuelve (marca, motivo) si `etiqueta_cruda` imita alguna marca."""
+def _imita_marca(etiqueta_cruda: str, marcas_norm: dict[str, str]):
+    """Devuelve (marca, motivo, tipo, params) si `etiqueta_cruda` imita alguna marca."""
     cruda = re.sub(r"[^a-z0-9]", "", etiqueta_cruda.lower())
     for marca_norm, marca in marcas_norm.items():
         if cruda == marca_norm:
@@ -154,53 +191,88 @@ def _imita_marca(etiqueta_cruda: str, marcas_norm: dict[str, str]) -> Optional[T
         candidatos = [c for c in candidatos if len(c) <= 32] or [norm[:32]]
 
     for marca_norm, marca in marcas_norm.items():
+        visible = nombre_marca(marca)
         for candidato in candidatos:
             if candidato == marca_norm:
-                return marca, f"`{etiqueta_cruda}` usa caracteres parecidos a **{marca}**"
+                motivo = f"`{etiqueta_cruda}` usa caracteres parecidos a **{visible}**"
+                return marca, motivo, "characters", {
+                    "domain": etiqueta_cruda, "brand": visible,
+                }
             ratio = _similitud(candidato, marca_norm)
             if ratio >= 0.82:
-                return marca, f"`{etiqueta_cruda}` se parece un {ratio:.0%} a **{marca}**"
+                pct = f"{ratio:.0%}"
+                motivo = f"`{etiqueta_cruda}` se parece un {pct} a **{visible}**"
+                return marca, motivo, "similar", {
+                    "domain": etiqueta_cruda, "brand": visible, "ratio": ratio,
+                }
         if len(norm) >= 5 and marca_norm in norm:
-            return marca, f"**{marca}** aparece incrustado en `{etiqueta_cruda}`"
+            motivo = f"**{visible}** aparece incrustado en `{etiqueta_cruda}`"
+            return marca, motivo, "embedded", {
+                "domain": etiqueta_cruda, "brand": visible,
+            }
     return None
 
 def detectar(url: str) -> ResultadoPhishing:
     """Analiza una URL y decide si parece suplantar una marca."""
     host = _host_de(url)
     if not host:
-        return ResultadoPhishing(False, None, "no se pudo extraer el dominio")
+        return ResultadoPhishing(
+            False, None, "no se pudo extraer el dominio",
+            "phishing.reason.no_domain",
+        )
 
     subdominio, registrable = _dominio_registrable(host)
 
     if registrable in DOMINIOS_LEGITIMOS or host in DOMINIOS_LEGITIMOS:
-        return ResultadoPhishing(False, None, f"`{registrable}` es un dominio oficial")
+        return ResultadoPhishing(
+            False, None, f"`{registrable}` es un dominio oficial",
+            "phishing.reason.official", {"domain": registrable},
+        )
 
     if _es_infraestructura_real(registrable):
-        return ResultadoPhishing(False, None, f"`{registrable}` es infraestructura legítima")
+        return ResultadoPhishing(
+            False, None, f"`{registrable}` es infraestructura legítima",
+            "phishing.reason.infrastructure", {"domain": registrable},
+        )
 
     marcas_norm = {_normalizar(m): m for m in MARCAS}
 
     if _IP_RE.match(host):
         if _es_ip_privada(host):
-            return ResultadoPhishing(False, None, "apunta a una IP de la red local")
-        return ResultadoPhishing(True, None, "el enlace apunta a una IP en vez de a un dominio")
+            return ResultadoPhishing(
+                False, None, "apunta a una IP de la red local",
+                "phishing.reason.local_ip",
+            )
+        return ResultadoPhishing(
+            True, None, "el enlace apunta a una IP en vez de a un dominio",
+            "phishing.reason.ip_url",
+        )
     if "xn--" in host:
-        return ResultadoPhishing(True, None, "el dominio usa punycode, que oculta el texto real")
+        return ResultadoPhishing(
+            True, None, "el dominio usa punycode, que oculta el texto real",
+            "phishing.reason.punycode",
+        )
 
     etiqueta = registrable.split(".")[0] if registrable else ""
     if etiqueta:
         imita = _imita_marca(etiqueta, marcas_norm)
         if imita:
-            marca, motivo = imita
-            return ResultadoPhishing(True, marca, f"El dominio {motivo}")
+            marca, motivo, tipo, params = imita
+            return ResultadoPhishing(
+                True, marca, f"El dominio {motivo}",
+                f"phishing.reason.domain_{tipo}", params,
+            )
 
     if subdominio:
         imita = _imita_marca(subdominio.replace(".", ""), marcas_norm)
         if imita:
-            marca, _ = imita
+            marca, motivo, _, params = imita
+            visible = nombre_marca(marca)
             return ResultadoPhishing(
                 True, marca,
-                f"**{marca}** aparece en el subdominio pero el dominio real es `{registrable}`",
+                f"**{visible}** aparece en el subdominio pero el dominio real es `{registrable}`",
+                "phishing.reason.subdomain",
+                {"brand": visible, "domain": registrable},
             )
 
     tld = registrable.rsplit(".", 1)[-1] if registrable else ""
@@ -208,9 +280,13 @@ def detectar(url: str) -> ResultadoPhishing:
         return ResultadoPhishing(
             True, None,
             f"Extensión .{tld} típica de phishing, con una palabra de fraude en el enlace",
+            "phishing.reason.suspicious_tld", {"tld": tld},
         )
 
-    return ResultadoPhishing(False, None, "el dominio no imita a ninguna marca conocida")
+    return ResultadoPhishing(
+        False, None, "el dominio no imita a ninguna marca conocida",
+        "phishing.reason.clean",
+    )
 
 def es_phishing(url: str) -> bool:
     """Atajo para "¿esto es phishing?"."""

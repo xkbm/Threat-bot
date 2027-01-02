@@ -10,24 +10,26 @@
   <img src="https://img.shields.io/badge/Licencia-AGPL--3.0-3f3f3f?style=for-the-badge" alt="AGPL-3.0" />
 </p>
 
-Threat es un bot de seguridad para Discord. Revisa automáticamente enlaces, archivos e imágenes con **VirusTotal** y **SightEngine**, y avisa en el canal si detecta phishing, malware o contenido NSFW. Funciona nada más añadirlo: no hace falta configurar nada.
+Español · [English](README.en.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md)
+
+Threat es un bot de seguridad para Discord. Revisa automáticamente enlaces, archivos e imágenes con VirusTotal y SightEngine, y avisa en el canal si detecta phishing, malware o contenido NSFW. Funciona nada más añadirlo.
 
 ## Qué hace
 
 - **Enlaces.** Expande acortadores y los comprueba con VirusTotal. También detecta dominios que imitan una marca real, como `rnicrosoft.com` o `discord.com.evil.io`, sin gastar cuota.
-- **Archivos.** Busca malware hasta 32 MB. El tipo se decide por sus bytes, no por la extensión: un `.png` que en realidad es un ejecutable va a VirusTotal.
+- **Archivos.** Busca malware hasta 32 MB. Sus bytes deciden el tipo, no la extensión: un `.png` que en realidad es un ejecutable va a VirusTotal.
 - **Imágenes.** SightEngine detecta desnudez, gore, armas, alcohol y contenido ofensivo.
 - **Nombres engañosos.** Doble extensión (`.pdf.exe`) o una extensión que no coincide con el contenido.
 - **Sin falsos «seguro».** Si falta cuota, falla la API o el archivo es demasiado grande, queda como `error`, nunca como `seguro`.
 - **Modo estricto opcional.** Por defecto solo avisa. Si lo activas, borra malware y NSFW confirmados; el contenido restringido (alcohol, armas) nunca se borra.
 
-Veredictos posibles: `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`, `phishing` y `error`. Cada mensaje recibe una sola reacción, la de su resultado más grave.
+Veredictos posibles: `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`, `phishing` y `error`. Cada mensaje recibe una sola reacción: la de su resultado más grave.
 
 ## Comandos
 
 - **Cualquiera:** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
 - **Administración:** `/setup`, `/settings`
-- **Moderación:** `/history`, `/usercheck`
+- **Moderación:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
 - **Solo dueño del bot:** `/eval`, `/reboot`
 
 `/settings` abre el panel de configuración del servidor: avisos, contenido, moderación, canal de registro y dominios de confianza. También puedes hacer clic derecho en un mensaje → **Analizar con Threat**.

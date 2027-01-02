@@ -13,14 +13,16 @@ from discord.ext import commands
 from core.config import (
     MAX_IMAGE_SIZE, MAX_FILE_SIZE, VT_API_KEYS, EMOJI_WHITELIST, EMOJI_LOADING,
     EMOJI_LINK, EMOJI_FILE, EMOJI_COOLDOWN, EMOJI_REPLY, EMOJI_NSFW,
-    EMOJI_NOMBRE_SOSPECHOSO, EMOJI_WARNING,
+    EMOJI_NOMBRE_SOSPECHOSO, EMOJI_WARNING, EMOJI_LUPA,
 )
 from core.utils import safe_remove_loading, safe_add_reaction, safe_send, dominio_en_whitelist, url_es_imagen, es_imagen, verificar_nombre, expandir_url, tiene_doble_extension, descargar_url_segura, clave_analisis, vuelo, SIN_RESPUESTA, comprobar_antispam, check_vt_user_limit, PATRON_URL_D, limpiar_url
 from core import state
 from core import filetypes as F
 from core import veredictos
 from core.filetypes import CABECERA_BYTES
-from core.phishing import detectar as detectar_phishing
+from core.phishing import (
+    detectar as detectar_phishing, nombre_marca, traducir_razon as traducir_razon_phishing,
+)
 from core.cache import get_from_cache_mem, set_cache_mem
 from core.database import (
     obtener_analisis_db, obtener_datos_analisis, guardar_analisis_db,
@@ -39,6 +41,8 @@ from core.guild_config import (
 from core.senales import Elemento, Senales, desde_tuplas
 from core.aviso import debe_enviar_embed, reacciones_activas
 from core.reacciones import ReactionController, resolver_reaccion
+from core.i18n import t, idioma_de_config
+from core.analisis_extra import analizar_url_extra, analizar_archivo_extra
 from ui import embed as emb
 
 log = logging.getLogger("handler")
@@ -103,6 +107,8 @@ class UrlResult(NamedTuple):
     elemento_id: str
     ya_logueado: bool
     redireccion: Optional[str] = None
+    detalle: Optional[str] = None
+    marca: Optional[str] = None
 
     @property
     def es_redireccion(self) -> bool:
@@ -143,33 +149,40 @@ def _motivo_de_borrado_fallido(message: discord.Message) -> str:
 async def _construir_embed_unificado(
     message: discord.Message,
     senales: Senales,
+    idioma: str = "es",
 ) -> discord.Embed:
     """Construye UN embed con toda la información disponible."""
     elementos = senales.elementos
     total = len(elementos)
+    lang = idioma
 
     veredictos_efectivos = senales.veredictos
     if not veredictos_efectivos and senales.whitelist_omitidos:
         veredictos_efectivos = [Veredicto.IGNORADO]
     peor = veredictos.peor(veredictos_efectivos)
-    color, titulo_texto = peor.color, peor.titulo
+    color = peor.color
+    titulo_texto = t(f"verdict.{peor.value}.title", lang)
+    if titulo_texto.startswith("verdict."):
+        titulo_texto = peor.titulo
 
     conteo = Counter(e.veredicto for e in elementos)
 
-    sufijo = "elemento analizado" if total == 1 else "elementos analizados"
-    desc = f"**{total}** {sufijo} en el mensaje de {message.author.mention}:\n"
+    clave_cuenta = "live.count_one" if total == 1 else "live.count_many"
+    desc = t(clave_cuenta, lang, total=total, author=message.author.mention) + "\n"
     for v in ORDEN_CONTADORES:
         n = conteo.get(v, 0)
         if n or v is Veredicto.SEGURO:
-            desc += f"{v.emoji} {v.contador}: **{n}**\n"
+            contador = t(f"verdict.{v.value}.counter", lang)
+            if contador.startswith("verdict."):
+                contador = v.contador
+            desc += f"{v.emoji} {contador}: **{n}**\n"
     if senales.omitidos:
-        desc += (f"{EMOJI_COOLDOWN} **{senales.omitidos}** archivo(s) omitido(s) "
-                 f"(límite {MAX_ADJUNTOS_POR_MENSAJE} por mensaje)\n")
+        desc += t("live.omitted", lang, emoji=EMOJI_COOLDOWN, n=senales.omitidos,
+                  max=MAX_ADJUNTOS_POR_MENSAJE) + "\n"
     if senales.cooldown:
-        desc += f"{EMOJI_COOLDOWN} Se alcanzó el límite de análisis: no se revisaron los enlaces\n"
+        desc += t("live.cooldown", lang, emoji=EMOJI_COOLDOWN) + "\n"
     if senales.whitelist_omitidos:
-        desc += (f"{EMOJI_WHITELIST} **{senales.whitelist_omitidos}** enlace(s) permitido(s) "
-                 "por tu lista de confianza, no analizados")
+        desc += t("live.whitelist", lang, emoji=EMOJI_WHITELIST, n=senales.whitelist_omitidos)
 
     embed = emb.aviso(titulo_texto, desc.rstrip("\n"), color=color,
                   icono=emb.EMOJI_SHIELD, con_pie=False)
@@ -182,13 +195,20 @@ async def _construir_embed_unificado(
 
     def _extra_url(e: Elemento) -> str:
         if e.veredicto is Veredicto.MALICIOSO:
-            return f"{e.mal} detecci{'ón' if e.mal == 1 else 'ones'}"
+            clave = "live.detections_one" if e.mal == 1 else "live.detections_many"
+            return t(clave, lang, n=e.mal)
         if e.veredicto is Veredicto.SOSPECHOSO:
-            return "sospechoso"
+            return t("live.suspicious", lang)
         if e.veredicto is Veredicto.PHISHING:
-            return e.detalle_contenido or "suplanta una marca"
+            marca = (e.modelos or {}).get("marca")
+            if marca:
+                texto = t("live.phishing_brand", lang, marca=nombre_marca(marca))
+                if e.detalle_contenido:
+                    texto += f" — {e.detalle_contenido}"
+                return texto
+            return e.detalle_contenido or t("live.phishing_generic", lang)
         if e.veredicto is Veredicto.ERROR:
-            return _motivo_de_error(e.modelos)
+            return _motivo_de_error(e.modelos, lang)
         return ""
 
     urls = [e for e in elementos if e.tipo == "url"]
@@ -200,12 +220,13 @@ async def _construir_embed_unificado(
                 etiqueta = emb.enlace_informe(e.vt_link)
                 extra = f"{extra} · {etiqueta}" if extra else etiqueta
             lineas.append(_linea(e, extra))
-        embed.add_field(name=f"{EMOJI_LINK} URLs", value="\n".join(lineas)[:1024], inline=False)
+        embed.add_field(name=f"{EMOJI_LINK} {t('live.field.urls', lang)}",
+                        value="\n".join(lineas)[:1024], inline=False)
 
     imgs_url = [e for e in elementos if e.tipo == "image_url"]
     if imgs_url:
-        lineas = [_linea(e, e.detalle_contenido) for e in imgs_url]
-        embed.add_field(name=f"{EMOJI_NSFW} Imágenes (URL)",
+        lineas = [_linea(e, _extra_img_url(e, lang)) for e in imgs_url]
+        embed.add_field(name=f"{EMOJI_NSFW} {t('live.field.images_url', lang)}",
                         value="\n".join(lineas)[:1024], inline=False)
 
     imgs = [e for e in elementos if e.tipo == "image"]
@@ -213,15 +234,18 @@ async def _construir_embed_unificado(
         lineas = []
         for e in imgs:
             if e.veredicto in (Veredicto.NSFW, Veredicto.RESTRINGIDO):
-                extra = e.detalle_contenido or e.veredicto.titulo
+                extra = e.detalle_contenido or t(f"verdict.{e.veredicto.value}.title", lang)
+                if extra.startswith("verdict."):
+                    extra = e.veredicto.titulo
             elif e.veredicto is Veredicto.MALICIOSO:
-                extra = f"{e.mal} detecci{'ón' if e.mal == 1 else 'ones'} de malware"
+                clave = "live.malware_one" if e.mal == 1 else "live.malware_many"
+                extra = t(clave, lang, n=e.mal)
             elif e.veredicto is Veredicto.SOSPECHOSO:
-                extra = "sospechoso"
+                extra = t("live.suspicious", lang)
             elif e.veredicto is Veredicto.ERROR:
-                extra = _motivo_de_error(e.modelos)
+                extra = _motivo_de_error(e.modelos, lang)
             else:
-                extra = "imagen"
+                extra = t("live.image", lang)
 
             vt_link = e.modelos.get("vt_link")
             if vt_link and e.veredicto in (Veredicto.MALICIOSO, Veredicto.SOSPECHOSO):
@@ -229,11 +253,11 @@ async def _construir_embed_unificado(
 
             linea = _linea(e, extra)
             if e.modelos.get("vt_omitido"):
-                linea += f"\n   {EMOJI_REPLY} Sin comprobar en VirusTotal"
+                linea += f"\n   {EMOJI_REPLY} {t('live.vt_unchecked', lang)}"
             if e.hay_senal_de_nombre:
-                linea += _avisos_de_nombre(e)
+                linea += _avisos_de_nombre(e, lang)
             lineas.append(linea)
-        embed.add_field(name=f"{EMOJI_FILE} Imágenes (adjuntas)",
+        embed.add_field(name=f"{EMOJI_FILE} {t('live.field.images_attached', lang)}",
                         value="\n".join(lineas)[:1024], inline=False)
 
     archivos = [e for e in elementos if e.tipo == "file"]
@@ -241,65 +265,105 @@ async def _construir_embed_unificado(
         lineas = []
         for e in archivos:
             if e.veredicto is Veredicto.MALICIOSO:
-                extra = f"{e.mal} detecci{'ón' if e.mal == 1 else 'ones'}"
+                clave = "live.detections_one" if e.mal == 1 else "live.detections_many"
+                extra = t(clave, lang, n=e.mal)
             elif e.veredicto is Veredicto.SOSPECHOSO:
-                extra = "sospechoso"
+                extra = t("live.suspicious", lang)
             elif e.veredicto is Veredicto.ERROR:
-                extra = _motivo_de_error(e.modelos)
+                extra = _motivo_de_error(e.modelos, lang)
             else:
-                extra = "limpio"
+                extra = t("live.clean", lang)
             linea = _linea(e, extra)
             if e.hay_senal_de_nombre:
-                linea += _avisos_de_nombre(e)
+                linea += _avisos_de_nombre(e, lang)
             lineas.append(linea)
-        embed.add_field(name=f"{EMOJI_FILE} Archivos", value="\n".join(lineas)[:1024], inline=False)
+        embed.add_field(name=f"{EMOJI_FILE} {t('live.field.files', lang)}",
+                        value="\n".join(lineas)[:1024], inline=False)
 
     redirecciones = [e for e in urls if e.redireccion]
     if redirecciones:
         lineas = [f"`{e.nombre}`\n→ `{e.redireccion}`" for e in redirecciones]
-        etiqueta = "Redirección" if len(redirecciones) == 1 else "Redirecciones"
-        embed.add_field(name=f"{EMOJI_REPLY} {etiqueta}",
+        clave = "live.field.redirection_one" if len(redirecciones) == 1 else "live.field.redirection_many"
+        embed.add_field(name=f"{EMOJI_REPLY} {t(clave, lang)}",
                         value="\n".join(lineas)[:1024], inline=False)
 
-    return emb.pie(embed, f"Análisis de mensaje · {total} elemento{'s' if total != 1 else ''}")
+    senales_extra = _lineas_de_senales(elementos, lang)
+    if senales_extra:
+        embed.add_field(
+            name=f"{EMOJI_LUPA} {t('live.field.signals', lang)}",
+            value="\n".join(senales_extra)[:1024],
+            inline=False,
+        )
+
+    clave_pie = "live.footer_one" if total == 1 else "live.footer_many"
+    return emb.pie(embed, t(clave_pie, lang, n=total))
+
+
+def _extra_img_url(e: Elemento, lang: str) -> str:
+    if e.veredicto is Veredicto.ERROR:
+        if e.detalle_contenido == "too_large":
+            return t("reason.too_large", lang, max=MAX_IMAGE_SIZE / 1_048_576)
+        return e.detalle_contenido or _motivo_de_error({}, lang)
+    if e.veredicto is Veredicto.NSFW or e.veredicto is Veredicto.RESTRINGIDO:
+        return e.detalle_contenido or t(f"verdict.{e.veredicto.value}.title", lang)
+    return e.detalle_contenido or ""
+
+
+def _lineas_de_senales(elementos: list[Elemento], lang: str) -> list[str]:
+    """Señales adicionales (acortadores, estafas, extensiones peligrosas…)."""
+    lineas: list[str] = []
+    vistos: set[str] = set()
+    for e in elementos:
+        if e.tipo in ("url", "image_url"):
+            codigos = analizar_url_extra(e.nombre)
+        elif e.tipo == "file":
+            codigos = analizar_archivo_extra(e.nombre)
+        else:
+            codigos = analizar_archivo_extra(e.nombre) if e.tipo == "image" else []
+        for codigo in codigos:
+            clave = f"extra.signal.{codigo}"
+            nombre = t(clave, lang)
+            if nombre == clave:
+                continue
+            marca = (e.nombre, nombre)
+            if marca in vistos:
+                continue
+            vistos.add(marca)
+            texto = t(f"live.signal.{codigo}", lang)
+            lineas.append(t("live.signals_value", lang, emoji=e.veredicto.emoji,
+                            nombre=nombre, texto=texto))
+    return lineas
 
 def _veredicto_de_contenido(config: dict, models: dict) -> tuple[Veredicto, float, str]:
     """Veredicto de contenido de una imagen, con los umbrales de SU servidor."""
     return evaluar_contenido(models, config.get("_umbrales"))
 
-def _motivo_de_error(modelos: Optional[dict]) -> str:
+def _motivo_de_error(modelos: Optional[dict], idioma: str = "es") -> str:
     """Texto legible para un elemento que no se pudo comprobar."""
     if not modelos:
-        return "no se pudo comprobar"
+        return t("reason.unknown", idioma)
     motivo = modelos.get("error")
     if not motivo:
-        return "no se pudo comprobar"
-    legibles = {
-        "too_large": (
-            f"demasiado grande para analizarlo ({modelos['tamano'] / 1_048_576:.1f} MB, "
-            f"el máximo son {MAX_IMAGE_SIZE / 1_048_576:.0f} MB)"
-            if modelos.get("tamano") else
-            f"demasiado grande para analizarlo (el máximo son "
-            f"{MAX_IMAGE_SIZE / 1_048_576:.0f} MB)"
-        ),
-        "sin_claves": "análisis de contenido no configurado",
-        "sin_cuota": "cuota de la API agotada",
-        "sin_bytes": "no se pudo leer el archivo",
-        "sin_modelos": "la API no devolvió resultados",
-        "modelo_no_disponible": "modelos no disponibles en la cuenta",
-        "error_http": "error de la API de análisis",
-        "error_excepcion": "error inesperado en el análisis",
-    }
-    base = legibles.get(str(motivo), str(motivo))
+        return t("reason.unknown", idioma)
+    max_mb = MAX_IMAGE_SIZE / 1_048_576
+    clave = f"reason.{motivo}"
+    legible = t(clave, idioma)
+    if legible == clave:
+        legible = str(motivo)
+    elif motivo == "too_large":
+        if modelos.get("tamano"):
+            legible = t("reason.too_large_size", idioma,
+                        mb=modelos["tamano"] / 1_048_576, max=max_mb)
+        else:
+            legible = t("reason.too_large", idioma, max=max_mb)
     detalle = modelos.get("detalle")
-    return f"{base} ({detalle})" if detalle else base
+    return f"{legible} ({detalle})" if detalle else legible
 
-def _avisos_de_nombre(elemento: Elemento) -> str:
+def _avisos_de_nombre(elemento: Elemento, idioma: str = "es") -> str:
     """Líneas de aviso sobre el nombre del archivo."""
     texto = ""
     if elemento.doble_extension:
-        texto += (f"\n   {EMOJI_NOMBRE_SOSPECHOSO} Doble extensión: el nombre del "
-                  f"archivo esconde la real")
+        texto += f"\n   {EMOJI_NOMBRE_SOSPECHOSO} {t('live.double_extension', idioma)}"
     if elemento.aviso_mime:
         texto += f"\n   {EMOJI_NOMBRE_SOSPECHOSO} {elemento.aviso_mime}"
     return texto
@@ -676,6 +740,8 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
                     log.info(f"PHISHING → {url} :: {veredicto.razon}")
                     urls_sospechosas.append(UrlResult(
                         url, "phishing", 0, None, f"phish:{url}", True, None,
+                        traducir_razon_phishing(veredicto, idioma_de_config(config)),
+                        getattr(veredicto, "marca", None),
                     ))
                 else:
                     urls_limpias.append(url)
@@ -963,7 +1029,7 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
                 f"{motivo_borrado} ({type(e).__name__}: {e})"
             )
 
-    embed = await _construir_embed_unificado(message, senales)
+    embed = await _construir_embed_unificado(message, senales, idioma_de_config(config))
 
     if debe_enviar_embed(senales, config):
         await safe_send(message, embed, reference=message)
@@ -993,14 +1059,15 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
         if motivo_borrado:
             canal_log = state.bot.get_channel(log_channel_id) if state.bot else None
             if canal_log is not None:
+                idioma_guild = idioma_de_config(config)
                 aviso = emb.aviso(
-                    "El bot no ha podido cumplir el modo estricto",
+                    t("live.delete_fail_title", idioma_guild),
                     motivo_borrado,
                     icono=EMOJI_WARNING,
                     con_pie=False,
                 )
                 if origen:
-                    aviso.add_field(name="Origen", value=origen, inline=False)
+                    aviso.add_field(name=t("live.origin", idioma_guild), value=origen, inline=False)
                 try:
                     await canal_log.send(embed=aviso)
                 except discord.errors.Forbidden:

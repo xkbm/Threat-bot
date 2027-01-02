@@ -168,6 +168,15 @@ async def update_stats(guild_id: Optional[int], tipo: str) -> None:
         else:
             log.warning(f"Tipo de análisis desconocido en update_stats: {tipo!r}")
             global_stats["errores"] += 1
+    if guild_id is not None:
+        from core.database import incrementar_stat_guild_db
+        clave_guild = {
+            "seguro": "seguros", "sospechoso": "sospechosos", "malicioso": "maliciosos",
+            "nsfw": "nsfw", "restringido": "restringidos", "phishing": "phishing",
+            "ignorado": "ignorados", "error": "errores",
+        }.get(tipo, "errores")
+        await incrementar_stat_guild_db(guild_id, "total_analisis")
+        await incrementar_stat_guild_db(guild_id, clave_guild)
     log.debug(f"STATS UPDATE → guild={guild_id} tipo={tipo} total={global_stats['total_analisis']}")
 
 async def registrar_infraccion(guild_id: int, user_id: int, elemento_id: str) -> int:

@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
+from core.i18n import IDIOMAS
+
 GENERAL = "general"
 AVISO = "aviso"
 CONTENIDO = "contenido"
@@ -146,6 +148,8 @@ ESQUEMA: tuple[Clave, ...] = (
     Clave("log_channel_id", "int", GENERAL, "Canal de registro", None,
           ayuda="Canal donde se guarda una copia de cada aviso. Déjalo vacío para no "
                 "usar canal de registro."),
+    _e("language", GENERAL, "Idioma del bot", "es", list(IDIOMAS),
+       "Idioma de las respuestas y avisos del bot en este servidor."),
     Clave("avisar_todo", "bool", AVISO, "Avisar de todo", True,
           afirmativa=True,
           ayuda="Interruptor general. Desactivado, no envía ningún aviso, tampoco "

@@ -1,17 +1,44 @@
 ---
 import Icon from './Icon.astro';
 import { DISCORD_INVITE, TOPGG_URL } from '../lib/links';
+import {
+  DEFAULT_LANG,
+  LANGS,
+  LANG_NAMES,
+  LANG_SHORT,
+  homePath,
+  localizedPath,
+  type Lang,
+} from '../i18n/config';
+import { layoutUi } from '../i18n/ui';
+
+export interface Props {
+  lang?: Lang;
+}
+
+const { lang = DEFAULT_LANG } = Astro.props;
+const ui = layoutUi[lang];
+const homeHref = homePath(lang);
 
 const links = [
-  { href: '/#threats', label: 'Amenazas' },
-  { href: '/#demo', label: 'Demo' },
-  { href: '/#stack', label: 'Análisis' },
-  { href: '/#faq', label: 'Preguntas' },
+  { href: `${homeHref}#threats`, label: ui.nav.threats },
+  { href: `${homeHref}#demo`, label: ui.nav.demo },
+  { href: `${homeHref}#stack`, label: ui.nav.stack },
+  { href: `${homeHref}#faq`, label: ui.nav.faq },
 ];
+
+const pathname = Astro.url.pathname;
+const langLinks = LANGS.map((l) => ({
+  lang: l,
+  name: LANG_NAMES[l],
+  short: LANG_SHORT[l],
+  href: localizedPath(l, pathname),
+  current: l === lang,
+}));
 ---
 
 <!-- Escritorio -->
-<nav class="hidden items-center gap-0.5 md:flex" aria-label="Navegación principal">
+<nav class="hidden items-center gap-0.5 md:flex" aria-label={ui.nav.mainNav}>
   {links.map((link) => (
     <a
       href={link.href}
@@ -20,6 +47,35 @@ const links = [
       {link.label}
     </a>
   ))}
+
+  <details class="lang-menu relative">
+    <summary
+      class="nav-link inline-flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-current [&::-webkit-details-marker]:hidden"
+      aria-label={ui.nav.langLabel}
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+      </svg>
+      {LANG_SHORT[lang]}
+    </summary>
+    <div class="absolute right-0 top-full z-50 mt-2 min-w-[168px] rounded-xl border border-night-line bg-night-950 p-1.5 shadow-xl">
+      {langLinks.map((item) => (
+        <a
+          href={item.href}
+          hreflang={item.lang}
+          lang={item.lang}
+          class:list={[
+            'flex items-center justify-between gap-4 rounded-lg px-3 py-2 text-[14px] font-semibold transition-colors duration-150',
+            item.current ? 'bg-night-800 text-night-100' : 'text-night-300 hover:bg-night-800 hover:text-night-100',
+          ]}
+          aria-current={item.current ? 'page' : undefined}
+        >
+          {item.name}
+          <span class="font-mono text-[11px] text-night-500">{item.short}</span>
+        </a>
+      ))}
+    </div>
+  </details>
 </nav>
 
 <div class="hidden items-center gap-2 md:flex">
@@ -28,7 +84,7 @@ const links = [
     target="_blank"
     rel="noopener noreferrer"
     class="nav-link inline-flex h-10 w-10 items-center justify-center rounded-lg text-current"
-    aria-label="Threat en Top.gg"
+    aria-label={ui.nav.topgg}
   >
     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M0 4.3785h7.6215V12H2.329A2.3212 2.3212 0 0 1 .0077 9.6788Zm24 0H8.757v15.243h3.1144a4.5071 4.5071 0 0 0 4.507-4.5071V12h3.1145A4.5073 4.5073 0 0 0 24 7.4929Z"/>
@@ -36,7 +92,7 @@ const links = [
   </a>
   <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-nav btn-sm">
     <Icon name="plus" size="18" />
-    Añadir a Discord
+    {ui.nav.cta}
   </a>
 </div>
 
@@ -45,7 +101,7 @@ const links = [
   id="nav-toggle"
   type="button"
   class="nav-link relative z-[60] inline-flex h-10 w-10 items-center justify-center rounded-lg text-current md:hidden"
-  aria-label="Abrir menú"
+  aria-label={ui.nav.openMenu}
   aria-expanded="false"
   aria-controls="nav-mobile-menu"
 >
@@ -58,10 +114,12 @@ const links = [
   class="fixed inset-0 z-30 hidden bg-night-950 text-night-100 md:hidden"
   role="dialog"
   aria-modal="true"
-  aria-label="Menú de navegación"
+  aria-label={ui.nav.menuLabel}
+  data-open-label={ui.nav.openMenu}
+  data-close-label={ui.nav.closeMenu}
 >
   <div class="flex h-full flex-col overflow-y-auto px-5 pb-10 pt-[88px] sm:px-8">
-    <nav class="flex flex-col border-t border-night-line" aria-label="Navegación móvil">
+    <nav class="flex flex-col border-t border-night-line" aria-label={ui.nav.mobileNav}>
       {links.map((link) => (
         <a
           href={link.href}
@@ -72,10 +130,34 @@ const links = [
         </a>
       ))}
     </nav>
+
+    <div class="mt-8">
+      <p class="text-[13px] font-semibold text-night-500">{ui.nav.langLabel}</p>
+      <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label={ui.nav.langLabel}>
+        {langLinks.map((item) => (
+          <a
+            href={item.href}
+            hreflang={item.lang}
+            lang={item.lang}
+            class:list={[
+              'nav-mobile-lang inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[14px] font-semibold',
+              item.current
+                ? 'border-night-100 bg-night-100 text-night-950'
+                : 'border-night-line text-night-300',
+            ]}
+            aria-current={item.current ? 'page' : undefined}
+          >
+            {item.short}
+            <span class="font-normal text-[12px] opacity-70">{item.name}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+
     <div class="mt-auto flex flex-col gap-2 pt-10">
       <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-night w-full">
         <Icon name="plus" size="18" />
-        Añadir a Discord
+        {ui.nav.cta}
       </a>
       <a
         href={TOPGG_URL}
@@ -83,7 +165,7 @@ const links = [
         rel="noopener noreferrer"
         class="inline-flex h-12 items-center justify-center text-[15px] font-semibold text-night-300 transition-colors duration-150 hover:text-night-100"
       >
-        Ver en Top.gg
+        {ui.nav.topggLink}
       </a>
     </div>
   </div>
@@ -110,7 +192,7 @@ const links = [
       iconOpen.classList.add('hidden');
       iconClose.classList.remove('hidden');
       toggle.setAttribute('aria-expanded', 'true');
-      toggle.setAttribute('aria-label', 'Cerrar menú');
+      toggle.setAttribute('aria-label', overlay.dataset.closeLabel || 'Cerrar menú');
     }
 
     function closeMenu() {
@@ -124,7 +206,7 @@ const links = [
       iconOpen.classList.remove('hidden');
       iconClose.classList.add('hidden');
       toggle.setAttribute('aria-expanded', 'false');
-      toggle.setAttribute('aria-label', 'Abrir menú');
+      toggle.setAttribute('aria-label', overlay.dataset.openLabel || 'Abrir menú');
     }
 
     toggle.addEventListener('click', function (e) {
@@ -137,12 +219,23 @@ const links = [
       link.addEventListener('click', closeMenu);
     });
 
+    overlay.querySelectorAll('.nav-mobile-lang').forEach(function (link) {
+      link.addEventListener('click', closeMenu);
+    });
+
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') closeMenu();
     });
 
     window.addEventListener('resize', function () {
       if (window.innerWidth >= 768 && toggle.getAttribute('aria-expanded') === 'true') closeMenu();
+    });
+
+    // Cerrar el selector de idioma de escritorio al pulsar fuera.
+    document.addEventListener('click', function (e) {
+      document.querySelectorAll('.lang-menu[open]').forEach(function (menu) {
+        if (!menu.contains(e.target)) menu.removeAttribute('open');
+      });
     });
   })();
 </script>

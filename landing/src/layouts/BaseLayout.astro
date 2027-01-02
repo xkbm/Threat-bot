@@ -2,41 +2,83 @@
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import { DISCORD_INVITE, GITHUB_URL, TOPGG_URL } from '../lib/links';
+import {
+  DEFAULT_LANG,
+  LANGS,
+  OG_LOCALE,
+  INTL_TAG,
+  pagePath,
+  homePath,
+  stripLang,
+  hasTranslation,
+  type Lang,
+} from '../i18n/config';
+import { layoutUi } from '../i18n/ui';
 
 export interface Props {
   title?: string;
   description?: string;
   canonical?: string;
   noindex?: boolean;
+  lang?: Lang;
+  /** Ruta base sin prefijo de idioma: `/`, `/privacidad/`, `/terminos/`, `/thanks`. */
+  base?: string;
+  ogImageAlt?: string;
 }
 
 const {
-  title = 'Threat — Bot de seguridad gratis para Discord',
-  description = 'Threat revisa los enlaces, archivos e imágenes de tu servidor de Discord y avisa de phishing, malware o contenido NSFW antes de que nadie haga clic. Gratis.',
-  canonical = Astro.url.pathname,
+  title: titleProp,
+  description: descriptionProp,
+  canonical: canonicalProp,
   noindex = false,
+  lang = DEFAULT_LANG,
+  base,
+  ogImageAlt: ogImageAltProp,
 } = Astro.props;
+
+const ui = layoutUi[lang];
+const title = titleProp ?? ui.siteTitle;
+const description = descriptionProp ?? ui.siteDescription;
+const ogImageAlt = ogImageAltProp ?? ui.ogImageAlt;
+
+const rawCanonical = base ?? canonicalProp ?? Astro.url.pathname;
+const canonicalPath = base ? pagePath(lang, base) : rawCanonical;
+const alternateBase = base ?? (lang === 'es' ? rawCanonical : stripLang(rawCanonical).base);
+
+const SITE = 'https://threatbot.pages.dev';
+const absolute = (path: string) => `${SITE}${path.startsWith('/') ? path : `/${path}`}`;
+
+const translated = hasTranslation(alternateBase);
+const alternates = (translated ? LANGS : (['es'] as const)).map((l) => ({
+  lang: l,
+  href: absolute(translated ? pagePath(l, alternateBase) : alternateBase),
+}));
+const defaultHref = absolute(translated ? pagePath('es', alternateBase) : alternateBase);
+
+const homeHref = homePath(lang);
+const privacyHref = pagePath(lang, '/privacidad/');
+const termsHref = pagePath(lang, '/terminos/');
 
 const siteJsonLd = JSON.stringify({
   '@context': 'https://schema.org',
   '@graph': [
     {
       '@type': 'WebSite',
-      '@id': 'https://threatbot.pages.dev/#website',
+      '@id': `${SITE}/#website`,
       name: 'Threat',
-      url: 'https://threatbot.pages.dev',
-      inLanguage: 'es-ES',
-      description: 'Bot de seguridad gratis para Discord: analiza enlaces, archivos e imágenes y avisa de phishing, malware y contenido NSFW.',
-      publisher: { '@id': 'https://threatbot.pages.dev/#organization' },
+      url: SITE,
+      inLanguage: INTL_TAG[lang],
+      description: ui.footer.tagline,
+      publisher: { '@id': `${SITE}/#organization` },
     },
     {
       '@type': 'Organization',
-      '@id': 'https://threatbot.pages.dev/#organization',
+      '@id': `${SITE}/#organization`,
       name: 'Threat',
-      url: 'https://threatbot.pages.dev',
+      url: SITE,
       logo: {
         '@type': 'ImageObject',
-        url: 'https://threatbot.pages.dev/logo.png',
+        url: `${SITE}/logo.png`,
         width: 512,
         height: 512,
       },
@@ -47,7 +89,7 @@ const siteJsonLd = JSON.stringify({
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -56,23 +98,30 @@ const siteJsonLd = JSON.stringify({
     <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
 
     <title>{title}</title>
-    <link rel="canonical" href={`https://threatbot.pages.dev${canonical}`} />
+    <link rel="canonical" href={absolute(canonicalPath)} />
+    {alternates.map((alt) => (
+      <link rel="alternate" hreflang={alt.lang} href={alt.href} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={defaultHref} />
 
     <meta property="og:site_name" content="Threat" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={`https://threatbot.pages.dev${canonical}`} />
-    <meta property="og:locale" content="es_ES" />
-    <meta property="og:image" content="https://threatbot.pages.dev/ogimage.png" />
+    <meta property="og:url" content={absolute(canonicalPath)} />
+    <meta property="og:locale" content={OG_LOCALE[lang]} />
+    {LANGS.filter((l) => l !== lang).map((l) => (
+      <meta property="og:locale:alternate" content={OG_LOCALE[l]} />
+    ))}
+    <meta property="og:image" content={`${SITE}/ogimage.png`} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Threat: tu servidor no hace clic a ciegas. Bot de seguridad gratis para Discord." />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content="https://threatbot.pages.dev/ogimage.png" />
-    <meta name="twitter:image:alt" content="Threat: tu servidor no hace clic a ciegas. Bot de seguridad gratis para Discord." />
+    <meta name="twitter:image" content={`${SITE}/ogimage.png`} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" href="/favicon.png" />
@@ -82,11 +131,11 @@ const siteJsonLd = JSON.stringify({
     <slot name="head" />
   </head>
   <body class="bg-night-900 font-sans text-night-200 antialiased">
-    <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+    <a href="#main-content" class="skip-link">{ui.skip}</a>
 
     <header id="site-header" class="site-header">
       <div class="mx-auto flex h-[72px] w-full max-w-[1240px] items-center justify-between gap-6 px-5 sm:px-8">
-        <a href="/" class="relative z-40 flex shrink-0 items-center gap-3" aria-label="Threat, inicio">
+        <a href={homeHref} class="relative z-40 flex shrink-0 items-center gap-3" aria-label={ui.homeLabel}>
           <img
             src="/logo.svg"
             alt=""
@@ -97,7 +146,7 @@ const siteJsonLd = JSON.stringify({
           <span class="display text-[23px] leading-none">Threat</span>
         </a>
         <div class="flex items-center gap-1 sm:gap-2">
-          <Nav />
+          <Nav lang={lang} />
         </div>
       </div>
     </header>
@@ -110,7 +159,7 @@ const siteJsonLd = JSON.stringify({
       <div class="mx-auto w-full max-w-[1240px] px-5 py-14 sm:px-8 sm:py-16">
         <div class="grid grid-cols-1 gap-10 sm:grid-cols-[1.5fr_1fr_1fr] sm:gap-8">
           <div class="flex flex-col items-start gap-4">
-            <a href="/" class="flex items-center gap-3 text-night-300" aria-label="Threat, inicio">
+            <a href={homeHref} class="flex items-center gap-3 text-night-300" aria-label={ui.homeLabel}>
               <img
                 src="/logo.svg"
                 alt=""
@@ -121,29 +170,29 @@ const siteJsonLd = JSON.stringify({
               <span class="display text-[24px] leading-none text-night-100">Threat</span>
             </a>
             <p class="max-w-[19rem] text-[15px] leading-[1.6] text-night-400">
-              Enlaces, archivos e imágenes revisados antes de que nadie haga clic en tu servidor de Discord.
+              {ui.footer.tagline}
             </p>
           </div>
 
-          <nav class="flex flex-col items-start gap-3" aria-label="Producto">
-            <span class="text-sm font-semibold text-night-100">Producto</span>
-            <a href="/#threats" class="footer-link">Amenazas</a>
-            <a href="/#demo" class="footer-link">Demo</a>
-            <a href="/#stack" class="footer-link">Análisis</a>
-            <a href="/#faq" class="footer-link">Preguntas frecuentes</a>
+          <nav class="flex flex-col items-start gap-3" aria-label={ui.footer.product}>
+            <span class="text-sm font-semibold text-night-100">{ui.footer.product}</span>
+            <a href={`${homeHref}#threats`} class="footer-link">{ui.footer.threats}</a>
+            <a href={`${homeHref}#demo`} class="footer-link">{ui.footer.demo}</a>
+            <a href={`${homeHref}#stack`} class="footer-link">{ui.footer.stack}</a>
+            <a href={`${homeHref}#faq`} class="footer-link">{ui.footer.faq}</a>
           </nav>
 
-          <nav class="flex flex-col items-start gap-3" aria-label="Legal">
-            <span class="text-sm font-semibold text-night-100">Legal</span>
-            <a href="/privacidad/" class="footer-link">Privacidad</a>
-            <a href="/terminos/" class="footer-link">Términos</a>
-            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" class="footer-link">Código en GitHub</a>
+          <nav class="flex flex-col items-start gap-3" aria-label={ui.footer.legal}>
+            <span class="text-sm font-semibold text-night-100">{ui.footer.legal}</span>
+            <a href={privacyHref} class="footer-link">{ui.footer.privacy}</a>
+            <a href={termsHref} class="footer-link">{ui.footer.terms}</a>
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" class="footer-link">{ui.footer.code}</a>
           </nav>
         </div>
 
         <div class="mt-12 flex flex-col gap-4 border-t border-night-line pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p class="text-sm text-night-500">
-            &copy; {new Date().getFullYear()} Threat. Código abierto bajo AGPL-3.0.
+            &copy; {new Date().getFullYear()} Threat. {ui.footer.copyright}
           </p>
           <div class="-mr-2 flex items-center gap-1 text-night-400">
             <a
@@ -151,7 +200,7 @@ const siteJsonLd = JSON.stringify({
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-night-800 hover:text-night-100"
-              aria-label="Threat en GitHub"
+              aria-label={ui.footer.githubAria}
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
@@ -162,7 +211,7 @@ const siteJsonLd = JSON.stringify({
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-night-800 hover:text-night-100"
-              aria-label="Threat en Top.gg"
+              aria-label={ui.footer.topggAria}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M0 4.3785h7.6215V12H2.329A2.3212 2.3212 0 0 1 .0077 9.6788Zm24 0H8.757v15.243h3.1144a4.5071 4.5071 0 0 0 4.507-4.5071V12h3.1145A4.5073 4.5073 0 0 0 24 7.4929Z"/>
@@ -173,7 +222,7 @@ const siteJsonLd = JSON.stringify({
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-night-800 hover:text-night-100"
-              aria-label="Añadir Threat a Discord"
+              aria-label={ui.footer.discordAria}
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 5v14"/><path d="M5 12h14"/>

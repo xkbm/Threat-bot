@@ -1,0 +1,580 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { DISCORD_INVITE, GITHUB_URL } from '../lib/links';
+import { homePath, INTL_TAG, type Lang } from '../i18n/config';
+import { homeContent, DEMO_URLS } from '../i18n/ui';
+
+export interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const c = homeContent[lang];
+const homeHref = homePath(lang);
+const pageUrl = `https://threatbot.pages.dev${homeHref}`;
+
+const faqJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  inLanguage: INTL_TAG[lang],
+  mainEntity: c.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+});
+
+const appJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Threat',
+  alternateName: 'Threat Bot',
+  applicationCategory: 'SecurityApplication',
+  applicationSubCategory: c.appSubCategory,
+  operatingSystem: 'Discord',
+  description: c.appDescription,
+  url: pageUrl,
+  image: 'https://threatbot.pages.dev/ogimage.png',
+  inLanguage: INTL_TAG[lang],
+  isAccessibleForFree: true,
+  offers: {
+    '@type': 'Offer',
+    price: 0,
+    priceCurrency: 'EUR',
+  },
+  sameAs: [GITHUB_URL, 'https://top.gg/bot/1038186932456390726'],
+  publisher: { '@id': 'https://threatbot.pages.dev/#organization' },
+});
+
+const EMOJI_IMG: Record<string, string> = {
+  '{CHECK}': '<img src="/emoji-check.png" class="emoji" width="16" height="16" alt="" />',
+  '{WARN}': '<img src="/emoji-warn.png" class="emoji" width="16" height="16" alt="" />',
+  '{NSFW}': '<img src="/emoji-nsfw.png" class="emoji" width="16" height="16" alt="" />',
+};
+const fill = (html: string) =>
+  html
+    .replaceAll('{CHECK}', EMOJI_IMG['{CHECK}'])
+    .replaceAll('{WARN}', EMOJI_IMG['{WARN}'])
+    .replaceAll('{NSFW}', EMOJI_IMG['{NSFW}']);
+
+const scenarioEmojis = ['/emoji-warn.png', '/emoji-nsfw.png', '/emoji-check.png', '/emoji-whitelist.png'];
+const scenarioColors = ['rgb(234, 88, 12)', 'rgb(225, 29, 72)', 'rgb(52, 211, 153)', 'rgb(255, 255, 255)'];
+const scenarioTipos = ['malicioso', 'nsfw', 'seguro', 'whitelist'];
+const scenarioTitles = [c.verdicts[0].title, c.verdicts[1].title, c.verdicts[2].title, ''];
+const scenarioDescs = [
+  fill(c.descMalHtml),
+  fill(c.descNsfwHtml),
+  fill(c.descSafeHtml),
+  '',
+];
+
+const scriptData = {
+  scenarios: c.scenarios.map((s, i) => ({
+    url: DEMO_URLS[i],
+    titulo: scenarioTitles[i],
+    emoji: scenarioEmojis[i],
+    borderColor: scenarioColors[i],
+    tipo: scenarioTipos[i],
+    conv: s.conv,
+    desc: scenarioDescs[i],
+  })),
+  labels: {
+    detOne: c.mockDetOne,
+    detOther: c.mockDetOther,
+    report: c.mockReport,
+    nsfwDetail: fill(c.nsfwDetailHtml),
+  },
+};
+const scriptDataJson = JSON.stringify(scriptData).replace(/</g, '\\u003c');
+
+const mockAll = fill(c.mockAnalyzedHtml);
+---
+
+<BaseLayout
+  lang={lang}
+  base="/"
+  title={c.metaTitle}
+  description={c.metaDescription}
+  ogImageAlt={c.ogImageAlt}
+>
+  <script type="application/ld+json" set:html={appJsonLd} />
+  <script type="application/ld+json" set:html={faqJsonLd} />
+
+  <!-- Portada: noche calida y el embed real en primer plano, con el color solo en el veredicto -->
+  <section class="relative overflow-hidden border-b border-night-line bg-night-900 pb-16 pt-8 sm:pb-20 sm:pt-12 lg:flex lg:min-h-[calc(100svh-72px)] lg:items-center lg:pb-24 lg:pt-14">
+    <div class="mx-auto grid w-full max-w-[1240px] items-center gap-x-10 gap-y-16 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.58fr)_minmax(0,1fr)]">
+      <div class="min-w-0">
+        <h1 class="display text-[clamp(46px,5.6vw,78px)] leading-[0.93] text-night-100" set:html={c.heroHtml} />
+        <p class="mt-6 max-w-[540px] text-[17px] leading-[1.6] text-night-300 sm:text-[19px]">
+          {c.heroSub}
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-night btn-lg">
+            <Icon name="plus" size="18" />
+            {c.ctaAdd}
+          </a>
+          <a href="#demo" class="link-ink">
+            {c.heroAlert}
+            <Icon name="arrow-down" size="18" />
+          </a>
+        </div>
+        <p class="mt-5 text-[14px] font-medium text-night-400" set:html={c.heroNoteHtml} />
+      </div>
+
+      <div class="relative mx-auto w-full max-w-[460px] pb-[10px] pr-[10px] lg:mx-0 lg:max-w-[440px] lg:justify-self-end">
+        <div class="alert-card ml-auto">
+          <div class="flex items-center gap-3">
+            <img src="/logo.svg" alt="" width="36" height="36" class="h-9 w-9" />
+            <span class="text-[15px] font-semibold text-night-100">Threat</span>
+            <span class="app-badge">APP</span>
+            <span class="ml-auto font-mono text-[11px] text-night-500">{c.mockToday}</span>
+          </div>
+
+          <div class="embed mt-3">
+            <div class="embed-title">
+              <img src="/emoji-warn.png" alt="" width="16" height="16" class="emoji" />
+              {c.verdicts[0].title}
+            </div>
+            <p class="embed-desc">
+              <Fragment set:html={mockAll} /><br />
+              <img src="/emoji-check.png" alt="" width="16" height="16" class="emoji" /> {c.mockSafeLabel}: <strong>0</strong><br />
+              <img src="/emoji-warn.png" alt="" width="16" height="16" class="emoji" /> {c.mockMaliciousLabel}: <strong>1</strong>
+            </p>
+            <div class="embed-field">
+              <p class="embed-field-name">
+                <img src="/emoji-link.png" alt="" width="16" height="16" class="emoji" /> {c.mockUrls}
+              </p>
+              <p class="embed-url">
+                <img src="/emoji-warn.png" alt="" width="16" height="16" class="emoji" /><code>https://free-nitro.download/claim</code>
+                <span class="whitespace-nowrap">— <span id="hero-detections" data-count="14">14</span> {c.mockDetOther}</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Los cuatro veredictos: tabla editorial con los colores reales del bot -->
+  <section id="threats" class="bg-night-900 px-5 py-20 sm:px-8 sm:py-24 lg:py-32">
+    <div class="mx-auto max-w-[1240px]">
+      <div class="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
+        <h2 class="display text-[clamp(36px,4.8vw,62px)] leading-[0.96] text-night-100 lg:col-span-7">
+          {c.verdictsTitle}
+        </h2>
+        <p class="max-w-[440px] text-[17px] leading-[1.6] text-night-300 lg:col-span-5 lg:justify-self-end">
+          {c.verdictsIntro}
+        </p>
+      </div>
+
+      <div class="mt-12 border-t border-night-line sm:mt-16">
+        {c.verdicts.map((v) => (
+          <article class="grid gap-x-8 gap-y-3 border-b border-night-line py-7 sm:grid-cols-[136px_minmax(0,1fr)] lg:grid-cols-[150px_minmax(0,1.2fr)_minmax(0,0.7fr)] lg:py-8">
+            <span class:list={['verdict-chip justify-self-start', v.tone]}>{v.chip}</span>
+            <div>
+              <h3 class="display text-[clamp(23px,2.4vw,31px)] leading-[1.05] text-night-100">{v.title}</h3>
+              <p class="mt-2 max-w-[580px] text-[16px] leading-[1.6] text-night-300">{v.desc}</p>
+            </div>
+            <p class="text-[15px] leading-[1.45] font-semibold text-night-100 lg:pt-1.5">
+              <span class="mb-0.5 block text-[13px] font-medium text-night-500">{c.inChannel}</span>
+              {v.action}
+            </p>
+          </article>
+        ))}
+      </div>
+
+      <div class="mt-12 grid gap-8 lg:grid-cols-12 lg:gap-10">
+        <p class="text-[20px] leading-[1.45] text-night-100 sm:text-[25px] lg:col-span-8" set:html={c.warningHighlightHtml} />
+        <p class="text-[16px] leading-[1.65] text-night-300 lg:col-span-4" set:html={c.warningExtraHtml} />
+      </div>
+    </div>
+  </section>
+
+  <!-- Demo: la banda del canal. El unico fondo oscuro, donde Discord vive de verdad -->
+  <section id="demo" class="bg-night-950 px-5 py-20 text-night-300 sm:px-8 sm:py-24 lg:py-32">
+    <div class="mx-auto max-w-[1240px]">
+      <div class="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
+        <h2 class="display text-[clamp(36px,4.8vw,62px)] leading-[0.96] text-night-100 lg:col-span-7">
+          {c.demoTitle}
+        </h2>
+        <p class="max-w-[440px] text-[17px] leading-[1.6] text-night-400 lg:col-span-5 lg:justify-self-end">
+          {c.demoIntro}
+        </p>
+      </div>
+
+      <div class="mt-12 grid gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-start lg:gap-14">
+        <div>
+          <p class="text-[14px] font-semibold text-night-400">{c.chooseExample}</p>
+          <div class="mt-3 border-t border-night-line" role="group" aria-label={c.demoGroupAria}>
+            {c.scenarios.map((s, i) => (
+              <button
+                type="button"
+                class="scenario block w-full border-b border-night-line px-4 py-5 text-left"
+                data-scenario={i}
+                aria-pressed={i === 0 ? 'true' : 'false'}
+              >
+                <span class="flex flex-wrap items-baseline gap-x-3">
+                  <span class="text-[16px] font-semibold text-night-100">{s.label}</span>
+                  <span class="font-mono text-[11px] text-night-500">21:03</span>
+                </span>
+                <span class="mt-1 block text-[15px] leading-[1.55] text-night-400" set:html={s.descHtml} />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div id="demo-chat" class="channel w-full max-w-[560px] lg:sticky lg:top-24 lg:justify-self-end" aria-label={c.demoChatAria}>
+          <div class="flex items-center justify-between border-b border-night-line px-5 py-4">
+            <span class="inline-flex items-center gap-2 text-[15px] font-semibold text-night-200">
+              <Icon name="hashtag" size="16" class="text-night-500" />
+              general
+            </span>
+            <span class="text-[13px] text-night-500">{c.textChannel}</span>
+          </div>
+
+          <div class="min-h-[400px] space-y-5 px-5 py-5">
+            <div id="demo-msg-1" class="step flex gap-3">
+              <span class="demo-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-night-700 text-[13px] font-semibold text-night-100" aria-hidden="true">C</span>
+              <div class="min-w-0">
+                <div class="flex items-baseline gap-2">
+                  <span class="demo-author text-[15px] font-semibold text-night-100">Carlos</span>
+                  <span class="font-mono text-[11px] text-night-500">21:03</span>
+                </div>
+                <p class="demo-text mt-0.5 text-[15px] leading-[1.5] text-night-300">{c.scenarios[0].conv}</p>
+              </div>
+            </div>
+
+            <div id="demo-msg-2" class="step flex gap-3">
+              <span class="demo-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-night-700 text-[13px] font-semibold text-night-100" aria-hidden="true">L</span>
+              <div class="min-w-0">
+                <div class="flex items-baseline gap-2">
+                  <span class="demo-author text-[15px] font-semibold text-night-100">Laura</span>
+                  <span class="font-mono text-[11px] text-night-500">21:03</span>
+                </div>
+                <p class="demo-chat-url mt-0.5 break-all font-mono text-[13px] leading-[1.6] text-night-100">https://free-nitro.download/claim</p>
+              </div>
+            </div>
+
+            <div id="demo-typing" class="step is-hidden">
+              <div class="flex items-center gap-2 pl-12 text-[13px] text-night-500">
+                <span class="flex gap-1" aria-hidden="true">
+                  <span class="h-1.5 w-1.5 rounded-full bg-night-500"></span>
+                  <span class="h-1.5 w-1.5 rounded-full bg-night-500"></span>
+                  <span class="h-1.5 w-1.5 rounded-full bg-night-500"></span>
+                </span>
+                <span>{c.mockTyping}</span>
+              </div>
+            </div>
+
+            <div id="demo-response" class="step flex gap-3">
+              <img src="/logo.svg" alt="" width="36" height="36" class="h-9 w-9 shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span class="text-[15px] font-semibold text-night-100">Threat</span>
+                  <span class="app-badge">APP</span>
+                  <span class="font-mono text-[11px] text-night-500">21:03</span>
+                </div>
+
+                <div id="demo-response-card" class="embed mt-2" style="border-left-color: rgb(234, 88, 12);">
+                  <div class="flex items-center gap-1.5">
+                    <img id="demo-response-emoji" src="/emoji-warn.png" alt="" width="16" height="16" class="emoji" />
+                    <span id="demo-response-title" class="embed-title">{c.verdicts[0].title}</span>
+                  </div>
+                  <p id="demo-response-desc" class="embed-desc">
+                    <Fragment set:html={scenarioDescs[0]} />
+                  </p>
+                  <div id="demo-response-url-field" class="embed-field">
+                    <p class="embed-field-name">
+                      <img src="/emoji-link.png" alt="" width="16" height="16" class="emoji" /> {c.mockUrls}
+                    </p>
+                    <div id="demo-response-url-values" class="embed-url">
+                      <span class="text-[13px] leading-[1.8] text-night-300">
+                        <img src="/emoji-warn.png" alt="" width="16" height="16" class="emoji" /><code>https://free-nitro.download/claim</code>
+                        <span class="whitespace-nowrap">— 14 {c.mockDetOther}</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div id="demo-response-nsfw-field" class="embed-field hidden">
+                    <p class="embed-field-name">
+                      <img src="/emoji-nsfw.png" alt="" width="16" height="16" class="emoji" /> {c.mockImagesUrl}
+                    </p>
+                    <div id="demo-response-nsfw-values" class="embed-url"></div>
+                  </div>
+                </div>
+
+                <p id="demo-response-text" class="mt-3 hidden text-[14px] font-semibold text-night-200">
+                  <img src="/emoji-whitelist.png" alt="" width="16" height="16" class="emoji" />
+                  {c.demoWhitelistText}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-night-line px-5 py-4">
+            <div class="flex items-center gap-3 rounded-lg border border-night-line bg-night-800 px-4 py-3 text-[14px] text-night-500">
+              <span class="flex-1">{c.messagePlaceholder}</span>
+              <Icon name="paperclip" size="18" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Debajo del capó: ficha técnica y comandos -->
+  <section id="stack" class="bg-night-900 px-5 py-20 sm:px-8 sm:py-24 lg:py-32">
+    <div class="mx-auto max-w-[1240px]">
+      <div class="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
+        <h2 class="display text-[clamp(36px,4.8vw,62px)] leading-[0.96] text-night-100 lg:col-span-7">
+          {c.stackTitle}
+        </h2>
+        <p class="max-w-[440px] text-[17px] leading-[1.6] text-night-300 lg:col-span-5 lg:justify-self-end">
+          {c.stackIntro}
+        </p>
+      </div>
+
+      <dl class="mt-12 grid border-y border-night-line sm:grid-cols-3">
+        {c.stack.map((s, i) => (
+          <div
+            class:list={[
+              'py-7 sm:py-8',
+              i > 0 && 'border-t border-night-line sm:border-l sm:border-t-0 sm:pl-8',
+              i < c.stack.length - 1 && 'sm:pr-8',
+            ]}
+          >
+            <dt>
+              <span class="display block text-[44px] leading-none text-night-100 sm:text-[54px]">{s.figure}</span>
+              <span class="mt-4 block text-[22px] font-semibold leading-none text-night-100">{s.name}</span>
+            </dt>
+            <dd class="mt-3 max-w-[330px] text-[16px] leading-[1.6] text-night-300">{s.desc}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div id="commands" class="mt-20 grid gap-8 lg:grid-cols-12 lg:gap-10">
+        <div class="lg:col-span-4">
+          <h3 class="display text-[clamp(28px,3.2vw,42px)] leading-[1.0] text-night-100">
+            {c.commandsTitle}
+          </h3>
+          <p class="mt-4 max-w-[360px] text-[16px] leading-[1.6] text-night-300">
+            {c.commandsIntro}
+          </p>
+        </div>
+
+        <div class="border-t border-night-line-strong lg:col-span-8">
+          {c.commands.map((cmd) => (
+            <div class="grid grid-cols-1 gap-x-6 gap-y-2 border-b border-night-line py-5 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-baseline">
+              <code class="cmd justify-self-start">{cmd.name}</code>
+              <p class="text-[16px] leading-[1.55] text-night-300">{cmd.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ visible: el mismo texto que el JSON-LD de FAQPage -->
+  <section id="faq" class="border-t border-night-line bg-night-950 px-5 py-20 sm:px-8 sm:py-24 lg:py-32">
+    <div class="mx-auto grid max-w-[1240px] gap-10 lg:grid-cols-12 lg:gap-10">
+      <div class="lg:col-span-5">
+        <h2 class="display text-[clamp(36px,4.8vw,62px)] leading-[0.96] text-night-100">
+          {c.faqTitle}
+        </h2>
+        <p class="mt-5 max-w-[320px] text-[17px] leading-[1.6] text-night-300">
+          {c.faqIntro}
+        </p>
+      </div>
+
+      <div class="border-t border-night-line-strong lg:col-span-7">
+        {c.faqs.map((f) => (
+          <details class="faq border-b border-night-line">
+            <summary class="flex items-baseline justify-between gap-6 py-5 text-night-100">
+              <span class="display text-[clamp(19px,1.8vw,23px)] leading-[1.2]">{f.q}</span>
+              <span class="faq-icon text-night-100" aria-hidden="true"><Icon name="plus" size="18" /></span>
+            </summary>
+            <p class="max-w-[640px] pb-6 text-[16px] leading-[1.65] text-night-300">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA final: cierre en noche con el logo -->
+  <section class="relative overflow-hidden border-t border-night-line bg-night-900 px-5 pt-20 sm:px-8 sm:pt-24 lg:pt-28">
+    <div class="mx-auto grid max-w-[1240px] items-end gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
+      <div class="pb-16 sm:pb-20 lg:pb-28">
+        <h2 class="display text-[clamp(42px,6.6vw,96px)] leading-[0.92] text-night-100">
+          {c.ctaTitle}
+        </h2>
+        <p class="mt-6 max-w-[560px] text-[18px] leading-[1.55] text-night-300 sm:text-[20px]" set:html={c.ctaIntroHtml} />
+        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-night btn-lg">
+            <Icon name="plus" size="18" />
+            {c.ctaAdd}
+          </a>
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" class="link-ink">
+            {c.ctaGithub}
+            <Icon name="external-link" size="18" />
+          </a>
+        </div>
+        <p class="mt-5 text-[14px] font-medium text-night-400">
+          {c.ctaNote}
+        </p>
+      </div>
+
+      <div class="relative hidden justify-self-end pb-16 sm:pb-20 lg:block lg:pb-28" aria-hidden="true">
+        <img
+          src="/logo.svg"
+          alt=""
+          width="340"
+          height="340"
+          class="block h-[340px] w-[340px]"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    </div>
+  </section>
+
+  <script id="demo-data" type="application/json" set:html={scriptDataJson} />
+
+  <!-- La alerta cuenta las detecciones una vez; los escenarios del canal se pueden elegir -->
+  <script type="module">
+    document.addEventListener('DOMContentLoaded', () => {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const heroDetections = document.getElementById('hero-detections');
+      if (heroDetections && !reduceMotion) {
+        const target = Number(heroDetections.dataset.count || '14');
+        const start = performance.now() + 420;
+        const duration = 700;
+        const tick = (now: number) => {
+          const t = Math.min(Math.max((now - start) / duration, 0), 1);
+          const eased = 1 - Math.pow(1 - t, 3);
+          heroDetections.textContent = String(Math.round(target * eased));
+          if (t < 1) window.requestAnimationFrame(tick);
+        };
+        heroDetections.textContent = '0';
+        window.requestAnimationFrame(tick);
+      }
+
+      const dataEl = document.getElementById('demo-data');
+      if (!dataEl) return;
+      const DATA = JSON.parse(dataEl.textContent || '{}');
+      const demoScenarios = DATA.scenarios || [];
+      const L = DATA.labels || {};
+
+      const EMOJI_CHECK = '<img src="/emoji-check.png" class="emoji" width="16" height="16" alt="" />';
+      const EMOJI_WARN = '<img src="/emoji-warn.png" class="emoji" width="16" height="16" alt="" />';
+      const EMOJI_NSFW = '<img src="/emoji-nsfw.png" class="emoji" width="16" height="16" alt="" />';
+      const EMOJI_LINK = '<img src="/emoji-link.png" class="emoji" width="16" height="16" alt="" />';
+      const URL_CODE = 'font-mono text-[12px] leading-[1.6] px-1.5 py-0.5 rounded bg-night-800 border border-night-line text-night-200 break-all';
+
+      const usuarios = ['Carlos', 'Laura', 'Pedro', 'Sofía', 'Ana', 'Luis'];
+      function rand<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
+
+      const chat = document.getElementById('demo-chat');
+      const msg1 = document.getElementById('demo-msg-1');
+      const msg2 = document.getElementById('demo-msg-2');
+      const typing = document.getElementById('demo-typing');
+      const response = document.getElementById('demo-response');
+      const card = document.getElementById('demo-response-card');
+      const text = document.getElementById('demo-response-text');
+      const emoji = document.getElementById('demo-response-emoji') as HTMLImageElement | null;
+      const title = document.getElementById('demo-response-title');
+      const desc = document.getElementById('demo-response-desc');
+      const urlField = document.getElementById('demo-response-url-field');
+      const urlValues = document.getElementById('demo-response-url-values');
+      const nsfwField = document.getElementById('demo-response-nsfw-field');
+      const nsfwValues = document.getElementById('demo-response-nsfw-values');
+      const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-scenario]'));
+
+      if (!chat || !msg1 || !msg2 || !typing || !response || !card || !text || !emoji || !title || !desc || !urlField || !urlValues || !nsfwField || !nsfwValues) return;
+
+      let current = 0;
+      let timers: number[] = [];
+
+      function later(fn: () => void, ms: number) {
+        timers.push(window.setTimeout(fn, reduceMotion ? 0 : ms));
+      }
+
+      function clearTimers() {
+        timers.forEach((id) => window.clearTimeout(id));
+        timers = [];
+      }
+
+      function runDemo(index: number) {
+        const s = demoScenarios[index];
+        if (!s) return;
+        current = index;
+        clearTimers();
+
+        [msg1, msg2, typing, response].forEach((el) => el!.classList.add('is-hidden'));
+        buttons.forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(Number(btn.dataset.scenario) === index));
+        });
+
+        const u1 = rand(usuarios);
+        let u2;
+        do { u2 = rand(usuarios); } while (u2 === u1);
+        msg1.querySelector('.demo-author')!.textContent = u1;
+        msg1.querySelector('.demo-avatar')!.textContent = u1.charAt(0);
+        msg1.querySelector('.demo-text')!.textContent = s.conv;
+        msg2.querySelector('.demo-author')!.textContent = u2;
+        msg2.querySelector('.demo-avatar')!.textContent = u2.charAt(0);
+        msg2.querySelector('.demo-chat-url')!.textContent = s.url;
+
+        if (s.tipo === 'whitelist') {
+          card.classList.add('hidden');
+          text.classList.remove('hidden');
+        } else {
+          card.classList.remove('hidden');
+          text.classList.add('hidden');
+          card.style.borderLeftColor = s.borderColor;
+          emoji.src = s.emoji;
+          title.textContent = s.titulo;
+          desc.innerHTML = s.desc;
+
+          urlField.classList.add('hidden');
+          nsfwField.classList.add('hidden');
+          urlValues.innerHTML = '';
+          nsfwValues.innerHTML = '';
+
+          if (s.tipo === 'malicioso') {
+            urlField.classList.remove('hidden');
+            const det = Math.floor(Math.random() * 22) + 3;
+            const urlId = btoa(s.url).replace(/=+$/, '');
+            const vtLink = `https://www.virustotal.com/gui/url/${urlId}`;
+            const word = det === 1 ? L.detOne : L.detOther;
+            urlValues.innerHTML = `<span class="text-[13px] leading-[1.8] text-night-300">${EMOJI_WARN} <code class="${URL_CODE}">${s.url}</code> <span class="whitespace-nowrap">—&nbsp;${det}&nbsp;${word}</span> <span aria-hidden="true">·</span> <a href="${vtLink}" target="_blank" rel="noopener noreferrer" class="embed-link">${EMOJI_LINK} ${L.report}</a></span>`;
+          } else if (s.tipo === 'seguro') {
+            urlField.classList.remove('hidden');
+            urlValues.innerHTML = `<span class="text-[13px] leading-[1.8] text-night-300">${EMOJI_CHECK} <code class="${URL_CODE}">${s.url}</code></span>`;
+          } else if (s.tipo === 'nsfw') {
+            nsfwField.classList.remove('hidden');
+            nsfwValues.innerHTML = `<span class="text-[13px] leading-[1.8] text-night-300">${EMOJI_NSFW} <code class="${URL_CODE}">${s.url}</code> <span class="text-night-300">${L.nsfwDetail}</span></span>`;
+          }
+        }
+
+        later(() => msg1.classList.remove('is-hidden'), 60);
+        later(() => msg2.classList.remove('is-hidden'), 480);
+        later(() => typing.classList.remove('is-hidden'), 980);
+        later(() => {
+          typing.classList.add('is-hidden');
+          response.classList.remove('is-hidden');
+        }, 1880);
+
+        current = (index + 1) % demoScenarios.length;
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          runDemo(Number(btn.dataset.scenario));
+        });
+      });
+
+      runDemo(0);
+    });
+  </script>
+</BaseLayout>

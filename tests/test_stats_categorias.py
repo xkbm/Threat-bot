@@ -95,7 +95,7 @@ class TestElPorcentajeCuentaTodasLasAmenazas:
             "total_analisis": 100, "phishing": 10, "maliciosos": 0,
         })
         deteccion = next(f for f in embed.fields if "Detecciones totales" in f.name)
-        assert "10.0%" in deteccion.value, deteccion.value
+        assert "10,0 %" in deteccion.value, deteccion.value
 
     @pytest.mark.asyncio
     async def test_suma_todas_las_categorias_de_amenaza(self, monkeypatch):
@@ -104,7 +104,7 @@ class TestElPorcentajeCuentaTodasLasAmenazas:
             "nsfw": 5, "restringidos": 5, "phishing": 5,
         })
         deteccion = next(f for f in embed.fields if "Detecciones totales" in f.name)
-        assert "25.0%" in deteccion.value, deteccion.value
+        assert "25,0 %" in deteccion.value, deteccion.value
 
     @pytest.mark.asyncio
     async def test_seguira_diciendo_cuanto_es_solo_malware(self, monkeypatch):
@@ -113,7 +113,7 @@ class TestElPorcentajeCuentaTodasLasAmenazas:
             "total_analisis": 100, "maliciosos": 8, "phishing": 2,
         })
         solo = next(f for f in embed.fields if "Solo malware" in f.name)
-        assert "8.0%" in solo.value, solo.value
+        assert "8,0 %" in solo.value, solo.value
 
     @pytest.mark.asyncio
     async def test_los_ignorados_no_cuentan_como_amenaza(self, monkeypatch):
@@ -122,7 +122,7 @@ class TestElPorcentajeCuentaTodasLasAmenazas:
             "total_analisis": 100, "maliciosos": 10, "ignorados": 40,
         })
         deteccion = next(f for f in embed.fields if "Detecciones totales" in f.name)
-        assert "10.0%" in deteccion.value, deteccion.value
+        assert "10,0 %" in deteccion.value, deteccion.value
 
 class TestUnaSolaDefinicionDeStatsVacias:
     """Había dos. La de `database.py` tenía 6 claves y la de `guild_config.py` nueve."""

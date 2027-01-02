@@ -12,6 +12,7 @@ from discord.ext import commands
 
 from api.virustotal import analizar_url
 from core.database import obtener_eventos
+from core.i18n import idioma_de_interaccion, t
 from core.utils import (
     PATRON_URL_D, check_vt_user_limit, comprobar_antispam, limpiar_url,
 )
@@ -19,6 +20,7 @@ from core.veredictos import Veredicto
 from ui import embed as emb
 
 log = logging.getLogger("historial")
+
 
 class HistorialCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
@@ -51,11 +53,12 @@ class HistorialCog(commands.Cog):
         usuario: Optional[discord.Member] = None,
         cantidad: int = 10,
     ) -> None:
+        lang = await idioma_de_interaccion(interaction)
         await interaction.response.defer(ephemeral=True)
         if not interaction.guild:
             await self._safe_followup(
                 interaction,
-                f"{self.bot.EMOJI_INCORRECTO} Este comando solo funciona en servidores.",
+                f"{getattr(self.bot, 'EMOJI_INCORRECTO', '')} {t('common.server_only', lang)}",
                 ephemeral=True,
             )
             return
@@ -73,10 +76,12 @@ class HistorialCog(commands.Cog):
             await self._embed(
                 interaction,
                 emb.aviso(
-                    "Sin historial",
-                    f"No hay análisis registrados en {objetivo.mention}"
-                    + (f" de {usuario.mention}" if usuario else "")
-                    + ".",
+                    t("history.title", lang, channel=objetivo.mention),
+                    t(
+                        "history.empty", lang,
+                        channel=objetivo.mention,
+                        user=t("history.empty_user", lang, user=usuario.mention) if usuario else "",
+                    ),
                 ),
                 ephemeral=True,
             )
@@ -89,23 +94,32 @@ class HistorialCog(commands.Cog):
                       f"/{ev['channel_id']}/{ev['message_id']}")
             member = interaction.guild.get_member(ev["author_id"]) if interaction.guild else None
             autor = member.mention if member is not None else f"<@{ev['author_id']}>"
-            linea = (f"{veredicto.emoji} [{autor}]({enlace})"
-                     f" · {_tiempo_relativo(ev['created_at'])}"
-                     f" · {ev['total']} elemento{'s' if ev['total'] != 1 else ''}")
-            if ev["detalle"]:
-                linea += f" · {ev['detalle']}"
+            n = ev["total"]
+            cuenta = t("history.count_one" if n == 1 else "history.count_many", lang, n=n)
+            detalle = t("history.detail", lang, detail=ev["detalle"]) if ev["detalle"] else ""
+            linea = t(
+                "history.line", lang,
+                emoji=veredicto.emoji, author=autor, link=enlace,
+                time=_tiempo_relativo(ev["created_at"], lang), count=cuenta, detail=detalle,
+            )
             lineas.append(linea)
 
         await self._embed(
             interaction,
-            emb.aviso(f"Historial \u00b7 {objetivo.name}", "\n".join(lineas)[:4000], con_pie=False),
+            emb.aviso(
+                t("history.title", lang, channel=objetivo.name),
+                "\n".join(lineas)[:4000],
+                con_pie=False,
+            ),
         )
+
 
 async def _responder(interaction: discord.Interaction, texto: str) -> None:
     try:
         await interaction.followup.send(texto, ephemeral=True)
     except discord.errors.NotFound:
         pass
+
 
 def _extraer_objetivo(message: discord.Message) -> Optional[tuple[str, str]]:
     """Decide qué analizar: un hash si el texto parece uno, si no la primera URL."""
@@ -125,37 +139,40 @@ def _extraer_objetivo(message: discord.Message) -> Optional[tuple[str, str]]:
         return "file", message.attachments[0].filename
     return None
 
+
 async def _analizar_mensaje(interaction: discord.Interaction, message: discord.Message) -> None:
     """Analiza lo que haya en el mensaje sobre el que se hizo clic derecho."""
     bot = interaction.client
+    lang = await idioma_de_interaccion(interaction)
     await interaction.response.defer(ephemeral=True)
 
     objetivo = _extraer_objetivo(message)
     if objetivo is None:
         await _responder(
             interaction,
-            f"{bot.EMOJI_INCORRECTO} Este mensaje no tiene ningún enlace que analizar.",
+            f"{bot.EMOJI_INCORRECTO} {t('history.no_target', lang)}",
         )
         return
 
     permitido, espera = await comprobar_antispam(bot, interaction.guild_id, interaction.user.id)
     if not permitido:
         mins = max(1, espera // 60) if espera >= 60 else 0
-        texto = f"espera {mins} min" if mins else f"espera {espera} s"
-        await _responder(interaction, f"{bot.EMOJI_COOLDOWN} Racha de escaneos muy rápida: {texto}.")
+        texto = (t("history.wait_min", lang, m=mins) if mins
+                 else t("history.wait_sec", lang, s=espera))
+        await _responder(interaction, f"{bot.EMOJI_COOLDOWN} {t('history.cooldown', lang, wait=texto)}")
         return
 
     tipo, valor = objetivo
     guild_id = interaction.guild_id
 
     if tipo == "file":
-        await _responder(interaction, f"{bot.EMOJI_LOADING} Analizando el adjunto\u2026")
+        await _responder(interaction, f"{bot.EMOJI_LOADING} {t('history.analyzing_file', lang)}")
         _veredicto, e, _m = await bot.analizar_archivo(message.attachments[0], guild_id=guild_id)
     else:
         if not await check_vt_user_limit(bot, guild_id, interaction.user.id):
-            await _responder(interaction, f"{bot.EMOJI_COOLDOWN} Has alcanzado tu límite de escaneos.")
+            await _responder(interaction, f"{bot.EMOJI_COOLDOWN} {t('history.limit', lang)}")
             return
-        await _responder(interaction, f"{bot.EMOJI_LOADING} Analizando\u2026")
+        await _responder(interaction, f"{bot.EMOJI_LOADING} {t('history.analyzing', lang)}")
         _veredicto, e, _m = await analizar_url(
             valor, guild_id=guild_id, guardar_cache=True, registrar_para=interaction.user
         )
@@ -166,17 +183,20 @@ async def _analizar_mensaje(interaction: discord.Interaction, message: discord.M
     except discord.errors.NotFound:
         pass
 
+
 menu_analizar = app_commands.context_menu(name="Analizar con Threat")(_analizar_mensaje)
 
-def _tiempo_relativo(epoch: float) -> str:
+
+def _tiempo_relativo(epoch: float, lang: str = "es") -> str:
     delta = max(0, int(time.time() - epoch))
     if delta < 60:
-        return "hace un momento"
+        return t("history.ago_now", lang)
     if delta < 3600:
-        return f"hace {delta // 60} min"
+        return t("history.ago_min", lang, n=delta // 60)
     if delta < 86400:
-        return f"hace {delta // 3600} h"
-    return f"hace {delta // 86400} d"
+        return t("history.ago_hour", lang, n=delta // 3600)
+    return t("history.ago_day", lang, n=delta // 86400)
+
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(HistorialCog(bot))

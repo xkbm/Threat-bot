@@ -151,10 +151,13 @@ def desde_tuplas(
     senales = Senales()
 
     for r in url_results or []:
-        nombre, tipo, mal, vt_link, eid, _ya_logueado, redireccion = (list(r) + [None] * 7)[:7]
+        (nombre, tipo, mal, vt_link, eid, _ya_logueado, redireccion,
+         detalle, marca) = (list(r) + [None] * 9)[:9]
         senales.anadir(Elemento(
             nombre=nombre, tipo="url", veredicto=Veredicto.desde(tipo), mal=mal or 0,
             vt_link=vt_link, elemento_id=eid, redireccion=redireccion,
+            detalle_contenido=detalle or "",
+            modelos={"marca": marca} if marca else {},
         ))
 
     for r in img_url_results or []:

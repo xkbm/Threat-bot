@@ -5,6 +5,7 @@ import hashlib
 import time
 from typing import Optional
 import logging
+from core.i18n import idioma_de_interaccion, t
 from core.utils import expandir_url, comprobar_antispam, formatear_espera, clave_analisis, vuelo
 
 from ui import embed as emb
@@ -30,6 +31,7 @@ class AnalisisCog(commands.Cog):
     ])
     async def scan(self, interaction: discord.Interaction, tipo: app_commands.Choice[str], valor: Optional[str] = None, archivo: Optional[discord.Attachment] = None) -> None:
         guild_id = interaction.guild.id if interaction.guild else None
+        lang = await idioma_de_interaccion(interaction)
 
         await interaction.response.defer()
 
@@ -40,11 +42,11 @@ class AnalisisCog(commands.Cog):
 
         if tipo.value == "file" and archivo is None:
             log.debug("SCAN → archivo sin adjunto, rechazado")
-            await interaction.edit_original_response(content=f"{self.bot.EMOJI_INCORRECTO} Adjunta un archivo para analizar.")
+            await interaction.edit_original_response(content=f"{self.bot.EMOJI_INCORRECTO} {t('scan.need_file', lang)}")
             return
         if tipo.value in ["url", "ip", "hash"] and not valor:
             log.debug(f"SCAN → tipo={tipo.value} sin valor, rechazado")
-            await interaction.edit_original_response(content=f"{self.bot.EMOJI_INCORRECTO} Introduce un valor para {tipo.name}.")
+            await interaction.edit_original_response(content=f"{self.bot.EMOJI_INCORRECTO} {t('scan.need_value', lang, tipo=tipo.name)}")
             return
 
         if tipo.value == "url":
@@ -68,8 +70,8 @@ class AnalisisCog(commands.Cog):
             if archivo.size > self.bot.MAX_FILE_SIZE:
                 log.debug(f"SCAN ARCHIVO → {archivo.filename} ({archivo.size} bytes) excede MAX_FILE_SIZE")
                 embed = emb.error_analisis(
-                    f"`{archivo.filename}` supera el tamaño máximo que se puede analizar.",
-                    detalle=f"Límite de {self.bot.MAX_FILE_SIZE // (1024 * 1024)} MB por archivo.",
+                    t("scan.too_large", lang, name=archivo.filename),
+                    detalle=t("scan.too_large_detail", lang, mb=self.bot.MAX_FILE_SIZE // (1024 * 1024)),
                 )
                 await interaction.edit_original_response(content=None, embed=embed)
                 return
@@ -79,9 +81,12 @@ class AnalisisCog(commands.Cog):
             permitido, espera = await comprobar_antispam(self.bot, guild_id, interaction.user.id)
             if not permitido:
                 await interaction.edit_original_response(
-                    content=f"{self.bot.EMOJI_COOLDOWN} Alcanzado el límite de {self.bot.ANTISPAM_ANALYSIS_PER_HOUR} "
-                    f"análisis por hora (con {self.bot.ANTISPAM_COOLDOWN}s mínimos entre análisis). "
-                    f"Podrás analizar de nuevo en **{formatear_espera(espera)}**."
+                    content=f"{self.bot.EMOJI_COOLDOWN} " + t(
+                        "scan.limit_hour", lang,
+                        per_hour=self.bot.ANTISPAM_ANALYSIS_PER_HOUR,
+                        cooldown=self.bot.ANTISPAM_COOLDOWN,
+                        wait=formatear_espera(espera),
+                    )
                 )
                 return
 
@@ -93,11 +98,11 @@ class AnalisisCog(commands.Cog):
                 async with self.bot.session.get(archivo.url) as resp:
                     if resp.status != 200:
                         embed = emb.error_analisis(
-                            "No se pudo descargar el archivo.",
-                            detalle=f"`{archivo.filename}` · el servidor respondió con el código {resp.status}.",
+                            t("scan.download_failed", lang),
+                            detalle=t("scan.http_code", lang, name=archivo.filename, code=resp.status),
                         )
                         if doble_ext:
-                            embed.add_field(name=f"{self.bot.EMOJI_WARNING} Doble extensión", value=f"`{archivo.filename}` podría ser peligroso.", inline=False)
+                            embed.add_field(name=f"{self.bot.EMOJI_WARNING} {t('scan.double_extension_name', lang)}", value=t("scan.double_extension_value", lang, name=archivo.filename), inline=False)
                         await interaction.edit_original_response(content=None, embed=embed)
                         return
                     file_bytes = await resp.read()
@@ -107,18 +112,18 @@ class AnalisisCog(commands.Cog):
                     content_type = resp.headers.get('Content-Type', '').lower()
                     if archivo.filename.lower().endswith('.jpg') or archivo.filename.lower().endswith('.jpeg'):
                         if content_type not in ('image/jpeg', 'image/jpg'):
-                            warning_mime = f"El archivo tiene extensión .jpg pero su contenido es `{content_type}`."
+                            warning_mime = t("scan.mime_jpg", lang, content_type=content_type)
                     elif archivo.filename.lower().endswith('.png'):
                         if content_type != 'image/png':
-                            warning_mime = f"El archivo tiene extensión .png pero su contenido es `{content_type}`."
+                            warning_mime = t("scan.mime_png", lang, content_type=content_type)
             except Exception as e:
                 log.error(f"SCAN ARCHIVO ERROR DESCARGA → {archivo.filename}: {e}")
                 embed = emb.error_conexion(
-                    "No se pudo descargar el archivo.",
+                    t("scan.connection_failed", lang),
                     detalle=f"`{archivo.filename}` · {type(e).__name__}",
                 )
                 if doble_ext:
-                    embed.add_field(name=f"{self.bot.EMOJI_WARNING} Doble extensión", value=f"`{archivo.filename}` podría ser peligroso.", inline=False)
+                    embed.add_field(name=f"{self.bot.EMOJI_WARNING} {t('scan.double_extension_name', lang)}", value=t("scan.double_extension_value", lang, name=archivo.filename), inline=False)
                 await interaction.edit_original_response(content=None, embed=embed)
                 return
 
@@ -137,9 +142,9 @@ class AnalisisCog(commands.Cog):
             if embed_cache is not None:
                 embed = embed_cache.copy()
                 if doble_ext:
-                    embed.add_field(name=f"{self.bot.EMOJI_WARNING} Doble extensión", value=f"`{archivo.filename}` podría ser peligroso.", inline=False)
+                    embed.add_field(name=f"{self.bot.EMOJI_WARNING} {t('scan.double_extension_name', lang)}", value=t("scan.double_extension_value", lang, name=archivo.filename), inline=False)
                 if warning_mime:
-                    embed.add_field(name=f"{self.bot.EMOJI_WARNING} Verificación MIME", value=warning_mime, inline=False)
+                    embed.add_field(name=f"{self.bot.EMOJI_WARNING} {t('scan.mime_name', lang)}", value=warning_mime, inline=False)
                 await interaction.edit_original_response(content=None, embed=embed)
                 return
 
@@ -155,16 +160,16 @@ class AnalisisCog(commands.Cog):
             except Exception as e:
                 log.error(f"SCAN ARCHIVO ERROR ANÁLISIS → {archivo.filename}: {e}")
                 embed = emb.error_analisis(
-                    "No se pudo completar el análisis del archivo.",
+                    t("scan.file_analyze_failed", lang),
                     detalle=f"`{archivo.filename}` · {type(e).__name__}",
                 )
                 await interaction.edit_original_response(content=None, embed=embed)
                 return
 
-            if doble_ext and not any("Doble extensión" in f.name for f in embed.fields):
-                embed.add_field(name=f"{self.bot.EMOJI_WARNING} Doble extensión", value=f"`{archivo.filename}` podría ser peligroso.", inline=False)
-            if warning_mime and not any("Tipo de archivo" in f.name for f in embed.fields):
-                embed.add_field(name=f"{self.bot.EMOJI_WARNING} Verificación MIME", value=warning_mime, inline=False)
+            if doble_ext and not any(t("scan.double_extension_name", lang) in f.name for f in embed.fields):
+                embed.add_field(name=f"{self.bot.EMOJI_WARNING} {t('scan.double_extension_name', lang)}", value=t("scan.double_extension_value", lang, name=archivo.filename), inline=False)
+            if warning_mime and not any(t("scan.mime_name", lang) in f.name for f in embed.fields):
+                embed.add_field(name=f"{self.bot.EMOJI_WARNING} {t('scan.mime_name', lang)}", value=warning_mime, inline=False)
 
             await interaction.edit_original_response(content=None, embed=embed)
             return
@@ -190,8 +195,8 @@ class AnalisisCog(commands.Cog):
         if embed is not None:
             if tipo.value == "url" and expanded and expanded != url_original:
                 embed.add_field(
-                    name=f"{self.bot.EMOJI_REPLY} Redirección",
-                    value=f"Original: `{url_original}`\nExpandida: `{valor}`",
+                    name=f"{self.bot.EMOJI_REPLY} {t('scan.redirection_name', lang)}",
+                    value=t("scan.redirection_value", lang, original=url_original, expanded=valor),
                     inline=False
                 )
             await interaction.edit_original_response(content=None, embed=embed.copy())
@@ -200,9 +205,12 @@ class AnalisisCog(commands.Cog):
         permitido, espera = await comprobar_antispam(self.bot, guild_id, interaction.user.id)
         if not permitido:
             await interaction.edit_original_response(
-                content=f"{self.bot.EMOJI_COOLDOWN} Alcanzado el límite de {self.bot.ANTISPAM_ANALYSIS_PER_HOUR} "
-                f"análisis por hora (con {self.bot.ANTISPAM_COOLDOWN}s mínimos entre análisis). "
-                f"Podrás analizar de nuevo en **{formatear_espera(espera)}**."
+                content=f"{self.bot.EMOJI_COOLDOWN} " + t(
+                    "scan.limit_hour", lang,
+                    per_hour=self.bot.ANTISPAM_ANALYSIS_PER_HOUR,
+                    cooldown=self.bot.ANTISPAM_COOLDOWN,
+                    wait=formatear_espera(espera),
+                )
             )
             return
 
@@ -222,7 +230,7 @@ class AnalisisCog(commands.Cog):
         except Exception as e:
             log.error(f"SCAN ERROR → tipo={tipo.value} valor={valor}: {e} t={time.time()-_t0:.1f}s")
             embed_error = emb.error_analisis(
-                "No se pudo completar el análisis.",
+                t("scan.analysis_failed", lang),
                 detalle=f"{tipo.value} · {type(e).__name__}",
             )
             try:
@@ -233,8 +241,8 @@ class AnalisisCog(commands.Cog):
 
         if tipo.value == "url" and expanded and expanded != url_original and tipo_res != "error":
             embed.add_field(
-                name=f"{self.bot.EMOJI_REPLY} Redirección",
-                value=f"Original: `{url_original}`\nExpandida: `{valor}`",
+                name=f"{self.bot.EMOJI_REPLY} {t('scan.redirection_name', lang)}",
+                value=t("scan.redirection_value", lang, original=url_original, expanded=valor),
                 inline=False
             )
         log.debug(f"SCAN FINAL → tipo={tipo.value} resultado={tipo_res} mal={mal} t={time.time()-_t0:.1f}s")
@@ -248,16 +256,17 @@ class AnalisisCog(commands.Cog):
 
     @scan.error
     async def scan_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
+        lang = await idioma_de_interaccion(interaction)
         if isinstance(error, app_commands.CommandOnCooldown):
             log.warning(f"SCAN COOLDOWN → usuario={interaction.user.id} retry_after={error.retry_after:.1f}s")
             await interaction.response.send_message(
-                f"{self.bot.EMOJI_WARNING} Espera **{error.retry_after:.1f}s** antes de usar `/scan` de nuevo.",
+                f"{self.bot.EMOJI_WARNING} {t('scan.cooldown_retry', lang, seconds=error.retry_after)}",
                 ephemeral=True
             )
         else:
             log.error(f"SCAN ERROR → {type(error).__name__}: {error}")
             await self._safe_followup(interaction,
-                f"{self.bot.EMOJI_INCORRECTO} Ocurrió un error inesperado.",
+                f"{self.bot.EMOJI_INCORRECTO} {t('common.error_generic', lang)}",
                 ephemeral=True
             )
 

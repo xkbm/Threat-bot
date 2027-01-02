@@ -105,7 +105,7 @@ async def bot_arrancado(_bot_cargado):
     await bot.session.close()
 
 COGS = ["about", "analisis", "configuracion", "eval", "help", "historial",
-        "reboot", "rep", "stats"]
+        "moderacion", "reboot", "rep", "stats"]
 
 async def _cargar_cogs(bot):
     """Carga los cogs que falten. El bot es de scope module, así que entre tests ya pueden estar cargados y `load_extension` falla si se repite."""
@@ -137,7 +137,8 @@ class TestArranque:
     async def test_el_arbol_de_comandos_se_construye(self, bot_arrancado):
         await _cargar_cogs(bot_arrancado)
         comandos = {c.name for c in bot_arrancado.tree.get_commands()}
-        esperados = {"scan", "usercheck", "stats", "settings", "help", "about", "history"}
+        esperados = {"scan", "usercheck", "stats", "settings", "help", "about", "history",
+                     "report", "warn", "unwarn", "warnings", "kick", "ban", "timeout"}
         assert esperados <= comandos, f"faltan: {esperados - comandos}"
 
         eliminados = {"silentmode", "strictmode", "autoscan", "setlogchannel",

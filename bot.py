@@ -176,7 +176,7 @@ async def on_ready():
     log.info("Bot Ready - comandos slash sincronizados")
 
 async def _limpiar_cron():
-    from core.database import limpiar_db_expirados, purgar_eventos, purgar_infracciones
+    from core.database import limpiar_db_expirados, purgar_eventos, purgar_infracciones, purgar_warns
     from ui.message_handler import limpiar_cache_procesados
     while True:
         await asyncio.sleep(3600)
@@ -184,6 +184,7 @@ async def _limpiar_cron():
             await limpiar_db_expirados()
             await purgar_infracciones(90)
             await purgar_eventos(30)
+            await purgar_warns(90)
             ahora = time.time()
             expired_history = [k for k, v in bot.user_scan_history.items()
                               if not v or ahora - v[-1] > 3600]
@@ -272,27 +273,19 @@ async def _saludar_owner(guild: discord.Guild) -> None:
         owner = guild.owner
         if owner is None:
             owner = await guild.fetch_member(guild.owner_id)
+        from core.i18n import t
+        from core.guild_config import obtener_config_guild
+        try:
+            idioma = (await obtener_config_guild(guild.id)).get("language") or "es"
+        except Exception:
+            idioma = "es"
         embed = emb.aviso(
-            f"Gracias por añadirme a **{guild.name}**",
-            "**Ya estoy listo para usar.** No tienes que configurar nada para empezar: "
-            "reviso automáticamente los enlaces, los archivos adjuntos y las imágenes "
-            "que se envían en el servidor.\n\n"
-            "**Cómo funciono por defecto**\n"
-            "• Si encuentro phishing, malware o contenido NSFW, aviso en el canal con "
-            "un mensaje y una reacción.\n"
-            "• **De momento no borro nada**: el mensaje sigue publicado. Si quieres que "
-            "borre el malware y el NSFW confirmados, activa el modo estricto en "
-            "`/settings` → Moderación.\n"
-            "• Si no puedo comprobar algo, lo digo; nunca lo doy por seguro.\n\n"
-            "**Atajos útiles**\n"
-            "• `/setup` — ver qué estoy haciendo ahora mismo en tu servidor.\n"
-            "• `/settings` — cambiar qué aviso, los límites de contenido o los dominios "
-            "de confianza.\n"
-            "• `/help` — ver todos los comandos.",
+            t("welcome.title", idioma, guild=guild.name),
+            t("welcome.body", idioma),
             icono=EMOJI_SHIELD,
             con_pie=False,
         )
-        emb.pie(embed, "Threat · Bienvenida")
+        emb.pie(embed, t("welcome.footer", idioma))
         await owner.send(embed=embed)
         log.info(f"Bienvenida enviada al owner de {guild.id} ({guild.name})")
     except discord.errors.Forbidden:

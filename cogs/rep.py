@@ -2,9 +2,11 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 import logging
+from core.i18n import idioma_de_interaccion, t
 from ui import embed as emb
 
 log = logging.getLogger("rep")
+
 
 class ReputacionCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
@@ -14,12 +16,14 @@ class ReputacionCog(commands.Cog):
     @app_commands.describe(usuario="Usuario a consultar")
     @app_commands.default_permissions(manage_messages=True)
     async def usercheck(self, interaction: discord.Interaction, usuario: discord.Member) -> None:
+        lang = await idioma_de_interaccion(interaction)
         if interaction.guild is None:
-            await interaction.response.send_message("Este comando solo funciona dentro de un servidor.", ephemeral=True)
+            await interaction.response.send_message(
+                f"{self.bot.EMOJI_INCORRECTO} {t('common.server_only', lang)}", ephemeral=True)
             return
 
         if not interaction.permissions.moderator:
-            await interaction.response.send_message("Necesitas ser moderador para usar este comando.", ephemeral=True)
+            await interaction.response.send_message(t("usercheck.need_mod", lang), ephemeral=True)
             return
 
         await interaction.response.defer(ephemeral=True)
@@ -30,17 +34,19 @@ class ReputacionCog(commands.Cog):
 
         if count > 0:
             color = emb.COLOR_MALICIOSO
-            estado = f"{self.bot.EMOJI_WARNING} Tiene **{count}** infracciones registradas."
+            estado = f"{self.bot.EMOJI_WARNING} {t('usercheck.status_many', lang, count=count)}"
         else:
             color = emb.COLOR_SEGURO
-            estado = f"{self.bot.EMOJI_CORRECTO} No tiene infracciones registradas."
+            estado = f"{self.bot.EMOJI_CORRECTO} {t('usercheck.status_none', lang)}"
 
         embed = emb.aviso(
-            "Reputación de seguridad",
-            f"**Usuario:** {usuario.mention}\n**ID:** `{usuario.id}`\n\n{estado}",
+            t("usercheck.title", lang),
+            f"**{t('usercheck.user', lang)}:** {usuario.mention}\n"
+            f"**{t('usercheck.id', lang)}:** `{usuario.id}`\n\n{estado}",
             campos=[
-                (f"{self.bot.EMOJI_LINK} Servidor", interaction.guild.name, False),
-                (f"{self.bot.EMOJI_KEY} Comando", "Usa `/help` para ver los demás comandos", False),
+                (f"{self.bot.EMOJI_LINK} {t('usercheck.server', lang)}", interaction.guild.name, False),
+                (f"{self.bot.EMOJI_KEY} {t('usercheck.command', lang)}",
+                 t("usercheck.command_value", lang), False),
             ],
             color=color,
             icono=self.bot.EMOJI_GUARDIAN,
@@ -51,6 +57,7 @@ class ReputacionCog(commands.Cog):
             await interaction.edit_original_response(embed=embed)
         except discord.errors.NotFound:
             pass
+
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(ReputacionCog(bot))

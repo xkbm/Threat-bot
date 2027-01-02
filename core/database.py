@@ -61,6 +61,17 @@ class DatabasePool:
             await conn.execute('CREATE INDEX IF NOT EXISTS idx_infrac_fecha ON infracciones(created_at)')
             await conn.execute('''CREATE INDEX IF NOT EXISTS idx_eventos_canal
                 ON eventos(guild_id, channel_id, created_at)''')
+            await conn.execute('''CREATE TABLE IF NOT EXISTS warns (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                guild_id INTEGER, user_id TEXT, moderator_id TEXT,
+                reason TEXT, created_at REAL
+            )''')
+            await conn.execute('''CREATE INDEX IF NOT EXISTS idx_warns_guild_user
+                ON warns(guild_id, user_id, created_at)''')
+            await conn.execute('''CREATE TABLE IF NOT EXISTS guild_stats (
+                guild_id INTEGER, key TEXT, value INTEGER NOT NULL DEFAULT 0,
+                updated_at REAL, PRIMARY KEY (guild_id, key)
+            )''')
         except Exception as e:
             log.error(f"No se pudieron crear las tablas de configuración: {e}. "
                       f"Se seguirá usando data.json.")
@@ -652,11 +663,157 @@ async def borrar_guild_db(guild_id: int) -> None:
     """Borra todo lo que SQLite guardaba de un servidor del que el bot salió."""
     try:
         async with POOL._write_lock:
-            for tabla in ("guild_config", "infracciones", "eventos"):
+            for tabla in ("guild_config", "infracciones", "eventos", "warns", "guild_stats"):
                 await POOL._conns[0].execute(f"DELETE FROM {tabla} WHERE guild_id = ?", (guild_id,))
             await POOL._conns[0].commit()
     except Exception as e:
         log.debug(f"No se pudo limpiar SQLite del guild {guild_id}: {type(e).__name__}")
+
+async def agregar_warn_db(
+    guild_id: int, user_id: int, moderator_id: int, reason: str
+) -> int:
+    """Registra un aviso de moderación y devuelve su id."""
+    ahora = time.time()
+    try:
+        async with POOL._write_lock:
+            cur = await POOL._conns[0].execute(
+                'INSERT INTO warns (guild_id, user_id, moderator_id, reason, created_at) '
+                'VALUES (?, ?, ?, ?, ?)',
+                (guild_id, str(user_id), str(moderator_id), reason, ahora),
+            )
+            await POOL._conns[0].commit()
+            return int(cur.lastrowid or 0)
+    except Exception as e:
+        log.error(f"No se pudo guardar el aviso: {e}")
+        raise
+
+async def listar_warns_db(guild_id: int, user_id: int, limite: int = 10) -> list[dict]:
+    """Últimos avisos de un usuario en un servidor, del más reciente al más antiguo."""
+    try:
+        async with POOL._read_conn().execute(
+            'SELECT id, moderator_id, reason, created_at FROM warns '
+            'WHERE guild_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT ?',
+            (guild_id, str(user_id), max(1, min(int(limite), 25))),
+        ) as cur:
+            filas = await cur.fetchall()
+    except Exception as e:
+        log.debug(f"No se pudieron leer los avisos: {type(e).__name__}")
+        return []
+    return [
+        {"id": f[0], "moderator_id": f[1], "reason": f[2] or "", "created_at": f[3]}
+        for f in filas
+    ]
+
+async def contar_warns_db(guild_id: int, user_id: int) -> int:
+    row = await POOL.fetchone(
+        'SELECT COUNT(*) FROM warns WHERE guild_id = ? AND user_id = ?',
+        (guild_id, str(user_id)),
+    )
+    return int(row[0]) if row else 0
+
+async def borrar_warn_db(
+    guild_id: int, user_id: int, warn_id: Optional[int] = None
+) -> int:
+    """Borra un aviso concreto o el más reciente. Devuelve cuántos avisos quedan."""
+    try:
+        async with POOL._write_lock:
+            if warn_id is None:
+                await POOL._conns[0].execute(
+                    'DELETE FROM warns WHERE id = ('
+                    'SELECT id FROM warns WHERE guild_id = ? AND user_id = ? '
+                    'ORDER BY created_at DESC, id DESC LIMIT 1)',
+                    (guild_id, str(user_id)),
+                )
+            else:
+                await POOL._conns[0].execute(
+                    'DELETE FROM warns WHERE guild_id = ? AND user_id = ? AND id = ?',
+                    (guild_id, str(user_id), int(warn_id)),
+                )
+            await POOL._conns[0].commit()
+        return await contar_warns_db(guild_id, user_id)
+    except Exception as e:
+        log.error(f"No se pudo borrar el aviso: {e}")
+        raise
+
+async def purgar_warns(dias: int = 90) -> int:
+    """Borra avisos más antiguos que `dias`. Lo llama el cron de limpieza."""
+    try:
+        async with POOL._write_lock:
+            cur = await POOL._conns[0].execute(
+                'DELETE FROM warns WHERE created_at < ?', (time.time() - dias * 86400,)
+            )
+            await POOL._conns[0].commit()
+            return cur.rowcount or 0
+    except Exception as e:
+        log.debug(f"No se pudieron purgar los avisos: {type(e).__name__}")
+        return 0
+
+async def incrementar_stat_guild_db(guild_id: int, key: str) -> None:
+    """Suma uno a un contador de estadísticas del servidor. Nunca lanza."""
+    try:
+        await POOL.execute(
+            'INSERT INTO guild_stats (guild_id, key, value, updated_at) VALUES (?, ?, 1, ?) '
+            'ON CONFLICT(guild_id, key) DO UPDATE SET value = value + 1, updated_at = excluded.updated_at',
+            (guild_id, key, time.time()),
+        )
+    except Exception as e:
+        log.debug(f"No se pudo actualizar guild_stats: {type(e).__name__}")
+
+async def obtener_stats_guild_db(guild_id: int) -> dict[str, int]:
+    """Contadores acumulados del servidor (mismas claves que las globales)."""
+    resultado = stats_vacias()
+    try:
+        async with POOL._read_conn().execute(
+            'SELECT key, value FROM guild_stats WHERE guild_id = ?', (guild_id,)
+        ) as cur:
+            filas = await cur.fetchall()
+    except Exception as e:
+        log.debug(f"No se pudieron leer las estadísticas del guild: {type(e).__name__}")
+        return resultado
+    for clave, valor in filas:
+        if clave in resultado:
+            resultado[clave] = int(valor or 0)
+    return resultado
+
+async def resumen_eventos_db(guild_id: int, dias: int = 7, limite: int = 5) -> dict:
+    """Resumen de los eventos de los últimos `dias` para `/report`."""
+    desde = time.time() - dias * 86400
+    vacio = {
+        "total": 0, "por_veredicto": {}, "top_usuarios": [], "top_canales": [],
+        "eventos": 0,
+    }
+    try:
+        async with POOL._read_conn().execute(
+            'SELECT peor_veredicto, COUNT(*) FROM eventos '
+            'WHERE guild_id = ? AND created_at >= ? GROUP BY peor_veredicto',
+            (guild_id, desde),
+        ) as cur:
+            por_veredicto = {str(f[0] or "error"): int(f[1]) for f in await cur.fetchall()}
+        async with POOL._read_conn().execute(
+            'SELECT author_id, COUNT(*) AS n FROM eventos '
+            "WHERE guild_id = ? AND created_at >= ? "
+            "AND peor_veredicto NOT IN ('seguro', 'limpio', 'ignorado') "
+            'GROUP BY author_id ORDER BY n DESC LIMIT ?',
+            (guild_id, desde, limite),
+        ) as cur:
+            top_usuarios = [(str(f[0]), int(f[1])) for f in await cur.fetchall()]
+        async with POOL._read_conn().execute(
+            'SELECT channel_id, COUNT(*) AS n FROM eventos '
+            "WHERE guild_id = ? AND created_at >= ? "
+            "AND peor_veredicto NOT IN ('seguro', 'limpio', 'ignorado') "
+            'GROUP BY channel_id ORDER BY n DESC LIMIT ?',
+            (guild_id, desde, limite),
+        ) as cur:
+            top_canales = [(str(f[0]), int(f[1])) for f in await cur.fetchall()]
+    except Exception as e:
+        log.debug(f"No se pudo leer el resumen de eventos: {type(e).__name__}")
+        return vacio
+    vacio["por_veredicto"] = por_veredicto
+    vacio["top_usuarios"] = top_usuarios
+    vacio["top_canales"] = top_canales
+    vacio["eventos"] = sum(por_veredicto.values())
+    vacio["total"] = int(sum(por_veredicto.values()))
+    return vacio
 
 async def _cargar_guilds_desde_sqlite() -> int:
     """Rellena `state.bot.guilds_data` con la tabla `guild_config`. Devuelve cuántos."""
