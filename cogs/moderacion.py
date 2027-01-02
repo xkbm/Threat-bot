@@ -72,7 +72,8 @@ class ModeracionCog(commands.Cog):
         guild = interaction.guild
         if usuario.id == interaction.user.id:
             return t("mod.error_self", lang, error=EMOJI_ERROR)
-        if self.bot.user and usuario.id == self.bot.user.id:
+        bot_user = getattr(self.bot, "user", None)
+        if getattr(usuario, "bot", False) or (bot_user and usuario.id == bot_user.id):
             return t("mod.error_bot", lang, error=EMOJI_ERROR)
         if guild is not None and guild.owner_id == usuario.id:
             if not permitir_owner:
@@ -105,6 +106,7 @@ class ModeracionCog(commands.Cog):
     @app_commands.command(name="warn", description="Añade un aviso a un usuario")
     @app_commands.default_permissions(manage_messages=True)
     @app_commands.describe(usuario="Usuario al que avisar", motivo="Motivo del aviso")
+    @app_commands.guild_only()
     async def warn(
         self, interaction: discord.Interaction, usuario: discord.Member,
         motivo: str | None = None,
@@ -127,21 +129,6 @@ class ModeracionCog(commands.Cog):
             await self._error(interaction, f"{EMOJI_ERROR} {t('common.error_generic', lang)}")
             return
 
-        embed = emb.aviso(
-            t("mod.warn.title", lang),
-            t("mod.warn.desc", lang, user=usuario.mention),
-            campos=[
-                (t("mod.warn.desc_target", lang), usuario.mention, True),
-                (t("mod.warn.desc_mod", lang), interaction.user.mention, True),
-                (t("mod.warn.desc_count", lang), f"**{count}**", True),
-                (t("mod.warn.desc_reason", lang), razon, False),
-            ],
-            color=COLOR_SOSPECHOSO,
-            icono=self.bot.EMOJI_WARNING,
-        )
-        emb.pie(embed, t("mod.warn.title", lang))
-        await self._responder(interaction, embed=embed, ephemeral=True)
-
         dm_ok = await self._dm(
             usuario,
             f"**{t('mod.warn.dm_title', lang, guild=interaction.guild.name)}**\n"
@@ -151,6 +138,39 @@ class ModeracionCog(commands.Cog):
         if not dm_ok:
             log.debug(f"WARN → no se pudo avisar por DM a {usuario.id}")
 
+        try:
+            config = await obtener_config_guild(interaction.guild.id)
+        except Exception:
+            config = {}
+        try:
+            umbral = int(config.get("warns_para_kick", 5) or 0)
+        except (TypeError, ValueError):
+            umbral = 5
+        auto_kick: tuple[bool, str] | None = None
+        if umbral > 0 and count >= umbral:
+            auto_kick = await self._auto_kick(interaction, usuario, count, lang)
+
+        campos = [
+            (t("mod.warn.desc_target", lang), usuario.mention, True),
+            (t("mod.warn.desc_mod", lang), interaction.user.mention, True),
+            (t("mod.warn.desc_count", lang), f"**{count}**", True),
+            (t("mod.warn.desc_reason", lang), razon, False),
+        ]
+        if not dm_ok:
+            campos.append((t("mod.dm_field", lang), t("mod.dm_failed", lang), False))
+        if auto_kick is not None:
+            campos.append((t("mod.warn.auto_kick_field", lang), auto_kick[1], False))
+
+        embed = emb.aviso(
+            t("mod.warn.title", lang),
+            t("mod.warn.desc", lang, user=usuario.mention),
+            campos=campos,
+            color=COLOR_SOSPECHOSO,
+            icono=self.bot.EMOJI_WARNING,
+        )
+        emb.pie(embed, t("mod.warn.title", lang))
+        await self._responder(interaction, embed=embed, ephemeral=True)
+
         await self._log(
             interaction, t("mod.log.warn", lang), COLOR_SOSPECHOSO,
             [
@@ -159,6 +179,49 @@ class ModeracionCog(commands.Cog):
                 (t("mod.log.reason", lang), razon, False),
             ],
         )
+        if auto_kick is not None and auto_kick[0]:
+            await self._log(
+                interaction, t("mod.log.auto_kick", lang), COLOR_ERROR,
+                [
+                    (t("mod.log.mod", lang), interaction.user.mention, True),
+                    (t("mod.log.target", lang), f"{usuario.mention} (`{usuario.id}`)", True),
+                    (t("mod.log.reason", lang),
+                     t("mod.auto_kick.reason", lang, count=count), False),
+                ],
+            )
+
+    async def _auto_kick(
+        self, interaction: discord.Interaction, usuario: discord.Member,
+        count: int, lang: str,
+    ) -> tuple[bool, str]:
+        """Expulsa al usuario tras alcanzar los avisos configurados."""
+        guild = interaction.guild
+        fallo = t("mod.warn.auto_kick_failed", lang, count=count)
+        bot_user = getattr(self.bot, "user", None)
+        if getattr(usuario, "bot", False) or (bot_user and usuario.id == bot_user.id):
+            return False, fallo
+        if guild is None or guild.owner_id == usuario.id:
+            return False, fallo
+        try:
+            me = guild.me
+            if (me is not None and getattr(usuario, "top_role", None) is not None
+                    and getattr(me, "top_role", None) is not None
+                    and usuario.top_role >= me.top_role):
+                return False, fallo
+        except Exception:
+            pass
+        razon = t("mod.auto_kick.reason", lang, count=count)
+        try:
+            await usuario.kick(reason=razon)
+        except (discord.errors.Forbidden, discord.errors.HTTPException) as e:
+            log.error(f"WARN → no se pudo expulsar automáticamente a {usuario.id}: {e}")
+            return False, fallo
+        except Exception as e:
+            log.error(f"WARN → error inesperado expulsando a {usuario.id}: {e}")
+            return False, fallo
+        await self._dm(
+            usuario, t("mod.dm_auto_kick", lang, guild=guild.name, reason=razon), lang)
+        return True, t("mod.warn.auto_kick_ok", lang, count=count)
 
     # ------------------------------------------------------------------
     # /warnings
@@ -166,6 +229,7 @@ class ModeracionCog(commands.Cog):
     @app_commands.command(name="warnings", description="Muestra los avisos de un usuario")
     @app_commands.default_permissions(manage_messages=True)
     @app_commands.describe(usuario="Usuario a consultar")
+    @app_commands.guild_only()
     async def warnings(
         self, interaction: discord.Interaction, usuario: discord.Member,
     ) -> None:
@@ -216,6 +280,7 @@ class ModeracionCog(commands.Cog):
     @app_commands.command(name="unwarn", description="Quita el último aviso a un usuario")
     @app_commands.default_permissions(manage_messages=True)
     @app_commands.describe(usuario="Usuario al que quitar un aviso")
+    @app_commands.guild_only()
     async def unwarn(
         self, interaction: discord.Interaction, usuario: discord.Member,
     ) -> None:
@@ -223,6 +288,10 @@ class ModeracionCog(commands.Cog):
         await interaction.response.defer(ephemeral=True)
         if interaction.guild is None:
             await self._error(interaction, f"{EMOJI_ERROR} {t('common.server_only', lang)}")
+            return
+        error = self._comprobar_jerarquia(interaction, usuario, lang, permitir_owner=True)
+        if error:
+            await self._error(interaction, error)
             return
         try:
             antes = await contar_warns_db(interaction.guild.id, usuario.id)
@@ -260,6 +329,7 @@ class ModeracionCog(commands.Cog):
         minutos="Duración en minutos (1-40320)",
         motivo="Motivo del timeout",
     )
+    @app_commands.guild_only()
     async def timeout(
         self, interaction: discord.Interaction, usuario: discord.Member,
         minutos: int, motivo: str | None = None,
@@ -292,24 +362,83 @@ class ModeracionCog(commands.Cog):
                 interaction, t("mod.error_discord", lang, error=EMOJI_ERROR, detail=e.text or str(e)))
             return
 
-        await self._responder(
-            interaction,
-            content=t("mod.timeout.success", lang, ok=EMOJI_CORRECTO,
-                      user=usuario.mention, minutes=minutos),
-            ephemeral=True,
-        )
         dm_ok = await self._dm(
             usuario, t("mod.dm_timeout", lang, guild=interaction.guild.name,
                        minutes=minutos, reason=razon), lang,
         )
         if not dm_ok:
             log.debug(f"TIMEOUT → no se pudo avisar por DM a {usuario.id}")
+        texto = t("mod.timeout.success", lang, ok=EMOJI_CORRECTO,
+                  user=usuario.mention, minutes=minutos)
+        if not dm_ok:
+            texto += f"\n{EMOJI_ERROR} {t('mod.dm_failed', lang)}"
+        await self._responder(interaction, content=texto, ephemeral=True)
         await self._log(
             interaction, t("mod.log.timeout", lang), COLOR_SOSPECHOSO,
             [
                 (t("mod.log.mod", lang), interaction.user.mention, True),
                 (t("mod.log.target", lang), usuario.mention, True),
                 (t("mod.log.duration", lang), f"{minutos} min", True),
+                (t("mod.log.reason", lang), razon, False),
+            ],
+        )
+
+    # ------------------------------------------------------------------
+    # /untimeout
+    # ------------------------------------------------------------------
+    @app_commands.command(name="untimeout", description="Quita el silencio temporal (timeout) a un usuario")
+    @app_commands.default_permissions(manage_messages=True)
+    @app_commands.describe(usuario="Usuario al que quitar el timeout", motivo="Motivo")
+    @app_commands.guild_only()
+    async def untimeout(
+        self, interaction: discord.Interaction, usuario: discord.Member,
+        motivo: str | None = None,
+    ) -> None:
+        lang = await idioma_de_interaccion(interaction)
+        await interaction.response.defer(ephemeral=True)
+        if interaction.guild is None:
+            await self._error(interaction, f"{EMOJI_ERROR} {t('common.server_only', lang)}")
+            return
+        error = self._comprobar_jerarquia(interaction, usuario, lang)
+        if error:
+            await self._error(interaction, error)
+            return
+        if getattr(usuario, "timed_out_until", None) is None:
+            await self._error(
+                interaction,
+                t("mod.untimeout.not_timed_out", lang, error=EMOJI_ERROR,
+                  user=usuario.mention),
+            )
+            return
+        razon = (motivo or "").strip() or t("mod.reason_none", lang)
+        try:
+            await usuario.timeout(None, reason=f"{interaction.user}: {razon}")
+        except discord.errors.Forbidden:
+            await self._error(
+                interaction, t("mod.error_missing_perms", lang, error=EMOJI_ERROR))
+            return
+        except discord.errors.HTTPException as e:
+            await self._error(
+                interaction, t("mod.error_discord", lang, error=EMOJI_ERROR, detail=e.text or str(e)))
+            return
+
+        dm_ok = await self._dm(
+            usuario,
+            t("mod.dm_untimeout", lang, guild=interaction.guild.name, reason=razon),
+            lang,
+        )
+        if not dm_ok:
+            log.debug(f"UNTIMEOUT → no se pudo avisar por DM a {usuario.id}")
+        texto = t("mod.untimeout.success", lang, ok=EMOJI_CORRECTO,
+                  user=usuario.mention)
+        if not dm_ok:
+            texto += f"\n{EMOJI_ERROR} {t('mod.dm_failed', lang)}"
+        await self._responder(interaction, content=texto, ephemeral=True)
+        await self._log(
+            interaction, t("mod.log.untimeout", lang), COLOR_NEUTRAL,
+            [
+                (t("mod.log.mod", lang), interaction.user.mention, True),
+                (t("mod.log.target", lang), usuario.mention, True),
                 (t("mod.log.reason", lang), razon, False),
             ],
         )
@@ -326,11 +455,6 @@ class ModeracionCog(commands.Cog):
             await self._error(interaction, error)
             return
         razon = (motivo or "").strip() or t("mod.reason_none", lang)
-        dm_ok = await self._dm(
-            usuario,
-            t(f"mod.dm_{accion}", lang, guild=interaction.guild.name, reason=razon),
-            lang,
-        )
         try:
             if accion == "kick":
                 await usuario.kick(reason=f"{interaction.user}: {razon}")
@@ -345,13 +469,17 @@ class ModeracionCog(commands.Cog):
                 interaction, t("mod.error_discord", lang, error=EMOJI_ERROR, detail=e.text or str(e)))
             return
 
-        await self._responder(
-            interaction,
-            content=t(f"mod.{accion}.success", lang, ok=EMOJI_CORRECTO, user=usuario.mention),
-            ephemeral=True,
+        dm_ok = await self._dm(
+            usuario,
+            t(f"mod.dm_{accion}", lang, guild=interaction.guild.name, reason=razon),
+            lang,
         )
         if not dm_ok:
             log.debug(f"{accion.upper()} → no se pudo avisar por DM a {usuario.id}")
+        texto = t(f"mod.{accion}.success", lang, ok=EMOJI_CORRECTO, user=usuario.mention)
+        if not dm_ok:
+            texto += f"\n{EMOJI_ERROR} {t('mod.dm_failed', lang)}"
+        await self._responder(interaction, content=texto, ephemeral=True)
         await self._log(
             interaction, t(f"mod.log.{accion}", lang), COLOR_ERROR,
             [
@@ -364,6 +492,7 @@ class ModeracionCog(commands.Cog):
     @app_commands.command(name="kick", description="Expulsa a un usuario del servidor")
     @app_commands.default_permissions(manage_messages=True)
     @app_commands.describe(usuario="Usuario a expulsar", motivo="Motivo de la expulsión")
+    @app_commands.guild_only()
     async def kick(
         self, interaction: discord.Interaction, usuario: discord.Member,
         motivo: str | None = None,
@@ -378,6 +507,7 @@ class ModeracionCog(commands.Cog):
     @app_commands.command(name="ban", description="Banea a un usuario del servidor")
     @app_commands.default_permissions(manage_messages=True)
     @app_commands.describe(usuario="Usuario a banear", motivo="Motivo del baneo")
+    @app_commands.guild_only()
     async def ban(
         self, interaction: discord.Interaction, usuario: discord.Member,
         motivo: str | None = None,

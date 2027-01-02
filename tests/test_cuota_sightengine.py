@@ -353,3 +353,87 @@ class TestElCableadoDeLaCuota:
 
         _ok, _conf, models, _cache = resultado
         assert models.get("error") == se.ERROR_HTTP, models
+
+class TestOperacionesReales:
+    """La API manda: `request.operations` es el número real que cobra."""
+
+    def test_lee_operations_del_request_o_de_la_raiz(self):
+        from api import sightengine as se
+
+        assert se._operaciones_de_respuesta({"request": {"operations": 4}}) == 4
+        assert se._operaciones_de_respuesta({"operations": 3}) == 3
+        assert se._operaciones_de_respuesta({"status": "success"}) is None
+        assert se._operaciones_de_respuesta({"operations": True}) is None
+        assert se._operaciones_de_respuesta({"operations": -1}) is None
+        assert se._operaciones_de_respuesta(None) is None
+
+    @pytest.mark.asyncio
+    async def test_ajusta_cuota_a_las_operaciones_reales(self, monkeypatch):
+        import aiohttp
+
+        from api import sightengine as se
+        from core import state
+
+        class _Bot:
+            se_key_index = 0
+            se_key_usage = {}
+            se_key_total_requests = {}
+            se_key_daily_usage = {}
+            se_key_monthly_usage = {}
+
+        class _Resp:
+            status = 200
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *a):
+                return False
+
+            async def json(self):
+                return {"status": "success", "request": {"operations": 2}}
+
+        class _Sesion:
+            def post(self, *a, **k):
+                return _Resp()
+
+        original = state.bot
+        state.bot = _Bot()
+        state.bot.session = _Sesion()
+
+        reservado = []
+        liberado = []
+
+        async def _reservar(pair, ops=None):
+            reservado.append(ops)
+            return ops or 0
+
+        async def _liberar(pair, ops):
+            liberado.append(ops)
+
+        async def _miss(*a, **k):
+            return None, None, 0
+
+        async def _nada(*a, **k):
+            return None
+
+        async def _con_clave():
+            return ("user", "secret")
+
+        monkeypatch.setattr(se, "obtener_analisis_db", _miss)
+        monkeypatch.setattr(se, "guardar_analisis_db", _nada)
+        monkeypatch.setattr(se, "get_from_cache_mem", _miss)
+        monkeypatch.setattr(se, "obtener_siguiente_se_key", _con_clave)
+        monkeypatch.setattr(se, "SE_API_KEYS_PAIRS", [("user", "secret")])
+        monkeypatch.setattr(se, "esperar_turno_se", _nada)
+        monkeypatch.setattr(se, "reservar_se_key", _reservar)
+        monkeypatch.setattr(se, "liberar_se_key", _liberar)
+        monkeypatch.setattr(se, "SE_TIMEOUT", aiohttp.ClientTimeout(total=1))
+
+        try:
+            await se.analizar_imagen_multimodelo("hash", b"\x89PNG")
+        finally:
+            state.bot = original
+
+        assert reservado == [4]
+        assert liberado == [2]

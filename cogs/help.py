@@ -13,7 +13,7 @@ log = logging.getLogger("help")
 # que los tests puedan comprobar que /help no anuncia comandos inexistentes y
 # que no se olvida de ninguno.
 _COMANDOS = (
-    "/scan /status /settings /warn /warnings /unwarn /timeout /kick /ban "
+    "/scan /status /settings /warn /warnings /unwarn /timeout /untimeout /kick /ban "
     "/history /usercheck /report /stats /about /uptime /ping /help"
 )
 

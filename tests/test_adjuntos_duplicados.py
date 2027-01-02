@@ -177,8 +177,8 @@ class TestLaAvalanchaSobreLaCache:
         async def _vacia(*a, **k):
             return None, None, 0
 
-        async def _permitido(*a, **k):
-            return True
+        from core.rate_limit import Limite
+        from functools import partial
 
         async def _nada(*a, **k):
             return None
@@ -189,7 +189,7 @@ class TestLaAvalanchaSobreLaCache:
         monkeypatch.setattr(mh, "obtener_datos_analisis", _nada)
         monkeypatch.setattr(mh, "set_cache_mem", _nada)
         monkeypatch.setattr(mh, "registrar_infraccion", _nada)
-        monkeypatch.setattr(mh, "check_vt_user_limit", _permitido)
+        monkeypatch.setattr(mh, "reservar_vt", partial(lambda *a, **k: Limite(True)))
         monkeypatch.setattr(mh, "VT_API_KEYS", ["clave"])
 
         bot = types.SimpleNamespace()
@@ -220,8 +220,8 @@ class TestLaAvalanchaSobreLaCache:
         async def _vacia(*a, **k):
             return None, None, 0
 
-        async def _permitido(*a, **k):
-            return True
+        from core.rate_limit import Limite
+        from functools import partial
 
         monkeypatch.setattr(mh, "reputacion_hash", _reputacion)
         monkeypatch.setattr(mh, "guardar_analisis_db", _nada)
@@ -229,7 +229,7 @@ class TestLaAvalanchaSobreLaCache:
         monkeypatch.setattr(mh, "obtener_datos_analisis", _nada)
         monkeypatch.setattr(mh, "set_cache_mem", _nada)
         monkeypatch.setattr(mh, "registrar_infraccion", _nada)
-        monkeypatch.setattr(mh, "check_vt_user_limit", _permitido)
+        monkeypatch.setattr(mh, "reservar_vt", partial(lambda *a, **k: Limite(True)))
         monkeypatch.setattr(mh, "VT_API_KEYS", ["clave"])
 
         bot = types.SimpleNamespace()

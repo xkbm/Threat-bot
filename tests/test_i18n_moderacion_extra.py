@@ -349,7 +349,8 @@ class TestModeracion:
     def test_comandos_exigen_manage_messages(self):
         import cogs.moderacion as mod
 
-        for nombre in ("warn", "unwarn", "warnings", "kick", "ban", "timeout"):
+        for nombre in ("warn", "unwarn", "warnings", "kick", "ban", "timeout",
+                       "untimeout"):
             comando = getattr(mod.ModeracionCog, nombre)
             assert comando.default_permissions is not None
             assert comando.default_permissions.manage_messages

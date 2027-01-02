@@ -427,7 +427,7 @@ export const homeContent: Record<Lang, HomeContent> = {
         tone: 'verdict-danger',
         chip: 'NSFW',
         title: 'Contenido NSFW detectado',
-        desc: 'SightEngine revisa las imágenes (desnudez, gore, armas, alcohol y contenido ofensivo) y avisa si no son aptas para tu servidor.',
+        desc: 'SightEngine revisa las imágenes (desnudez, gore, armas y contenido ofensivo) y avisa si no son aptas para tu servidor.',
         action: 'Avisa siempre en el canal',
       },
       {
@@ -493,9 +493,9 @@ export const homeContent: Record<Lang, HomeContent> = {
         desc: 'Más de 70 antivirus revisan enlaces, archivos, hashes e IPs. Los enlaces acortados se expanden antes de analizarlos para ver su destino real.',
       },
       {
-        figure: '5',
+        figure: '4',
         name: 'SightEngine',
-        desc: 'Cinco análisis de imagen: desnudez, gore, armas, alcohol y contenido ofensivo. Puedes ajustar la sensibilidad en /settings.',
+        desc: 'Cuatro análisis de imagen: desnudez, gore, armas y contenido ofensivo. Puedes ajustar la sensibilidad en /settings.',
       },
       {
         figure: '7 días',
@@ -534,7 +534,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     faqs: [
       {
         q: '¿Qué hace Threat exactamente?',
-        a: 'Revisa automáticamente los enlaces, archivos e imágenes que se envían en tu servidor. Usa VirusTotal para detectar malware y phishing, y SightEngine para detectar contenido NSFW (desnudez, gore, armas, alcohol y contenido ofensivo). Si encuentra algo peligroso, te avisa en el canal. También limita el abuso del bot y avisa de dominios que imitan a una marca real.',
+        a: 'Revisa automáticamente los enlaces, archivos e imágenes que se envían en tu servidor. Usa VirusTotal para detectar malware y phishing, y SightEngine para detectar contenido NSFW (desnudez, gore, armas y contenido ofensivo). Si encuentra algo peligroso, te avisa en el canal. También limita el abuso del bot y avisa de dominios que imitan a una marca real.',
       },
       {
         q: '¿Tengo que configurar algo después de invitarlo?',
@@ -542,7 +542,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: '¿Threat borra los mensajes automáticamente?',
-        a: 'Por defecto no: avisa con un mensaje y un emoji, y deja el mensaje donde está. Si quieres que borre el malware y el contenido NSFW confirmados, activa el modo estricto en /settings, dentro de Moderación. El alcohol, las armas y los enlaces sospechosos nunca se borran.',
+        a: 'Por defecto no: avisa con un mensaje y un emoji, y deja el mensaje donde está. Si quieres que borre el malware y el contenido NSFW confirmados, activa el modo estricto en /settings, dentro de Moderación. Las armas y los enlaces sospechosos nunca se borran.',
       },
       {
         q: '¿Qué pasa si el bot se equivoca?',
@@ -612,7 +612,7 @@ export const homeContent: Record<Lang, HomeContent> = {
         tone: 'verdict-danger',
         chip: 'NSFW',
         title: 'NSFW content detected',
-        desc: 'SightEngine checks images (nudity, gore, weapons, alcohol and offensive content) and warns if they are not suitable for your server.',
+        desc: 'SightEngine checks images (nudity, gore, weapons and offensive content) and warns if they are not suitable for your server.',
         action: 'Always warns in the channel',
       },
       {
@@ -678,9 +678,9 @@ export const homeContent: Record<Lang, HomeContent> = {
         desc: 'More than 70 antivirus engines check links, files, hashes and IPs. Shortened links are expanded before analysis so their real destination is visible.',
       },
       {
-        figure: '5',
+        figure: '4',
         name: 'SightEngine',
-        desc: 'Five image checks: nudity, gore, weapons, alcohol and offensive content. You can adjust the sensitivity in /settings.',
+        desc: 'Four image checks: nudity, gore, weapons and offensive content. You can adjust the sensitivity in /settings.',
       },
       {
         figure: '7 days',
@@ -719,7 +719,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     faqs: [
       {
         q: 'What does Threat actually do?',
-        a: 'It automatically checks the links, files and images posted on your server. It uses VirusTotal to detect malware and phishing, and SightEngine to detect NSFW content (nudity, gore, weapons, alcohol and offensive content). If it finds something dangerous, it warns you in the channel. It also rate-limits the bot and warns about domains that imitate a real brand.',
+        a: 'It automatically checks the links, files and images posted on your server. It uses VirusTotal to detect malware and phishing, and SightEngine to detect NSFW content (nudity, gore, weapons and offensive content). If it finds something dangerous, it warns you in the channel. It also rate-limits the bot and warns about domains that imitate a real brand.',
       },
       {
         q: 'Do I need to set anything up after inviting it?',
@@ -727,7 +727,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: 'Does Threat delete messages automatically?',
-        a: 'Not by default: it warns with a message and an emoji and leaves the message where it is. If you want it to delete confirmed malware and NSFW content, turn on strict mode in /settings, under Moderation. Alcohol, weapons and suspicious links are never deleted.',
+        a: 'Not by default: it warns with a message and an emoji and leaves the message where it is. If you want it to delete confirmed malware and NSFW content, turn on strict mode in /settings, under Moderation. Weapons and suspicious links are never deleted.',
       },
       {
         q: 'What if the bot gets it wrong?',
@@ -797,7 +797,7 @@ export const homeContent: Record<Lang, HomeContent> = {
         tone: 'verdict-danger',
         chip: 'NSFW',
         title: 'Conteúdo NSFW detectado',
-        desc: 'O SightEngine analisa as imagens (nudez, gore, armas, álcool e conteúdo ofensivo) e avisa se não forem adequadas para o seu servidor.',
+        desc: 'O SightEngine analisa as imagens (nudez, gore, armas e conteúdo ofensivo) e avisa se não forem adequadas para o seu servidor.',
         action: 'Avisa sempre no canal',
       },
       {
@@ -863,9 +863,9 @@ export const homeContent: Record<Lang, HomeContent> = {
         desc: 'Mais de 70 antivírus verificam links, arquivos, hashes e IPs. Os links encurtados são expandidos antes da análise para revelar o destino real.',
       },
       {
-        figure: '5',
+        figure: '4',
         name: 'SightEngine',
-        desc: 'Cinco análises de imagem: nudez, gore, armas, álcool e conteúdo ofensivo. Você pode ajustar a sensibilidade em /settings.',
+        desc: 'Quatro análises de imagem: nudez, gore, armas e conteúdo ofensivo. Você pode ajustar a sensibilidade em /settings.',
       },
       {
         figure: '7 dias',
@@ -904,7 +904,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     faqs: [
       {
         q: 'O que o Threat faz exatamente?',
-        a: 'Verifica automaticamente os links, arquivos e imagens enviados no seu servidor. Usa o VirusTotal para detectar malware e phishing e o SightEngine para detectar conteúdo NSFW (nudez, gore, armas, álcool e conteúdo ofensivo). Se encontrar algo perigoso, avisa no canal. Também limita o abuso do bot e avisa sobre domínios que imitam uma marca real.',
+        a: 'Verifica automaticamente os links, arquivos e imagens enviados no seu servidor. Usa o VirusTotal para detectar malware e phishing e o SightEngine para detectar conteúdo NSFW (nudez, gore, armas e conteúdo ofensivo). Se encontrar algo perigoso, avisa no canal. Também limita o abuso do bot e avisa sobre domínios que imitam uma marca real.',
       },
       {
         q: 'Preciso configurar algo depois de convidá-lo?',
@@ -912,7 +912,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: 'O Threat apaga mensagens automaticamente?',
-        a: 'Por padrão, não: avisa com uma mensagem e um emoji e deixa a mensagem onde está. Se quiser que ele apague malware e conteúdo NSFW confirmados, ative o modo estrito em /settings, dentro de Moderação. Álcool, armas e links suspeitos nunca são apagados.',
+        a: 'Por padrão, não: avisa com uma mensagem e um emoji e deixa a mensagem onde está. Se quiser que ele apague malware e conteúdo NSFW confirmados, ative o modo estrito em /settings, dentro de Moderação. Armas e links suspeitos nunca são apagados.',
       },
       {
         q: 'E se o bot errar?',
@@ -982,7 +982,7 @@ export const homeContent: Record<Lang, HomeContent> = {
         tone: 'verdict-danger',
         chip: 'NSFW',
         title: 'Contenu NSFW détecté',
-        desc: "SightEngine examine les images (nudité, gore, armes, alcool et contenu offensant) et prévient si elles ne conviennent pas à votre serveur.",
+        desc: "SightEngine examine les images (nudité, gore, armes et contenu offensant) et prévient si elles ne conviennent pas à votre serveur.",
         action: 'Prévient toujours dans le salon',
       },
       {
@@ -1048,9 +1048,9 @@ export const homeContent: Record<Lang, HomeContent> = {
         desc: 'Plus de 70 antivirus examinent les liens, fichiers, hashes et IPs. Les liens raccourcis sont développés avant analyse pour révéler leur véritable destination.',
       },
       {
-        figure: '5',
+        figure: '4',
         name: 'SightEngine',
-        desc: 'Cinq analyses d\'image : nudité, gore, armes, alcool et contenu offensant. Vous pouvez ajuster la sensibilité dans /settings.',
+        desc: 'Quatre analyses d\'image : nudité, gore, armes et contenu offensant. Vous pouvez ajuster la sensibilité dans /settings.',
       },
       {
         figure: '7 jours',
@@ -1089,7 +1089,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     faqs: [
       {
         q: 'Que fait Threat exactement ?',
-        a: "Il vérifie automatiquement les liens, fichiers et images envoyés sur votre serveur. Il utilise VirusTotal pour détecter les malwares et le phishing, et SightEngine pour détecter les contenus NSFW (nudité, gore, armes, alcool et contenu offensant). S'il trouve quelque chose de dangereux, il vous prévient dans le salon. Il limite aussi les abus du bot et signale les domaines qui imitent une vraie marque.",
+        a: "Il vérifie automatiquement les liens, fichiers et images envoyés sur votre serveur. Il utilise VirusTotal pour détecter les malwares et le phishing, et SightEngine pour détecter les contenus NSFW (nudité, gore, armes et contenu offensant). S'il trouve quelque chose de dangereux, il vous prévient dans le salon. Il limite aussi les abus du bot et signale les domaines qui imitent une vraie marque.",
       },
       {
         q: "Faut-il configurer quelque chose après l'avoir invité ?",
@@ -1097,7 +1097,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: 'Threat supprime-t-il les messages automatiquement ?',
-        a: "Par défaut, non : il prévient avec un message et un emoji, et laisse le message en place. Si vous voulez qu'il supprime les malwares et les contenus NSFW confirmés, activez le mode strict dans /settings, rubrique Modération. L'alcool, les armes et les liens suspects ne sont jamais supprimés.",
+        a: "Par défaut, non : il prévient avec un message et un emoji, et laisse le message en place. Si vous voulez qu'il supprime les malwares et les contenus NSFW confirmés, activez le mode strict dans /settings, rubrique Modération. Les armes et les liens suspects ne sont jamais supprimés.",
       },
       {
         q: 'Que se passe-t-il si le bot se trompe ?',
@@ -1167,7 +1167,7 @@ export const homeContent: Record<Lang, HomeContent> = {
         tone: 'verdict-danger',
         chip: 'NSFW',
         title: 'NSFW-Inhalt erkannt',
-        desc: 'SightEngine prüft Bilder (Nacktheit, Gore, Waffen, Alkohol und anstößige Inhalte) und warnt, wenn sie nicht für deinen Server geeignet sind.',
+        desc: 'SightEngine prüft Bilder (Nacktheit, Gore, Waffen und anstößige Inhalte) und warnt, wenn sie nicht für deinen Server geeignet sind.',
         action: 'Warnt immer im Kanal',
       },
       {
@@ -1233,9 +1233,9 @@ export const homeContent: Record<Lang, HomeContent> = {
         desc: 'Mehr als 70 Virenscanner prüfen Links, Dateien, Hashes und IPs. Gekürzte Links werden vor der Analyse aufgelöst, um ihr wahres Ziel zu zeigen.',
       },
       {
-        figure: '5',
+        figure: '4',
         name: 'SightEngine',
-        desc: 'Fünf Bildanalysen: Nacktheit, Gore, Waffen, Alkohol und anstößige Inhalte. Die Empfindlichkeit kannst du in /settings anpassen.',
+        desc: 'Vier Bildanalysen: Nacktheit, Gore, Waffen und anstößige Inhalte. Die Empfindlichkeit kannst du in /settings anpassen.',
       },
       {
         figure: '7 Tage',
@@ -1274,7 +1274,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     faqs: [
       {
         q: 'Was macht Threat genau?',
-        a: 'Es prüft automatisch die Links, Dateien und Bilder, die auf deinem Server gepostet werden. Es nutzt VirusTotal zur Erkennung von Malware und Phishing und SightEngine für NSFW-Inhalte (Nacktheit, Gore, Waffen, Alkohol und anstößige Inhalte). Findet es etwas Gefährliches, warnt es dich im Kanal. Außerdem begrenzt es den Missbrauch des Bots und warnt vor Domains, die eine echte Marke imitieren.',
+        a: 'Es prüft automatisch die Links, Dateien und Bilder, die auf deinem Server gepostet werden. Es nutzt VirusTotal zur Erkennung von Malware und Phishing und SightEngine für NSFW-Inhalte (Nacktheit, Gore, Waffen und anstößige Inhalte). Findet es etwas Gefährliches, warnt es dich im Kanal. Außerdem begrenzt es den Missbrauch des Bots und warnt vor Domains, die eine echte Marke imitieren.',
       },
       {
         q: 'Muss ich nach dem Einladen etwas einrichten?',
@@ -1282,7 +1282,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: 'Löscht Threat Nachrichten automatisch?',
-        a: 'Standardmäßig nicht: Es warnt mit einer Nachricht und einem Emoji und lässt die Nachricht stehen. Wenn es bestätigte Malware und NSFW-Inhalte löschen soll, aktiviere den strengen Modus in /settings unter Moderation. Alkohol, Waffen und verdächtige Links werden nie gelöscht.',
+        a: 'Standardmäßig nicht: Es warnt mit einer Nachricht und einem Emoji und lässt die Nachricht stehen. Wenn es bestätigte Malware und NSFW-Inhalte löschen soll, aktiviere den strengen Modus in /settings unter Moderation. Waffen und verdächtige Links werden nie gelöscht.',
       },
       {
         q: 'Was passiert, wenn der Bot sich irrt?',
@@ -1352,7 +1352,7 @@ export const homeContent: Record<Lang, HomeContent> = {
         tone: 'verdict-danger',
         chip: 'NSFW',
         title: 'Contenuto NSFW rilevato',
-        desc: 'SightEngine controlla le immagini (nudità, gore, armi, alcol e contenuti offensivi) e avvisa se non sono adatte al tuo server.',
+        desc: 'SightEngine controlla le immagini (nudità, gore, armi e contenuti offensivi) e avvisa se non sono adatte al tuo server.',
         action: 'Avvisa sempre nel canale',
       },
       {
@@ -1418,9 +1418,9 @@ export const homeContent: Record<Lang, HomeContent> = {
         desc: 'Più di 70 antivirus controllano link, file, hash e IP. I link accorciati vengono espansi prima dell\'analisi per mostrare la destinazione reale.',
       },
       {
-        figure: '5',
+        figure: '4',
         name: 'SightEngine',
-        desc: 'Cinque analisi delle immagini: nudità, gore, armi, alcol e contenuti offensivi. Puoi regolare la sensibilità in /settings.',
+        desc: 'Quattro analisi delle immagini: nudità, gore, armi e contenuti offensivi. Puoi regolare la sensibilità in /settings.',
       },
       {
         figure: '7 giorni',
@@ -1459,7 +1459,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     faqs: [
       {
         q: 'Cosa fa esattamente Threat?',
-        a: 'Controlla automaticamente link, file e immagini pubblicati sul tuo server. Usa VirusTotal per rilevare malware e phishing e SightEngine per rilevare contenuti NSFW (nudità, gore, armi, alcol e contenuti offensivi). Se trova qualcosa di pericoloso, ti avvisa nel canale. Limita anche gli abusi del bot e avvisa di domini che imitano un marchio reale.',
+        a: 'Controlla automaticamente link, file e immagini pubblicati sul tuo server. Usa VirusTotal per rilevare malware e phishing e SightEngine per rilevare contenuti NSFW (nudità, gore, armi e contenuti offensivi). Se trova qualcosa di pericoloso, ti avvisa nel canale. Limita anche gli abusi del bot e avvisa di domini che imitano un marchio reale.',
       },
       {
         q: 'Devo configurare qualcosa dopo averlo invitato?',
@@ -1467,7 +1467,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: 'Threat elimina i messaggi automaticamente?',
-        a: 'Per impostazione predefinita no: avvisa con un messaggio e un\'emoji e lascia il messaggio dov\'è. Se vuoi che elimini malware e contenuti NSFW confermati, attiva la modalità rigorosa in /settings, sezione Moderazione. Alcol, armi e link sospetti non vengono mai eliminati.',
+        a: 'Per impostazione predefinita no: avvisa con un messaggio e un\'emoji e lascia il messaggio dov\'è. Se vuoi che elimini malware e contenuti NSFW confermati, attiva la modalità rigorosa in /settings, sezione Moderazione. Armi e link sospetti non vengono mai eliminati.',
       },
       {
         q: 'Cosa succede se il bot sbaglia?',

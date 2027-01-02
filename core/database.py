@@ -10,6 +10,7 @@ import logging
 from core import state
 from core.cache import set_cache_mem
 from core.config import DB_FILE, DATA_FILE, EXPIRACION, DOMINIOS_PROTEGIDOS, stats_vacias
+from core.rate_limit import restaurar_limites, serializar_limites
 
 log = logging.getLogger("db")
 
@@ -101,7 +102,7 @@ class DatabasePool:
             guilds = infrac = runtime = 0
             ahora = time.time()
             for gid, val in datos.items():
-                if gid in ("__api_usage__", "__antispam__", "__global__"):
+                if gid in ("__api_usage__", "__antispam__", "__limites__", "__global__"):
                     continue
                 try:
                     guild_id = int(gid)
@@ -124,7 +125,7 @@ class DatabasePool:
                         )
                         infrac += 1
 
-            for clave in ("__api_usage__", "__antispam__"):
+            for clave in ("__api_usage__", "__antispam__", "__limites__"):
                 if clave in datos:
                     await conn.execute(
                         'INSERT OR REPLACE INTO runtime (key, value) VALUES (?, ?)',
@@ -312,23 +313,34 @@ _guardar_datos_pendiente: bool = False
 _guardar_datos_task: Optional[asyncio.Task] = None
 _GUARDAR_DEBOUNCE: float = 3.0
 
-def _serializar_clave_antispam(k: object) -> str:
-    """Clave de antispam a string JSON. Las tuplas (guild_id, user_id) se guardan como lista."""
-    return json.dumps(list(k)) if isinstance(k, tuple) else str(k)
+def _clave_limites(k: str) -> object:
+    try:
+        if k.startswith("["):
+            partes = json.loads(k)
+            return tuple(partes) if isinstance(partes, list) else partes
+        return int(k)
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return None
 
-def _restaurar_claves_antispam(datos: dict) -> dict:
-    """Invierte _serializar_clave_antispam."""
-    resultado = {}
-    for k, v in datos.items():
-        try:
-            if k.startswith("["):
-                partes = json.loads(k)
-                clave = tuple(partes) if isinstance(partes, list) else partes
-            else:
-                clave = int(k)
-        except (ValueError, TypeError, json.JSONDecodeError):
+
+def _limites_del_formato_viejo(datos: dict) -> dict:
+    """Convierte el `__antispam__` anterior (dos diccionarios) al formato actual."""
+    if not isinstance(datos, dict):
+        return {}
+    resultado: dict = {}
+    historial = datos.get("user_scan_history", {}) or {}
+    for clave_str, marcas in historial.items():
+        if not isinstance(marcas, list):
             continue
-        resultado[clave] = v
+        clave = _clave_limites(clave_str)
+        if clave is None:
+            continue
+        valores = [float(x) for x in marcas if isinstance(x, (int, float))]
+        resultado[clave] = {
+            "ultimo": max(valores) if valores else 0.0,
+            "historial": valores,
+            "vt": [],
+        }
     return resultado
 
 async def _flush_datos(incluir_guilds: bool = False) -> None:
@@ -340,7 +352,7 @@ async def _flush_datos(incluir_guilds: bool = False) -> None:
             data_to_save["__global__"] = global_stats
         if incluir_guilds:
             for gid, val in state.bot.guilds_data.items():
-                if gid == "__global__" or gid in ("__api_usage__", "__antispam__"):
+                if gid == "__global__" or gid in ("__api_usage__", "__antispam__", "__limites__"):
                     continue
                 data_to_save[str(gid)] = val
         data_to_save["__api_usage__"] = {
@@ -352,10 +364,9 @@ async def _flush_datos(incluir_guilds: bool = False) -> None:
                 "monthly_usage": state.bot.se_key_monthly_usage,
             }
         }
-        data_to_save["__antispam__"] = {
-            "user_scan_history": {_serializar_clave_antispam(k): v for k, v in state.bot.user_scan_history.items()},
-            "antispam_scan": {_serializar_clave_antispam(k): v for k, v in state.bot.antispam_scan.items()},
-        }
+        data_to_save["__limites__"] = serializar_limites(
+            getattr(state.bot, "limites_uso", {}) or {}
+        )
         try:
             fd, tmp = tempfile.mkstemp(dir=os.path.dirname(DATA_FILE) or ".")
             with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -430,7 +441,9 @@ async def cargar_datos() -> None:
         data = await asyncio.to_thread(_read_json)
         api_usage = data.get("__api_usage__", {})
         state.bot.guilds_data = {}
-        antispam_data = data.get("__antispam__", {})
+        limites_data = data.get("__limites__")
+        if not isinstance(limites_data, dict):
+            limites_data = _limites_del_formato_viejo(data.get("__antispam__", {}))
 
         desde_sqlite = await _cargar_guilds_desde_sqlite()
         origen = "SQLite" if desde_sqlite else "data.json"
@@ -439,7 +452,7 @@ async def cargar_datos() -> None:
         for gid, val in data.items():
             if gid == "__global__":
                 state.bot.guilds_data["__global__"] = val
-            elif gid in ("__api_usage__", "__antispam__"):
+            elif gid in ("__api_usage__", "__antispam__", "__limites__"):
                 continue
             else:
                 try:
@@ -470,9 +483,10 @@ async def cargar_datos() -> None:
         state.bot.se_key_monthly_usage = se_data.get("monthly_usage", {})
         if not hasattr(state.bot, 'se_key_usage') or not state.bot.se_key_usage:
             state.bot.se_key_usage = {}
-        state.bot.user_scan_history = _restaurar_claves_antispam(antispam_data.get("user_scan_history", {}))
-        antispam_scan = _restaurar_claves_antispam(antispam_data.get("antispam_scan", {}))
-        state.bot.antispam_scan = antispam_scan
+        if isinstance(data.get("__limites__"), dict):
+            state.bot.limites_uso = restaurar_limites(data["__limites__"])
+        else:
+            state.bot.limites_uso = limites_data
 
         stats_sqlite = await _leer_stats_sqlite()
         if stats_sqlite is not None:

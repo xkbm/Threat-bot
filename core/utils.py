@@ -12,8 +12,6 @@ from collections import OrderedDict
 from discord.ext import commands
 from core.config import (
     EMOJI_LOADING, ANTIVIRUS_CONOCIDOS, IMAGE_EXTENSIONS,
-    VT_MAX_ANALYSES_PER_MINUTE,
-    ANTISPAM_ANALYSIS_PER_HOUR, ANTISPAM_COOLDOWN, ANTISPAM_WINDOW,
 )
 from core.filetypes import mime_de_extension
 
@@ -395,36 +393,6 @@ async def maybe_send_review_prompt(bot, channel: discord.abc.Messageable) -> Non
         await channel.send(embed=embed)
     except Exception:
         pass
-
-async def comprobar_antispam(bot, guild_id: Optional[int], user_id: int) -> tuple[bool, int]:
-    """Comprueba y consume una unidad de antispam para (guild_id, user_id)."""
-    ahora = time.time()
-    key: tuple[int, int] | int = (guild_id, user_id) if guild_id else user_id
-
-    ultima = bot.antispam_scan.get(key)
-    if ultima is not None and ahora - ultima < ANTISPAM_COOLDOWN:
-        return False, int(ANTISPAM_COOLDOWN - (ahora - ultima))
-
-    historial = [t for t in bot.user_scan_history.get(key, []) if ahora - t < ANTISPAM_WINDOW]
-    if len(historial) >= ANTISPAM_ANALYSIS_PER_HOUR:
-        return False, int(historial[0] + ANTISPAM_WINDOW - ahora)
-
-    historial.append(ahora)
-    bot.user_scan_history[key] = historial
-    bot.antispam_scan[key] = ahora
-    return True, 0
-
-async def check_vt_user_limit(bot, guild_id: Optional[int], user_id: int) -> bool:
-    """Limita a VT_MAX_ANALYSES_PER_MINUTE peticiones por usuario y minuto."""
-    ahora = time.time()
-    key: tuple[int, int] | int = (guild_id, user_id) if guild_id else user_id
-    historial = [t for t in bot.vt_user_requests.get(key, []) if ahora - t < 60]
-    if len(historial) >= VT_MAX_ANALYSES_PER_MINUTE:
-        bot.vt_user_requests[key] = historial
-        return False
-    historial.append(ahora)
-    bot.vt_user_requests[key] = historial
-    return True
 
 def formatear_espera(segundos: int) -> str:
     """'4m 12s' o '12s', para los mensajes de límite de tasa."""

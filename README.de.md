@@ -18,10 +18,10 @@ Threat ist ein Sicherheitsbot für Discord. Er prüft automatisch Links, Dateien
 
 - **Links.** Entwirrt URL-Verkürzer und prüft sie mit VirusTotal. Er erkennt zudem Domains, die eine echte Marke imitieren, wie `rnicrosoft.com` oder `discord.com.evil.io`, ohne Kontingent zu verbrauchen.
 - **Dateien.** Sucht bis zu 32 MB nach Malware. Der Typ wird über die Bytes bestimmt, nicht über die Endung: eine `.png`-Datei, die tatsächlich ausführbar ist, geht an VirusTotal.
-- **Bilder.** SightEngine erkennt Nacktheit, Gore, Waffen, Alkohol und anstößige Inhalte.
+- **Bilder.** SightEngine erkennt Nacktheit, Gore, Waffen und anstößige Inhalte.
 - **Täuschende Namen.** Doppelte Endung (`.pdf.exe`) oder eine Endung, die nicht zum Inhalt passt.
 - **Kein falses „sicher“.** Fehlt das Kontingent, schlägt die API ab oder ist die Datei zu groß, bleibt es bei `error`, nie bei `sicher`.
-- **Optionaler Strengmodus.** Standardmäßig wird nur gewarnt. Wenn du ihn aktivierst, werden bestätigte Malware und NSFW gelöscht; eingeschränkte Inhalte (Alkohol, Waffen) werden nie gelöscht.
+- **Optionaler Strengmodus.** Standardmäßig wird nur gewarnt. Wenn du ihn aktivierst, werden bestätigte Malware und NSFW gelöscht; eingeschränkte Inhalte (Waffen) werden nie gelöscht.
 
 Mögliche Verdikte: `sicher`, `verdächtig`, `eingeschränkt`, `nsfw`, `bösartig`, `phishing` und `error`. Jede Nachricht erhält genau eine Reaktion: die ihres schwerwiegendsten Ergebnisses.
 
@@ -29,7 +29,7 @@ Mögliche Verdikte: `sicher`, `verdächtig`, `eingeschränkt`, `nsfw`, `bösarti
 
 - **Jeder:** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
 - **Administration:** `/status`, `/settings`
-- **Moderation:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
+- **Moderation:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/kick`, `/ban`
 - **Nur Bot-Besitzer:** `/eval`, `/reboot`
 
 `/settings` öffnet das Server-Konfigurationspanel: Warnungen, Inhalte, Moderation, Log-Kanal und vertrauenswürdige Domains. Rechtsklick auf eine Nachricht → **Mit Threat scannen**.

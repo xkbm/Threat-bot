@@ -18,10 +18,10 @@ Threat es un bot de seguridad para Discord. Revisa automáticamente enlaces, arc
 
 - **Enlaces.** Expande acortadores y los comprueba con VirusTotal. También detecta dominios que imitan una marca real, como `rnicrosoft.com` o `discord.com.evil.io`, sin gastar cuota.
 - **Archivos.** Busca malware hasta 32 MB. Sus bytes deciden el tipo, no la extensión: un `.png` que en realidad es un ejecutable va a VirusTotal.
-- **Imágenes.** SightEngine detecta desnudez, gore, armas, alcohol y contenido ofensivo.
+- **Imágenes.** SightEngine detecta desnudez, gore, armas y contenido ofensivo.
 - **Nombres engañosos.** Doble extensión (`.pdf.exe`) o una extensión que no coincide con el contenido.
 - **Sin falsos «seguro».** Si falta cuota, falla la API o el archivo es demasiado grande, queda como `error`, nunca como `seguro`.
-- **Modo estricto opcional.** Por defecto solo avisa. Si lo activas, borra malware y NSFW confirmados; el contenido restringido (alcohol, armas) nunca se borra.
+- **Modo estricto opcional.** Por defecto solo avisa. Si lo activas, borra malware y NSFW confirmados; el contenido restringido (armas) nunca se borra.
 
 Veredictos posibles: `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`, `phishing` y `error`. Cada mensaje recibe una sola reacción: la de su resultado más grave.
 
@@ -29,7 +29,7 @@ Veredictos posibles: `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`,
 
 - **Cualquiera:** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
 - **Administración:** `/status`, `/settings`
-- **Moderación:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
+- **Moderación:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/kick`, `/ban`
 - **Solo dueño del bot:** `/eval`, `/reboot`
 
 `/settings` abre el panel de configuración del servidor: avisos, contenido, moderación, canal de registro y dominios de confianza. También puedes hacer clic derecho en un mensaje → **Analizar con Threat**.

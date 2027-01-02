@@ -79,7 +79,7 @@ def _fake_bot():
     return types.SimpleNamespace(
         **emojis,
         guilds_data={},
-        user_scan_history={}, antispam_scan={}, vt_user_requests={},
+        limites_uso={},
         vt_key_usage={}, se_key_usage={},
         vt_key_total_requests={}, vt_key_daily_usage={},
         se_key_total_requests={}, se_key_daily_usage={}, se_key_monthly_usage={},

@@ -138,7 +138,8 @@ class TestArranque:
         await _cargar_cogs(bot_arrancado)
         comandos = {c.name for c in bot_arrancado.tree.get_commands()}
         esperados = {"scan", "usercheck", "stats", "settings", "help", "about", "history",
-                     "report", "warn", "unwarn", "warnings", "kick", "ban", "timeout"}
+                     "report", "warn", "unwarn", "warnings", "kick", "ban", "timeout",
+                     "untimeout"}
         assert esperados <= comandos, f"faltan: {esperados - comandos}"
 
         eliminados = {"silentmode", "strictmode", "autoscan", "setlogchannel",
@@ -196,9 +197,7 @@ async def bot_analisis(bot_arrancado, tmp_path):
     gc.guardar_datos = lambda *a, **k: asyncio.sleep(0)
     state.bot.guilds_data = {}
     state.bot.cache_mem = {}
-    state.bot.user_scan_history = {}
-    state.bot.antispam_scan = {}
-    state.bot.vt_user_requests = {}
+    state.bot.limites_uso = {}
     yield bot_arrancado
     gc.guardar_datos = guardar_original
     await db.POOL.stop()
@@ -317,7 +316,7 @@ class TestFlujoCompleto:
         )
         try:
             await vt.enviar_log_guild(
-                1, "Contenido restringido", "image.png", "Alcohol 82%",
+                1, "Contenido restringido", "image.png", "Armas 82%",
                 types.SimpleNamespace(id=42, mention="<@42>"),
                 veredicto="restringido", mensaje="",
             )
@@ -991,3 +990,35 @@ class TestLosContadoresNoDicenDeteccionesDeMas:
                 f"una sola detección no se escribe en plural: {d!r}"
             )
             assert "1 detección" in d, d
+
+class TestAutoescaneoRespetaLosLimites:
+    @pytest.mark.asyncio
+    async def test_adjunto_en_cooldown_no_se_analiza_y_avisa(self, bot_analisis, monkeypatch):
+        import time
+        import ui.message_handler as mh
+
+        ahora = time.time()
+        bot_analisis.limites_uso[(1, 42)] = {
+            "ultimo": ahora, "historial": [ahora], "vt": [],
+        }
+        llamadas = []
+
+        async def _procesar(*a, **k):
+            llamadas.append(a)
+            return (a[2].filename, "seguro", {}, "hash")
+
+        monkeypatch.setattr(mh, "_procesar_imagen", _procesar)
+        msg = _Mensaje("", id=9500)
+        msg.attachments = [types.SimpleNamespace(
+            id=1, filename="foto.png", size=100, url="https://cdn.test/foto.png",
+            content_type="image/png",
+        )]
+
+        await mh.procesar_analisis(bot_analisis, msg)
+        await asyncio.sleep(0.05)
+
+        assert llamadas == [], "el adjunto se analizo pese al limite"
+        assert msg.enviados, "no se aviso del limite en el canal"
+        descripcion = (msg.enviados[0].description or "").lower()
+        assert "analizar de nuevo" in descripcion
+        assert "s**" in descripcion

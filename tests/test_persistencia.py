@@ -59,8 +59,7 @@ def bot_de_prueba(tmp_path):
         se_key_total_requests={"u1": 5},
         se_key_daily_usage={"u1": {"count": 5, "date": "2026-01-01"}},
         se_key_monthly_usage={"u1": {"count": 120, "month": "2026-01"}},
-        user_scan_history={(1, 42): [1.0, 2.0]},
-        antispam_scan={1: 3},
+        limites_uso={(1, 42): {"ultimo": 3.0, "historial": [1.0, 2.0], "vt": []}},
     )
     anterior = state.bot
     state.bot = bot
@@ -126,9 +125,11 @@ class TestElVolcadoEsCompleto:
 
         guardado = json.loads(data_file.read_text(encoding="utf-8"))
         assert "__api_usage__" in guardado
-        assert "__antispam__" in guardado
+        assert "__limites__" in guardado
         assert guardado["__api_usage__"]["total_requests"]["k1"] == 7
-        assert guardado["__antispam__"]["antispam_scan"]["1"] == 3
+        usuario = guardado["__limites__"]["usuarios"]["[1, 42]"]
+        assert usuario["historial"] == [1.0, 2.0]
+        assert usuario["ultimo"] == 3.0
 
     @pytest.mark.asyncio
     async def test_el_json_ya_no_lleva_la_config_de_guild(self, bot_de_prueba):
@@ -138,7 +139,7 @@ class TestElVolcadoEsCompleto:
         guardado = json.loads(data_file.read_text(encoding="utf-8"))
         assert "1" not in guardado
         assert "__api_usage__" in guardado
-        assert "__antispam__" in guardado
+        assert "__limites__" in guardado
 
     @pytest.mark.asyncio
     async def test_incluir_guilds_es_optimo(self, bot_de_prueba):
@@ -157,7 +158,7 @@ class TestElVolcadoEsCompleto:
 
         guardado = json.loads(data_file.read_text(encoding="utf-8"))
         assert "__api_usage__" in guardado, "un segundo guardado borró los contadores"
-        assert "__antispam__" in guardado, "un segundo guardado borró el antispam"
+        assert "__limites__" in guardado, "un segundo guardado borró los límites"
         assert guardado["__api_usage__"]["total_requests"]["k1"] == 7
 
     @pytest.mark.asyncio
@@ -179,7 +180,7 @@ class TestElVolcadoEsCompleto:
 
         guardado = json.loads(data_file.read_text(encoding="utf-8"))
         assert "__api_usage__" in guardado
-        assert "__antispam__" in guardado
+        assert "__limites__" in guardado
 
     @pytest.mark.asyncio
     async def test_el_flujo_real_de_update_stats_no_borra_la_cuota(self, bot_de_prueba):

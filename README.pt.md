@@ -18,10 +18,10 @@ Threat é um bot de segurança para Discord. Verifica automaticamente links, arq
 
 - **Links.** Expande encurtadores e os verifica com VirusTotal. Também detecta domínios que imitam uma marca real, como `rnicrosoft.com` ou `discord.com.evil.io`, sem gastar cota.
 - **Arquivos.** Busca malware de até 32 MB. O tipo é decidido pelos bytes, não pela extensão: um `.png` que na verdade é um executável vai para o VirusTotal.
-- **Imagens.** SightEngine detecta nudez, gore, armas, álcool e conteúdo ofensivo.
+- **Imagens.** SightEngine detecta nudez, gore, armas e conteúdo ofensivo.
 - **Nomes enganosos.** Extensão dupla (`.pdf.exe`) ou uma extensão que não corresponde ao conteúdo.
 - **Sem falsos «seguro».** Se faltar cota, a API falhar ou o arquivo for muito grande, fica como `error`, nunca como `seguro`.
-- **Modo estrito opcional.** Por padrão ele apenas avisa. Se ativado, apaga malwares e NSFW confirmados; o conteúdo restrito (álcool, armas) nunca é apagado.
+- **Modo estrito opcional.** Por padrão ele apenas avisa. Se ativado, apaga malwares e NSFW confirmados; o conteúdo restrito (armas) nunca é apagado.
 
 Veredictos possíveis: `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`, `phishing` e `error`. Cada mensagem recebe uma única reação: a do seu resultado mais grave.
 
@@ -29,7 +29,7 @@ Veredictos possíveis: `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso
 
 - **Qualquer um:** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
 - **Administração:** `/status`, `/settings`
-- **Moderação:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
+- **Moderação:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/kick`, `/ban`
 - **Apenas o dono do bot:** `/eval`, `/reboot`
 
 `/settings` abre o painel de configuração do servidor: avisos, conteúdo, moderação, canal de registro e domínios confiáveis. Também é possível clicar com o botão direito em uma mensagem → **Analisar com Threat**.

@@ -52,6 +52,7 @@ class Senales:
     elementos: List[Elemento] = field(default_factory=list)
 
     cooldown: bool = False
+    cooldown_espera: int = 0
     omitidos: int = 0
     whitelist_omitidos: int = 0
 

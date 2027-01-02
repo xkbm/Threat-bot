@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 MAX_ANALYSIS_TASKS = 100
 
 from core import state
-from core.config import TOKEN, VT_API_KEYS, SE_API_KEYS_PAIRS, OWNER_ID, GUILD_LOG_CHANNEL_ID, ANTISPAM_ANALYSIS_PER_HOUR
+from core.config import TOKEN, VT_API_KEYS, SE_API_KEYS_PAIRS, OWNER_ID, GUILD_LOG_CHANNEL_ID
 from core.database import init_db, cargar_datos, guardar_datos
 
 class StructuredFormatter(logging.Formatter):
@@ -50,9 +50,7 @@ state.bot = bot
 bot.session = None
 bot.guilds_data = {}
 
-bot.antispam_scan = {}
-bot.user_scan_history = {}
-bot.vt_user_requests = {}
+bot.limites_uso = {}
 bot._ready_done = False
 bot._background_tasks: list[asyncio.Task] = []
 bot._analysis_sem = asyncio.Semaphore(MAX_ANALYSIS_TASKS)
@@ -109,7 +107,6 @@ from core.config import (
     EMOJI_RESTRINGIDO, EMOJI_PHISHING, EMOJI_NOMBRE_SOSPECHOSO,
     COLOR_SEGURO, COLOR_ERROR,
     MAX_FILE_SIZE, CACHE_DURATION, DATA_FILE, DB_FILE,
-    ANTISPAM_COOLDOWN, ANTISPAM_WINDOW,
     VT_MAX_ANALYSES_PER_MINUTE, VT_MAX_ANALYSES_PER_DAY,
     SE_MAX_OPS_PER_DAY, SE_OPS_PER_CALL,
 )
@@ -140,9 +137,6 @@ bot.EMOJI_RESTRINGIDO = EMOJI_RESTRINGIDO
 bot.EMOJI_PHISHING = EMOJI_PHISHING
 bot.EMOJI_NOMBRE_SOSPECHOSO = EMOJI_NOMBRE_SOSPECHOSO
 bot.MAX_FILE_SIZE = MAX_FILE_SIZE
-bot.ANTISPAM_ANALYSIS_PER_HOUR = ANTISPAM_ANALYSIS_PER_HOUR
-bot.ANTISPAM_COOLDOWN = ANTISPAM_COOLDOWN
-bot.ANTISPAM_WINDOW = ANTISPAM_WINDOW
 bot.VT_MAX_ANALYSES_PER_MINUTE = VT_MAX_ANALYSES_PER_MINUTE
 bot.VT_MAX_ANALYSES_PER_DAY = VT_MAX_ANALYSES_PER_DAY
 bot.SE_MAX_OPS_PER_DAY = SE_MAX_OPS_PER_DAY
@@ -177,6 +171,7 @@ async def on_ready():
 
 async def _limpiar_cron():
     from core.database import limpiar_db_expirados, purgar_eventos, purgar_infracciones, purgar_warns
+    from core.rate_limit import limpiar_limites
     from ui.message_handler import limpiar_cache_procesados
     while True:
         await asyncio.sleep(3600)
@@ -185,25 +180,13 @@ async def _limpiar_cron():
             await purgar_infracciones(90)
             await purgar_eventos(30)
             await purgar_warns(90)
-            ahora = time.time()
-            expired_history = [k for k, v in bot.user_scan_history.items()
-                              if not v or ahora - v[-1] > 3600]
-            for k in expired_history:
-                del bot.user_scan_history[k]
-            expired_anti = [k for k, v in bot.antispam_scan.items()
-                           if ahora - v > 3600]
-            for k in expired_anti:
-                del bot.antispam_scan[k]
-            expired_vt = [k for k, v in bot.vt_user_requests.items()
-                          if not v or ahora - v[-1] > 60]
-            for k in expired_vt:
-                del bot.vt_user_requests[k]
+            limites_limpiados = limpiar_limites(bot)
             expirados_huella = limpiar_cache_procesados()
             await guardar_datos(inmediato=True)
-            if expired_history or expired_anti or expired_vt or expirados_huella:
+            if limites_limpiados or expirados_huella:
                 log.debug(
-                    f"Cleanup: {len(expired_history)} history + {len(expired_anti)} antispam "
-                    f"+ {len(expired_vt)} vt + {expirados_huella} huellas"
+                    f"Cleanup: {limites_limpiados} límites caducados "
+                    f"+ {expirados_huella} huellas"
                 )
         except Exception as e:
             log.error(f"Error limpiando caché: {e}")

@@ -296,7 +296,7 @@ class TestElPanelNoTieneControlesMuertos:
         "clave",
         [
             "umbral_nudity", "umbral_partial", "umbral_gore", "umbral_offensive",
-            "umbral_alcohol", "umbral_weapon", "detectar_phishing",
+            "umbral_weapon", "detectar_phishing",
         ],
     )
     def test_toda_clave_util_se_lee_en_alguna_pista(self, clave):
@@ -411,15 +411,15 @@ class TestUnaImagenLimpiaNoSeReportaComoError:
 
         limpia = {
             "nudity": {"raw": 0.0, "partial": 0.0}, "weapon": {"classes": {}},
-            "alcohol": {"prob": 0.0}, "gore": {"prob": 0.0}, "offensive": {"prob": 0.0},
+            "gore": {"prob": 0.0}, "offensive": {"prob": 0.0},
         }
-        pedidos = ["nudity-2.1", "weapon", "alcohol", "gore-2.0", "offensive"]
+        pedidos = ["nudity-2.1", "weapon", "gore-2.0", "offensive"]
         assert _modelos_ilegibles(limpia, pedidos) == []
 
     def test_respuesta_sin_claves_sigue_siendo_fallo(self):
         from api.sightengine import _modelos_ilegibles
 
-        pedidos = ["nudity-2.1", "weapon", "alcohol", "gore-2.0", "offensive"]
+        pedidos = ["nudity-2.1", "weapon", "gore-2.0", "offensive"]
         assert _modelos_ilegibles({"status": "success", "id": "x"}, pedidos) == pedidos
 
     def test_que_vuelva_uno_no_basta(self):
@@ -427,10 +427,10 @@ class TestUnaImagenLimpiaNoSeReportaComoError:
         from api.sightengine import _modelos_ilegibles
 
         respuesta = {
-            "weapon": {"classes": {"firearm": 0.0}}, "alcohol": {"prob": 0.0},
+            "weapon": {"classes": {"firearm": 0.0}},
             "gore": {"prob": 0.0}, "offensive": {"prob": 0.0},
         }
-        pedidos = ["nudity-2.1", "weapon", "alcohol", "gore-2.0", "offensive"]
+        pedidos = ["nudity-2.1", "weapon", "gore-2.0", "offensive"]
         assert _modelos_ilegibles(respuesta, pedidos) == ["nudity-2.1"]
 
     def test_evaluar_contenido_tolera_none(self):

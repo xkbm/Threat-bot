@@ -56,9 +56,7 @@ async def bot_temporal(tmp_path, monkeypatch):
         session=None,
         cache_mem={},
         vt_key_usage={},
-        user_scan_history={},
-        antispam_scan={},
-        vt_user_requests={},
+        limites_uso={},
         ANALYSIS_SEMAPHORE=asyncio.Semaphore(5),
     )
     state.bot = bot

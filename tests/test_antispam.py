@@ -1,4 +1,5 @@
-import asyncio
+"""Límites de uso por usuario (antiabuso): cooldown, tope por hora y VT."""
+
 import json
 
 import pytest
@@ -6,22 +7,27 @@ from unittest.mock import patch
 
 from core import state
 from core.config import (
-    ANTISPAM_ANALYSIS_PER_HOUR, ANTISPAM_COOLDOWN, ANTISPAM_WINDOW,
-    VT_MAX_ANALYSES_PER_MINUTE,
+    LIMITE_USUARIO_COOLDOWN, LIMITE_USUARIO_POR_HORA, LIMITE_USUARIO_VT_POR_MINUTO,
+    VENTANA_HORA, VENTANA_MINUTO,
 )
-from core.utils import comprobar_antispam, check_vt_user_limit, formatear_espera
+from core.rate_limit import (
+    Limite, iniciar_analisis, limpiar_limites, mensaje_limite, reservar_vt,
+    restaurar_limites, serializar_limites,
+)
+from core.utils import formatear_espera
+
 
 class FakeBot:
-    """Sustituto mínimo del Bot para probar el antispam sin Discord."""
+    """Sustituto mínimo del Bot para probar los límites sin Discord."""
 
     def __init__(self) -> None:
-        self.user_scan_history = {}
-        self.antispam_scan = {}
-        self.vt_user_requests = {}
+        self.limites_uso = {}
+
 
 @pytest.fixture
 def bot() -> FakeBot:
     return FakeBot()
+
 
 @pytest.fixture(autouse=True)
 def sin_estado_real():
@@ -31,134 +37,170 @@ def sin_estado_real():
     yield
     state.bot = original
 
-class TestComprobarAntispam:
-    @pytest.mark.asyncio
-    async def test_primer_mensaje_permitido(self, bot):
-        permitido, espera = await comprobar_antispam(bot, 1, 2)
-        assert permitido is True
-        assert espera == 0
 
-    @pytest.mark.asyncio
-    async def test_registra_el_consumo(self, bot):
-        await comprobar_antispam(bot, 1, 2)
-        assert len(bot.user_scan_history[(1, 2)]) == 1
-        assert (1, 2) in bot.antispam_scan
+def _entrada(bot, guild_id, user_id):
+    clave = (guild_id, user_id) if guild_id else user_id
+    return bot.limites_uso[clave]
 
-    @pytest.mark.asyncio
-    async def test_cooldown_bloquea_el_segundo(self, bot):
-        await comprobar_antispam(bot, 1, 2)
-        with patch("core.utils.time") as mock_time:
-            mock_time.time.return_value = bot.antispam_scan[(1, 2)] + (ANTISPAM_COOLDOWN - 1)
-            permitido, espera = await comprobar_antispam(bot, 1, 2)
-        assert permitido is False
-        assert espera == 1
 
-    @pytest.mark.asyncio
-    async def test_cooldown_expira(self, bot):
-        await comprobar_antispam(bot, 1, 2)
-        base = bot.antispam_scan[(1, 2)]
-        with patch("core.utils.time") as mock_time:
-            mock_time.time.return_value = base + ANTISPAM_COOLDOWN + 1
-            permitido, _ = await comprobar_antispam(bot, 1, 2)
-        assert permitido is True
+class TestIniciarAnalisis:
+    def test_primer_analisis_permitido(self, bot):
+        limite = iniciar_analisis(bot, 1, 2)
+        assert limite.permitido is True
+        assert limite.espera == 0
+        assert limite.motivo == ""
 
-    @pytest.mark.asyncio
-    async def test_limite_por_hora(self, bot):
+    def test_registra_el_consumo(self, bot):
+        iniciar_analisis(bot, 1, 2)
+        entrada = _entrada(bot, 1, 2)
+        assert len(entrada["historial"]) == 1
+        assert entrada["ultimo"] > 0
+
+    def test_cooldown_bloquea_el_segundo(self, bot):
+        with patch("core.rate_limit.time") as mock_time:
+            mock_time.time.return_value = 1_000_000.0
+            iniciar_analisis(bot, 1, 2)
+            mock_time.time.return_value = (
+                1_000_000.0 + LIMITE_USUARIO_COOLDOWN - 1
+            )
+            limite = iniciar_analisis(bot, 1, 2)
+        assert limite.permitido is False
+        assert limite.espera == 1
+        assert limite.motivo == "cooldown"
+
+    def test_cooldown_expira(self, bot):
+        base = 1_000_000.0
+        with patch("core.rate_limit.time") as mock_time:
+            mock_time.time.return_value = base
+            iniciar_analisis(bot, 1, 2)
+            mock_time.time.return_value = base + LIMITE_USUARIO_COOLDOWN + 1
+            assert iniciar_analisis(bot, 1, 2).permitido is True
+
+    def test_limite_por_hora(self, bot):
         base = 1_000_000.0
         reloj = {"t": base}
-        with patch("core.utils.time") as mock_time:
+        with patch("core.rate_limit.time") as mock_time:
             mock_time.time.side_effect = lambda: reloj["t"]
-            for _ in range(ANTISPAM_ANALYSIS_PER_HOUR):
-                reloj["t"] += ANTISPAM_COOLDOWN + 1
-                permitido, _ = await comprobar_antispam(bot, 1, 2)
-                assert permitido is True, "no debe bloquear antes de agotar el cupo"
-            reloj["t"] += ANTISPAM_COOLDOWN + 1
-            permitido, espera = await comprobar_antispam(bot, 1, 2)
-        assert permitido is False
-        assert espera > 0
+            for _ in range(LIMITE_USUARIO_POR_HORA):
+                reloj["t"] += LIMITE_USUARIO_COOLDOWN + 1
+                assert iniciar_analisis(bot, 1, 2).permitido is True
+            reloj["t"] += LIMITE_USUARIO_COOLDOWN + 1
+            limite = iniciar_analisis(bot, 1, 2)
+        assert limite.permitido is False
+        assert limite.motivo == "hora"
+        assert limite.espera > 0
 
-    @pytest.mark.asyncio
-    async def test_limite_horario_poda_la_ventana(self, bot):
+    def test_limite_horario_poda_la_ventana(self, bot):
         base = 1_000_000.0
         reloj = {"t": base}
-        with patch("core.utils.time") as mock_time:
+        with patch("core.rate_limit.time") as mock_time:
             mock_time.time.side_effect = lambda: reloj["t"]
-            for _ in range(ANTISPAM_ANALYSIS_PER_HOUR):
-                reloj["t"] += ANTISPAM_COOLDOWN + 1
-                await comprobar_antispam(bot, 1, 2)
-            reloj["t"] += ANTISPAM_WINDOW + 1
-            permitido, _ = await comprobar_antispam(bot, 1, 2)
-        assert permitido is True
-        assert len(bot.user_scan_history[(1, 2)]) == 1
+            for _ in range(LIMITE_USUARIO_POR_HORA):
+                reloj["t"] += LIMITE_USUARIO_COOLDOWN + 1
+                iniciar_analisis(bot, 1, 2)
+            reloj["t"] += VENTANA_HORA + 1
+            assert iniciar_analisis(bot, 1, 2).permitido is True
+        assert len(_entrada(bot, 1, 2)["historial"]) == 1
 
-    @pytest.mark.asyncio
-    async def test_guilds_distintos_no_se_bloquean(self, bot):
-        """Regresión: con clave por user_id, un usuario en varios servidores se autobloqueaba."""
+    def test_guilds_distintos_no_se_bloquean(self, bot):
+        """Un usuario en varios servidores tiene cupo independiente en cada uno."""
         for guild_id in (1, 2, 3):
-            permitido, _ = await comprobar_antispam(bot, guild_id, 2)
-            assert permitido is True
+            assert iniciar_analisis(bot, guild_id, 2).permitido is True
 
-    @pytest.mark.asyncio
-    async def test_usuarios_distintos_no_se_bloquean(self, bot):
+    def test_usuarios_distintos_no_se_bloquean(self, bot):
         base = 1_000_000.0
         reloj = {"t": base}
-        with patch("core.utils.time") as mock_time:
+        with patch("core.rate_limit.time") as mock_time:
             mock_time.time.side_effect = lambda: reloj["t"]
-            for i in range(ANTISPAM_ANALYSIS_PER_HOUR + 5):
-                reloj["t"] += ANTISPAM_COOLDOWN + 1
-                permitido, _ = await comprobar_antispam(bot, 1, 100 + i)
-                assert permitido is True
+            for i in range(LIMITE_USUARIO_POR_HORA + 5):
+                reloj["t"] += LIMITE_USUARIO_COOLDOWN + 1
+                assert iniciar_analisis(bot, 1, 100 + i).permitido is True
 
-    @pytest.mark.asyncio
-    async def test_mensaje_bloqueado_no_gasta_cuota(self, bot):
-        """Un mensaje rechazado no debe restar cupo al usuario."""
+    def test_bloqueado_no_gasta_cuota(self, bot):
+        """Un intento rechazado no debe restar cupo ni mover el cooldown."""
         base = 1_000_000.0
         reloj = {"t": base}
-        with patch("core.utils.time") as mock_time:
+        with patch("core.rate_limit.time") as mock_time:
             mock_time.time.side_effect = lambda: reloj["t"]
-            for _ in range(ANTISPAM_ANALYSIS_PER_HOUR):
-                reloj["t"] += ANTISPAM_COOLDOWN + 1
-                await comprobar_antispam(bot, 1, 2)
+            for _ in range(LIMITE_USUARIO_POR_HORA):
+                reloj["t"] += LIMITE_USUARIO_COOLDOWN + 1
+                iniciar_analisis(bot, 1, 2)
             reloj["t"] += 1
-            antes = len(bot.user_scan_history[(1, 2)])
-            permitido, _ = await comprobar_antispam(bot, 1, 2)
-        assert permitido is False
-        assert len(bot.user_scan_history[(1, 2)]) == antes
+            antes = len(_entrada(bot, 1, 2)["historial"])
+            assert iniciar_analisis(bot, 1, 2).permitido is False
+        assert len(_entrada(bot, 1, 2)["historial"]) == antes
 
-    @pytest.mark.asyncio
-    async def test_sin_guild_usa_clave_plana(self, bot):
-        await comprobar_antispam(bot, None, 2)
-        assert 2 in bot.user_scan_history
+    def test_sin_guild_usa_clave_plana(self, bot):
+        iniciar_analisis(bot, None, 2)
+        assert 2 in bot.limites_uso
 
-class TestCheckVtUserLimit:
-    @pytest.mark.asyncio
-    async def test_permite_hasta_el_tope(self, bot):
+class TestReservarVt:
+    def test_permite_hasta_el_tope(self, bot):
         base = 1_000_000.0
         reloj = {"t": base}
-        with patch("core.utils.time") as mock_time:
+        with patch("core.rate_limit.time") as mock_time:
             mock_time.time.side_effect = lambda: reloj["t"]
-            for _ in range(VT_MAX_ANALYSES_PER_MINUTE):
+            for _ in range(LIMITE_USUARIO_VT_POR_MINUTO):
                 reloj["t"] += 1
-                assert await check_vt_user_limit(bot, 1, 2) is True
+                assert reservar_vt(bot, 1, 2).permitido is True
             reloj["t"] += 1
-            assert await check_vt_user_limit(bot, 1, 2) is False
+            limite = reservar_vt(bot, 1, 2)
+        assert limite.permitido is False
+        assert limite.motivo == "vt_minuto"
+        assert limite.espera > 0
 
-    @pytest.mark.asyncio
-    async def test_ventana_de_un_minuto_expira(self, bot):
+    def test_ventana_de_un_minuto_expira(self, bot):
         base = 1_000_000.0
         reloj = {"t": base}
-        with patch("core.utils.time") as mock_time:
+        with patch("core.rate_limit.time") as mock_time:
             mock_time.time.side_effect = lambda: reloj["t"]
-            for _ in range(VT_MAX_ANALYSES_PER_MINUTE):
+            for _ in range(LIMITE_USUARIO_VT_POR_MINUTO):
                 reloj["t"] += 1
-                await check_vt_user_limit(bot, 1, 2)
-            reloj["t"] += 61
-            assert await check_vt_user_limit(bot, 1, 2) is True
+                reservar_vt(bot, 1, 2)
+            reloj["t"] += VENTANA_MINUTO + 1
+            assert reservar_vt(bot, 1, 2).permitido is True
 
-    @pytest.mark.asyncio
-    async def test_guilds_distintos_no_se_bloquean(self, bot):
+    def test_guilds_distintos_no_se_bloquean(self, bot):
         for guild_id in (1, 2, 3, 4, 5):
-            assert await check_vt_user_limit(bot, guild_id, 2) is True
+            assert reservar_vt(bot, guild_id, 2).permitido is True
+
+    def test_iniciar_con_vt_cuenta_en_ambos_topes(self, bot):
+        base = 1_000_000.0
+        reloj = {"t": base}
+        with patch("core.rate_limit.time") as mock_time:
+            mock_time.time.side_effect = lambda: reloj["t"]
+            for _ in range(LIMITE_USUARIO_VT_POR_MINUTO):
+                reloj["t"] += LIMITE_USUARIO_COOLDOWN + 1
+                assert iniciar_analisis(bot, 1, 2, virus_total=True).permitido is True
+            reloj["t"] += LIMITE_USUARIO_COOLDOWN + 1
+            limite = iniciar_analisis(bot, 1, 2, virus_total=True)
+        assert limite.permitido is False
+        assert limite.motivo == "vt_minuto"
+        assert len(_entrada(bot, 1, 2)["historial"]) == LIMITE_USUARIO_VT_POR_MINUTO
+
+    def test_si_vt_bloquea_no_se_gasta_cupo_general(self, bot):
+        base = 1_000_000.0
+        reloj = {"t": base}
+        with patch("core.rate_limit.time") as mock_time:
+            mock_time.time.side_effect = lambda: reloj["t"]
+            for _ in range(LIMITE_USUARIO_VT_POR_MINUTO):
+                reloj["t"] += 1
+                reservar_vt(bot, 1, 2)
+            antes = len(_entrada(bot, 1, 2)["historial"])
+            reloj["t"] += LIMITE_USUARIO_COOLDOWN + 1
+            assert iniciar_analisis(bot, 1, 2, virus_total=True).permitido is False
+        assert len(_entrada(bot, 1, 2)["historial"]) == antes
+        assert _entrada(bot, 1, 2)["ultimo"] == 0.0
+
+
+class TestMensajeLimite:
+    def test_usa_el_idioma_configurado(self):
+        limite = Limite(False, 42, "cooldown")
+        assert "42s" in mensaje_limite(limite, "es")
+        assert "42s" in mensaje_limite(limite, "en")
+        assert "30" in mensaje_limite(Limite(False, 60, "hora"), "es")
+        assert "1m 0s" in mensaje_limite(Limite(False, 60, "vt_minuto"), "en")
+
 
 class TestFormatearEspera:
     def test_solo_segundos(self):
@@ -173,57 +215,71 @@ class TestFormatearEspera:
     def test_negativo_se_trunca_a_cero(self):
         assert formatear_espera(-5) == "0s"
 
-    def test_asyncio_sleep_no_rompe(self):
-        assert asyncio.iscoroutinefunction(comprobar_antispam)
 
-class TestPersistenciaDeClaves:
-    """La clave en memoria es una tupla (guild_id, user_id)."""
+class TestLimpiarLimites:
+    def test_borra_entradas_caducadas(self, bot):
+        base = 1_000_000.0
+        bot.limites_uso[(1, 2)] = {
+            "ultimo": base, "historial": [base], "vt": [base],
+        }
+        bot.limites_uso[(1, 3)] = {
+            "ultimo": base - VENTANA_HORA - 1,
+            "historial": [base - VENTANA_HORA - 1],
+            "vt": [],
+        }
+        assert limpiar_limites(bot, ahora=base + 10) == 1
+        assert (1, 2) in bot.limites_uso
+        assert (1, 3) not in bot.limites_uso
 
-    def test_roundtrip_de_tupla(self):
-        from core.database import _restaurar_claves_antispam, _serializar_clave_antispam
 
-        original = {(1, 2): [1.0, 2.0], (3, 4): [5.0]}
-        serializado = {_serializar_clave_antispam(k): v for k, v in original.items()}
-        assert all(isinstance(s, str) for s in serializado)
-        assert json.loads(next(iter(serializado))) == [1, 2]
+class TestPersistencia:
+    def test_roundtrip_del_estado(self, bot):
+        base = 1_000_000.0
+        with patch("core.rate_limit.time") as mock_time:
+            mock_time.time.side_effect = lambda: base
+            iniciar_analisis(bot, 1, 2)
+            reservar_vt(bot, 1, 2)
+        volcado = json.loads(json.dumps(serializar_limites(bot.limites_uso)))
+        assert json.loads(list(volcado["usuarios"])[0]) == [1, 2]
+        restaurado = restaurar_limites(volcado)
+        assert restaurado == bot.limites_uso
 
-        restaurado = _restaurar_claves_antispam(serializado)
-        assert restaurado == original
-        assert (1, 2) in restaurado
-        assert isinstance(next(iter(restaurado)), tuple)
+    def test_roundtrip_de_clave_plana(self, bot):
+        iniciar_analisis(bot, None, 77)
+        restaurado = restaurar_limites(serializar_limites(bot.limites_uso))
+        assert 77 in restaurado
 
-    def test_roundtrip_de_clave_plana(self):
-        from core.database import _restaurar_claves_antispam, _serializar_clave_antispam
+    def test_ignora_entradas_corruptas(self):
+        datos = {
+            "usuarios": {
+                "[roto": {"historial": []},
+                "abc": {"historial": []},
+                "5": {"ultimo": 1.0, "historial": [1.0], "vt": []},
+                "6": "no es un dict",
+            }
+        }
+        assert restaurar_limites(datos) == {
+            5: {"ultimo": 1.0, "historial": [1.0], "vt": []},
+        }
 
-        serializado = {_serializar_clave_antispam(77): [1.0]}
-        assert _restaurar_claves_antispam(serializado) == {77: [1.0]}
-
-    def test_ignora_claves_corruptas(self):
-        from core.database import _restaurar_claves_antispam
-
-        assert _restaurar_claves_antispam({"[roto": [], "abc": []}) == {}
-        assert _restaurar_claves_antispam({"5": [1.0]}) == {5: [1.0]}
-
-    @pytest.mark.asyncio
-    async def test_el_limite_sobrevive_al_reinicio(self, bot):
-        from core.database import _restaurar_claves_antispam, _serializar_clave_antispam
-
+    def test_el_limite_sobrevive_al_reinicio(self, bot):
         base = 1_000_000.0
         reloj = {"t": base}
-        with patch("core.utils.time") as mock_time:
+        with patch("core.rate_limit.time") as mock_time:
             mock_time.time.side_effect = lambda: reloj["t"]
-            for _ in range(ANTISPAM_ANALYSIS_PER_HOUR):
-                reloj["t"] += ANTISPAM_COOLDOWN + 1
-                await comprobar_antispam(bot, 1, 2)
+            for _ in range(LIMITE_USUARIO_POR_HORA):
+                reloj["t"] += LIMITE_USUARIO_COOLDOWN + 1
+                iniciar_analisis(bot, 1, 2)
 
-        volcado = {_serializar_clave_antispam(k): v for k, v in bot.user_scan_history.items()}
         reiniciado = FakeBot()
-        reiniciado.user_scan_history = _restaurar_claves_antispam(volcado)
-        assert len(reiniciado.user_scan_history[(1, 2)]) == ANTISPAM_ANALYSIS_PER_HOUR
+        reiniciado.limites_uso = restaurar_limites(
+            serializar_limites(bot.limites_uso)
+        )
+        assert len(_entrada(reiniciado, 1, 2)["historial"]) == LIMITE_USUARIO_POR_HORA
 
-        reloj["t"] += ANTISPAM_COOLDOWN + 1
-        with patch("core.utils.time") as mock_time:
+        reloj["t"] += LIMITE_USUARIO_COOLDOWN + 1
+        with patch("core.rate_limit.time") as mock_time:
             mock_time.time.side_effect = lambda: reloj["t"]
-            permitido, espera = await comprobar_antispam(reiniciado, 1, 2)
-        assert permitido is False
-        assert espera > 0
+            limite = iniciar_analisis(reiniciado, 1, 2)
+        assert limite.permitido is False
+        assert limite.espera > 0

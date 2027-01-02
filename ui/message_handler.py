@@ -15,7 +15,8 @@ from core.config import (
     EMOJI_LINK, EMOJI_FILE, EMOJI_COOLDOWN, EMOJI_REPLY, EMOJI_NSFW,
     EMOJI_NOMBRE_SOSPECHOSO, EMOJI_WARNING, EMOJI_LUPA,
 )
-from core.utils import safe_remove_loading, safe_add_reaction, safe_send, dominio_en_whitelist, url_es_imagen, es_imagen, verificar_nombre, expandir_url, tiene_doble_extension, descargar_url_segura, clave_analisis, vuelo, SIN_RESPUESTA, comprobar_antispam, check_vt_user_limit, PATRON_URL_D, limpiar_url
+from core.utils import safe_remove_loading, safe_add_reaction, safe_send, dominio_en_whitelist, url_es_imagen, es_imagen, verificar_nombre, expandir_url, tiene_doble_extension, descargar_url_segura, clave_analisis, vuelo, SIN_RESPUESTA, formatear_espera, PATRON_URL_D, limpiar_url
+from core.rate_limit import iniciar_analisis, reservar_vt
 from core import state
 from core import filetypes as F
 from core import veredictos
@@ -183,7 +184,13 @@ async def _construir_embed_unificado(
         desc += t("live.omitted", lang, emoji=EMOJI_COOLDOWN, n=senales.omitidos,
                   max=MAX_ADJUNTOS_POR_MENSAJE) + "\n"
     if senales.cooldown:
-        desc += t("live.cooldown", lang, emoji=EMOJI_COOLDOWN) + "\n"
+        desc += t("live.cooldown", lang, emoji=EMOJI_COOLDOWN)
+        if senales.cooldown_espera:
+            desc += " " + t(
+                "live.cooldown_wait", lang,
+                wait=formatear_espera(senales.cooldown_espera),
+            )
+        desc += "\n"
     if senales.whitelist_omitidos:
         desc += t("live.whitelist", lang, emoji=EMOJI_WHITELIST, n=senales.whitelist_omitidos)
 
@@ -405,7 +412,7 @@ async def _reputacion_de_imagen(
         bruto = await obtener_datos_analisis(clave) or {}
         return tipo, mal or 0, bruto.get("vt_link"), bruto.get("top")
 
-    if not await check_vt_user_limit(bot, guild_id, user_id):
+    if not reservar_vt(bot, guild_id, user_id).permitido:
         return "no_consultado", 0, None, None
 
     async def _consultar() -> tuple[str, int, Optional[str], Optional[str]]:
@@ -717,6 +724,7 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
     arch_results: list[tuple[str, str, int, str, str, bool]] = []
     omitidos = 0
     _cooldown_activado = False
+    _cooldown_espera = 0
     _whitelist_omitidos = 0
 
     url_fue_expandida = False
@@ -752,8 +760,18 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
             todas_urls = urls_limpias
 
         if not todas_urls:
-            img_results, arch_results, omitidos = await _analizar_adjuntos_si_hay(bot, message, guild_id, config)
             url_results = urls_sospechosas
+            if message.attachments:
+                limite = iniciar_analisis(bot, guild_id, message.author.id)
+                if not limite.permitido:
+                    _cooldown_activado = True
+                    _cooldown_espera = limite.espera
+                    log.debug(
+                        f"LÍMITE → guild={guild_id} user={message.author.id} "
+                        f"motivo={limite.motivo} espera={limite.espera}s"
+                    )
+                else:
+                    img_results, arch_results, omitidos = await _analizar_adjuntos_si_hay(bot, message, guild_id, config)
         else:
             url_results = urls_sospechosas
             log.debug(f"URLs tras whitelist: {len(todas_urls)} de {len(urls)}")
@@ -772,13 +790,18 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
             permitido = True
             espera = 0
             if va_a_consumir_api:
-                permitido, espera = await comprobar_antispam(bot, guild_id, message.author.id)
+                limite = iniciar_analisis(bot, guild_id, message.author.id)
+                permitido = limite.permitido
+                espera = limite.espera
                 if not permitido:
-                    log.debug(f"ANTISPAM → guild={guild_id} user={message.author.id} espera={espera}s")
+                    log.debug(
+                        f"LÍMITE → guild={guild_id} user={message.author.id} "
+                        f"motivo={limite.motivo} espera={limite.espera}s"
+                    )
 
             if not permitido:
                 _cooldown_activado = True
-                img_results, arch_results, omitidos = await _analizar_adjuntos_si_hay(bot, message, guild_id, config)
+                _cooldown_espera = espera
             else:
                 if len(todas_urls) == 1:
                     url = todas_urls[0]
@@ -871,6 +894,7 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
 
                             async def _resolver_url() -> Optional[tuple[str, discord.Embed, int, bool]]:
                                 """Mira caché y, si no hay, llama a VT. Solo esto va en el vuelo: registrar la infracción o reaccionar depende del mensaje de cada uno, no del análisis."""
+                                nonlocal _cooldown_activado, _cooldown_espera
                                 t, e, m = await get_from_cache_mem(clave)
                                 if e is not None:
                                     log.debug(f"Cache HIT (RAM) para URL → resultado={t}")
@@ -881,7 +905,14 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
                                     await set_cache_mem(clave, t, e, m)
                                     return t, e, m, False
                                 log.debug("Cache MISS para URL → llamando VT")
-                                if not await check_vt_user_limit(bot, guild_id, message.author.id):
+                                limite_vt = reservar_vt(bot, guild_id, message.author.id)
+                                if not limite_vt.permitido:
+                                    _cooldown_activado = True
+                                    _cooldown_espera = max(_cooldown_espera, limite_vt.espera)
+                                    log.debug(
+                                        f"LÍMITE VT → guild={guild_id} user={message.author.id} "
+                                        f"espera={limite_vt.espera}s"
+                                    )
                                     return SIN_RESPUESTA
                                 await safe_add_reaction(message, EMOJI_LOADING)
                                 try:
@@ -971,7 +1002,15 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
                                 clave_api = clave_analisis("url", url_exp)
 
                                 async def _llamar_vt() -> Optional[tuple[str, discord.Embed, int, bool]]:
-                                    if not await check_vt_user_limit(bot, guild_id, message.author.id):
+                                    nonlocal _cooldown_activado, _cooldown_espera
+                                    limite_vt = reservar_vt(bot, guild_id, message.author.id)
+                                    if not limite_vt.permitido:
+                                        _cooldown_activado = True
+                                        _cooldown_espera = max(_cooldown_espera, limite_vt.espera)
+                                        log.debug(
+                                            f"LÍMITE VT → guild={guild_id} user={message.author.id} "
+                                            f"espera={limite_vt.espera}s"
+                                        )
                                         return SIN_RESPUESTA
                                     t, e, m = await analizar_url(url_exp, guild_id=guild_id, mensaje_original=message, guardar_cache=True)
                                     return t, e, m, True
@@ -994,15 +1033,26 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
                     img_results, arch_results, omitidos = await _analizar_adjuntos_si_hay(bot, message, guild_id, config)
 
     else:
-        img_results, arch_results, omitidos = await _analizar_adjuntos_si_hay(bot, message, guild_id, config)
+        if message.attachments:
+            limite = iniciar_analisis(bot, guild_id, message.author.id)
+            if not limite.permitido:
+                _cooldown_activado = True
+                _cooldown_espera = limite.espera
+                log.debug(
+                    f"LÍMITE → guild={guild_id} user={message.author.id} "
+                    f"motivo={limite.motivo} espera={limite.espera}s"
+                )
+            else:
+                img_results, arch_results, omitidos = await _analizar_adjuntos_si_hay(bot, message, guild_id, config)
 
     total_elementos = len(url_results) + len(img_url_results) + len(img_results) + len(arch_results)
-    if total_elementos == 0 and not _whitelist_omitidos:
+    if total_elementos == 0 and not _whitelist_omitidos and not _cooldown_activado:
         _liberar_controlador(bot, message)
         return
 
     senales = desde_tuplas(url_results, img_url_results, img_results, arch_results)
     senales.cooldown = _cooldown_activado
+    senales.cooldown_espera = _cooldown_espera
     senales.omitidos = omitidos
     senales.whitelist_omitidos = _whitelist_omitidos
 

@@ -6,7 +6,8 @@ import time
 from typing import Optional
 import logging
 from core.i18n import idioma_de_interaccion, t
-from core.utils import expandir_url, comprobar_antispam, formatear_espera, clave_analisis, vuelo
+from core.rate_limit import iniciar_analisis, mensaje_limite
+from core.utils import expandir_url, clave_analisis, vuelo
 
 from ui import embed as emb
 
@@ -16,8 +17,24 @@ class AnalisisCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
+    async def _permitir_scan(self, interaction: discord.Interaction, lang: str,
+                             guild_id: Optional[int]) -> bool:
+        """Aplica el límite de uso común a todos los análisis de `/scan`."""
+        limite = iniciar_analisis(
+            self.bot, guild_id, interaction.user.id, virus_total=True,
+        )
+        if not limite.permitido:
+            log.info(
+                f"SCAN LÍMITE → usuario={interaction.user.id} guild={guild_id} "
+                f"motivo={limite.motivo} espera={limite.espera}s"
+            )
+            await interaction.edit_original_response(
+                content=f"{self.bot.EMOJI_COOLDOWN} {mensaje_limite(limite, lang)}"
+            )
+            return False
+        return True
+
     @app_commands.command(name="scan", description="Analiza URL, IP, hash o archivo con VirusTotal")
-    @app_commands.checks.cooldown(1, 30.0, key=lambda i: (i.guild_id, i.user.id))
     @app_commands.describe(
         tipo="Elige qué quieres analizar",
         valor="Introduce la URL, IP o hash (solo para esos tipos)",
@@ -78,18 +95,6 @@ class AnalisisCog(commands.Cog):
 
             _t0 = time.time()
 
-            permitido, espera = await comprobar_antispam(self.bot, guild_id, interaction.user.id)
-            if not permitido:
-                await interaction.edit_original_response(
-                    content=f"{self.bot.EMOJI_COOLDOWN} " + t(
-                        "scan.limit_hour", lang,
-                        per_hour=self.bot.ANTISPAM_ANALYSIS_PER_HOUR,
-                        cooldown=self.bot.ANTISPAM_COOLDOWN,
-                        wait=formatear_espera(espera),
-                    )
-                )
-                return
-
             doble_ext = self.bot.tiene_doble_extension(archivo.filename)
             warning_mime = ""
 
@@ -148,6 +153,9 @@ class AnalisisCog(commands.Cog):
                 await interaction.edit_original_response(content=None, embed=embed)
                 return
 
+            if not await self._permitir_scan(interaction, lang, guild_id):
+                return
+
             async def _analizar_archivo() -> tuple[str, discord.Embed, int]:
                 log.debug(f"SCAN ARCHIVO ANALIZANDO → {archivo.filename}")
                 return await self.bot.analizar_archivo(
@@ -202,16 +210,7 @@ class AnalisisCog(commands.Cog):
             await interaction.edit_original_response(content=None, embed=embed.copy())
             return
 
-        permitido, espera = await comprobar_antispam(self.bot, guild_id, interaction.user.id)
-        if not permitido:
-            await interaction.edit_original_response(
-                content=f"{self.bot.EMOJI_COOLDOWN} " + t(
-                    "scan.limit_hour", lang,
-                    per_hour=self.bot.ANTISPAM_ANALYSIS_PER_HOUR,
-                    cooldown=self.bot.ANTISPAM_COOLDOWN,
-                    wait=formatear_espera(espera),
-                )
-            )
+        if not await self._permitir_scan(interaction, lang, guild_id):
             return
 
         async def _llamar_api() -> tuple[str, discord.Embed, int]:
@@ -257,18 +256,11 @@ class AnalisisCog(commands.Cog):
     @scan.error
     async def scan_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
         lang = await idioma_de_interaccion(interaction)
-        if isinstance(error, app_commands.CommandOnCooldown):
-            log.warning(f"SCAN COOLDOWN → usuario={interaction.user.id} retry_after={error.retry_after:.1f}s")
-            await interaction.response.send_message(
-                f"{self.bot.EMOJI_WARNING} {t('scan.cooldown_retry', lang, seconds=error.retry_after)}",
-                ephemeral=True
-            )
-        else:
-            log.error(f"SCAN ERROR → {type(error).__name__}: {error}")
-            await self._safe_followup(interaction,
-                f"{self.bot.EMOJI_INCORRECTO} {t('common.error_generic', lang)}",
-                ephemeral=True
-            )
+        log.error(f"SCAN ERROR → {type(error).__name__}: {error}")
+        await self._safe_followup(interaction,
+            f"{self.bot.EMOJI_INCORRECTO} {t('common.error_generic', lang)}",
+            ephemeral=True
+        )
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(AnalisisCog(bot))

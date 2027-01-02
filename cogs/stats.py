@@ -169,6 +169,7 @@ class EstadisticasCog(commands.Cog):
                 await interaction.response.send_message(texto, ephemeral=True)
 
     @app_commands.command(name="report", description="Resumen de amenazas de los últimos días")
+    @app_commands.guild_only()
     @app_commands.default_permissions(manage_messages=True)
     @app_commands.describe(dias="Periodo del reporte en días")
     @app_commands.choices(dias=[

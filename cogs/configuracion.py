@@ -47,6 +47,7 @@ class ConfiguracionCog(commands.Cog):
         name="settings",
         description="Abre los ajustes del bot en este servidor (solo administradores)",
     )
+    @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(seccion="Elige la sección que quieres abrir. Por defecto, Avisos.")
     @app_commands.choices(seccion=[
@@ -77,6 +78,7 @@ class ConfiguracionCog(commands.Cog):
         name="status",
         description="Qué hace el bot en este servidor y en qué estado está",
     )
+    @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
     async def puesta_en_marcha(self, interaction: discord.Interaction) -> None:
         """Explica, en texto, qué está haciendo el bot aquí y ahora."""

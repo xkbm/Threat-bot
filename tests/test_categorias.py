@@ -204,50 +204,50 @@ class TestNingunControlDelPanelEstaMuerto:
             assert clave not in esq.POR_NOMBRE, f"vuelve el control muerto '{clave}'"
 
 class TestLosUmbralesDelPanelNoEstanMuertos:
-    """Regresión: los seis umbrales de `/settings` se guardaban y no cambiaban nada."""
+    """Regresión: los umbrales de `/settings` se guardaban y no cambiaban nada."""
 
-    CERVEZA = {
+    ARMA = {
         "nudity_raw": 0.0, "nudity_partial": 0.0, "gore": 0.0,
-        "offensive": 0.0, "alcohol": 0.30, "weapon": 0.0,
+        "offensive": 0.0, "weapon": 0.30,
     }
 
     def _config(self, **umbrales) -> dict:
         return {"_umbrales": esq.aplicar_config(umbrales)}
 
     def test_umbral_bajado_marca_where_el_de_serie_no(self):
-        v_serie, _, _ = _veredicto_de_contenido(self._config(), self.CERVEZA)
-        assert v_serie is Veredicto.SEGURO, "con el umbral de serie (70%) no debe marcar"
+        v_serie, _, _ = _veredicto_de_contenido(self._config(), self.ARMA)
+        assert v_serie is Veredicto.SEGURO, "con el umbral de serie (60%) no debe marcar"
 
         v_bajo, _, _ = _veredicto_de_contenido(
-            self._config(umbral_alcohol=0.25), self.CERVEZA
+            self._config(umbral_weapon=0.25), self.ARMA
         )
         assert v_bajo is Veredicto.RESTRINGIDO, (
-            "con umbral_alcohol=0.25 y alcohol=0.30 tiene que salir restringido"
+            "con umbral_weapon=0.25 y weapon=0.30 tiene que salir restringido"
         )
 
     def test_umbral_subido_deja_de_marcar(self):
         v, _, _ = _veredicto_de_contenido(
-            self._config(umbral_alcohol=1.0), self.CERVEZA
+            self._config(umbral_weapon=1.0), self.ARMA
         )
         assert v is Veredicto.SEGURO, (
-            "con umbral_alcohol=1.0 una cerveza al 30% no debe marcar"
+            "con umbral_weapon=1.0 un arma al 30% no debe marcar"
         )
 
     def test_el_detalle_que_va_al_embed_sigue_las_umbrales(self):
         """No basta con que el veredicto cambie: el embed nombra lo detectado."""
         _, _, con_umbral = _veredicto_de_contenido(
-            self._config(umbral_alcohol=0.25), self.CERVEZA
+            self._config(umbral_weapon=0.25), self.ARMA
         )
-        assert "Alcohol" in con_umbral, con_umbral
+        assert "Armas" in con_umbral, con_umbral
 
     def test_sin_umbrales_usa_los_defaults(self):
         """Una config sin `_umbrales` no puede reventar: cae a `core.config`."""
-        v, _, _ = _veredicto_de_contenido({}, self.CERVEZA)
+        v, _, _ = _veredicto_de_contenido({}, self.ARMA)
         assert v is Veredicto.SEGURO
 
     def test_un_fallo_sigue_siendo_error_con_umbrales_puestos(self):
         """Lo que no se pudo comprobar no se vuelve `seguro` por tener umbrales."""
-        for umbral in ({}, self._config(umbral_alcohol=0.0)):
+        for umbral in ({}, self._config(umbral_weapon=0.0)):
             v, _, _ = _veredicto_de_contenido(umbral, {"error": "sin_cuota"})
             assert v is Veredicto.ERROR
 
@@ -322,8 +322,8 @@ class TestCadaSeccionMuestraSoloLoSuyo:
         emojis = {n: getattr(cfg, n) for n in dir(cfg) if n.startswith("EMOJI_")}
         state.bot = types.SimpleNamespace(
             **emojis, guilds_data={}, vt_key_total_requests={}, vt_key_daily_usage={},
-            se_key_total_requests={}, se_key_daily_usage={}, se_key_monthly_usage={}, user_scan_history={},
-            antispam_scan={}, vt_key_usage={}, se_key_usage={}, vt_user_requests={},
+            se_key_total_requests={}, se_key_daily_usage={}, se_key_monthly_usage={},
+            limites_uso={}, vt_key_usage={}, se_key_usage={},
         )
 
         async def _nada(*a, **k):

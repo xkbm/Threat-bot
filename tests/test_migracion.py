@@ -284,7 +284,7 @@ class TestVolcadoCompleto:
             se_key_total_requests={"u1": 5},
             se_key_daily_usage={"u1": {"count": 5, "date": "2026-10-01"}},
             se_key_monthly_usage={"u1": {"count": 120, "month": "2026-10"}},
-            user_scan_history={}, antispam_scan={},
+            limites_uso={},
         )
         db.state.bot = bot
         db._guardar_datos_task = None
@@ -299,7 +299,7 @@ class TestVolcadoCompleto:
         await db.guardar_datos(inmediato=True)
         guardado = json.loads(data_file.read_text(encoding="utf-8"))
         assert "__api_usage__" in guardado
-        assert "__antispam__" in guardado
+        assert "__limites__" in guardado
         assert guardado["__api_usage__"]["total_requests"]["k1"] == 7
 
     @pytest.mark.asyncio
@@ -310,7 +310,7 @@ class TestVolcadoCompleto:
         await db.guardar_datos(inmediato=True)
         guardado = json.loads(data_file.read_text(encoding="utf-8"))
         assert "__api_usage__" in guardado
-        assert "__antispam__" in guardado
+        assert "__limites__" in guardado
         assert guardado["__api_usage__"]["total_requests"]["k1"] == 7
 
     def test_el_parametro_no_puede_volver(self):
@@ -341,7 +341,7 @@ class TestCargaDeDatos:
         bot = types.SimpleNamespace(
             guilds_data={}, vt_key_total_requests={}, vt_key_daily_usage={},
             se_key_total_requests={}, se_key_daily_usage={}, se_key_monthly_usage={},
-            user_scan_history={}, antispam_scan={}, vt_key_usage={}, se_key_usage={},
+            limites_uso={}, vt_key_usage={}, se_key_usage={},
         )
         db.state.bot = bot
         try:
@@ -349,6 +349,35 @@ class TestCargaDeDatos:
             assert 12345 in bot.guilds_data
         finally:
             db.DATA_FILE = anterior
+            db.state.bot = anterior_bot
+
+class TestMigracionDeLimites:
+    @pytest.mark.asyncio
+    async def test_el_antispam_viejo_pasa_a_limites_uso(self, entorno):
+        anterior_data = db.DATA_FILE
+        anterior_pool = db.POOL
+        data_file = entorno[0]
+        data_file.write_text(json.dumps({
+            "__antispam__": {
+                "user_scan_history": {"[123, 555]": [100.0, 200.0]},
+                "antispam_scan": {"123": 7},
+            },
+        }), encoding="utf-8")
+        anterior_bot = db.state.bot
+        bot = types.SimpleNamespace(
+            guilds_data={}, vt_key_total_requests={}, vt_key_daily_usage={},
+            se_key_total_requests={}, se_key_daily_usage={}, se_key_monthly_usage={},
+            limites_uso={},
+        )
+        db.state.bot = bot
+        try:
+            await db.cargar_datos()
+            assert bot.limites_uso[(123, 555)] == {
+                "ultimo": 200.0, "historial": [100.0, 200.0], "vt": [],
+            }
+        finally:
+            db.DATA_FILE = anterior_data
+            db.POOL = anterior_pool
             db.state.bot = anterior_bot
 
 class TestSQLiteEsLaFuenteDeVerdad:
@@ -365,7 +394,7 @@ class TestSQLiteEsLaFuenteDeVerdad:
             state.bot = types.SimpleNamespace(
                 guilds_data={}, vt_key_total_requests={}, vt_key_daily_usage={},
                 se_key_total_requests={}, se_key_daily_usage={}, se_key_monthly_usage={},
-                user_scan_history={}, antispam_scan={}, vt_key_usage={}, se_key_usage={},
+                limites_uso={}, vt_key_usage={}, se_key_usage={},
             )
             try:
                 data_file.write_text(json.dumps({"999": {"silent_mode": True}}),
@@ -389,7 +418,7 @@ class TestSQLiteEsLaFuenteDeVerdad:
             state.bot = types.SimpleNamespace(
                 guilds_data={}, vt_key_total_requests={}, vt_key_daily_usage={},
                 se_key_total_requests={}, se_key_daily_usage={}, se_key_monthly_usage={},
-                user_scan_history={}, antispam_scan={}, vt_key_usage={}, se_key_usage={},
+                limites_uso={}, vt_key_usage={}, se_key_usage={},
             )
             try:
                 await db.cargar_datos()
@@ -424,7 +453,7 @@ class TestAlArrancarLasEstadisticasSalenDeSqlite:
         return types.SimpleNamespace(
             guilds_data={}, vt_key_total_requests={}, vt_key_daily_usage={},
             se_key_total_requests={}, se_key_daily_usage={}, se_key_monthly_usage={},
-            user_scan_history={}, antispam_scan={}, vt_key_usage={}, se_key_usage={},
+            limites_uso={}, vt_key_usage={}, se_key_usage={},
         )
 
     @pytest.mark.asyncio

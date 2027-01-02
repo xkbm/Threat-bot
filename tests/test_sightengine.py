@@ -40,7 +40,6 @@ NUDITY_2_1_LIMPIA = {
     },
     "weapon": {"classes": {"firearm": 0.001, "firearm_gesture": 0.001,
                            "firearm_toy": 0.001, "knife": 0.001}},
-    "alcohol": {"prob": 0.001},
     "gore": {"prob": 0.001},
     "offensive": {"prob": 0.001},
 }
@@ -102,7 +101,7 @@ class TestNudity21:
         ]
 
     def test_respuesta_completa_no_tiene_ilegibles(self):
-        pedidos = ["nudity-2.1", "weapon", "alcohol", "gore-2.0", "offensive"]
+        pedidos = ["nudity-2.1", "weapon", "gore-2.0", "offensive"]
         assert se._modelos_ilegibles(NUDITY_2_1_LIMPIA, pedidos) == []
 
     def test_modelo_que_no_vuelve_es_ilegible(self):
@@ -114,12 +113,7 @@ class TestNudity21:
     def test_la_comprobacion_usa_lo_que_se_pidio_de_verdad(self):
         """Tras reintentar con menos modelos, exigir el `nudity` original daría error siempre en una cuenta que no lo tenga."""
         respuesta = {k: v for k, v in NUDITY_2_1_LIMPIA.items() if k != "nudity"}
-        assert se._modelos_ilegibles(respuesta, ["weapon", "alcohol", "offensive"]) == []
-
-    def test_alcohol_acepta_objeto_y_numero(self):
-        """La documentación muestra `alcohol` en las dos formas según la página."""
-        assert se.parsear_modelos({"alcohol": {"prob": 0.8}})["alcohol"] == 0.8
-        assert se.parsear_modelos({"alcohol": 0.8})["alcohol"] == 0.8
+        assert se._modelos_ilegibles(respuesta, ["weapon", "offensive"]) == []
 
 class TestParseoNudity:
     def test_ambos_campos_se_leen(self):
@@ -187,10 +181,6 @@ class TestParseoOtros:
         m = se.parsear_modelos({"gore": {"prob": 0.1}})
         assert se.evaluar_contenido(m)[0] is Veredicto.SEGURO
 
-    def test_alcohol_usa_prob(self):
-        m = se.parsear_modelos({"alcohol": {"prob": 0.75}})
-        assert m["alcohol"] == 0.75
-
     def test_offensive_usa_prob_y_no_el_maximo_de_todo(self):
         """`offensive` trae `prob` más el desglose; se usa el resumen."""
         respuesta = {"offensive": {"prob": 0.2, "hate": 0.0, "violence": 0.1, "gore": 0.0}}
@@ -214,37 +204,24 @@ class TestParseoOtros:
         assert all(v == 0.0 for v in m.values())
 
 class TestSeparacionDeVeredictos:
-    def test_alcohol_es_restringido_no_nsfw(self):
-        """Una cerveza no es pornografía: antes borraba el mensaje."""
-        m = se.parsear_modelos({"alcohol": {"prob": 0.95}})
-        veredicto, _, _ = se.evaluar_contenido(m)
-        assert veredicto is Veredicto.RESTRINGIDO
-        assert veredicto is not Veredicto.NSFW
-        assert veredicto.borra_en_modo_estricto is False
-
     def test_arma_es_restringido(self):
         m = se.parsear_modelos({"weapon": {"classes": {"knife": 0.99}}})
         assert se.evaluar_contenido(m)[0] is Veredicto.RESTRINGIDO
 
-    def test_alcohol_bajo_no_avisa(self):
-        m = se.parsear_modelos({"alcohol": {"prob": 0.1}})
-        assert se.evaluar_contenido(m)[0] is Veredicto.SEGURO
-
     def test_pornografia_gana_a_restringido_si_appear_junto(self):
-        m = se.parsear_modelos({"alcohol": {"prob": 0.95}, "nudity": {"raw": 0.9, "partial": 0.9}})
+        m = se.parsear_modelos({"weapon": {"classes": {"knife": 0.95}}, "nudity": {"raw": 0.9, "partial": 0.9}})
         assert se.evaluar_contenido(m)[0] is Veredicto.NSFW
 
     def test_el_detalle_nombra_lo_detectado(self):
-        m = se.parsear_modelos({"alcohol": {"prob": 0.95}, "weapon": {"classes": {"knife": 0.8}}})
+        m = se.parsear_modelos({"weapon": {"classes": {"knife": 0.8}}})
         _, _, detalle = se.evaluar_contenido(m)
-        assert "Alcohol" in detalle
         assert "Armas" in detalle
 
     def test_umbrales_por_servidor(self):
         """Un servidor más permisivo puede bajar su propio umbral."""
-        m = se.parsear_modelos({"alcohol": {"prob": 0.5}})
+        m = se.parsear_modelos({"weapon": {"classes": {"knife": 0.5}}})
         assert se.evaluar_contenido(m)[0] is Veredicto.SEGURO
-        assert se.evaluar_contenido(m, {"alcohol": 0.4})[0] is Veredicto.RESTRINGIDO
+        assert se.evaluar_contenido(m, {"weapon": 0.4})[0] is Veredicto.RESTRINGIDO
 
     def test_umbrales_desconocidos_no_rompen(self):
         m = se.parsear_modelos({"nudity": {"raw": 0.1, "partial": 0.1}})

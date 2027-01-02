@@ -18,10 +18,10 @@ Threat est un bot de sécurité pour Discord. Il vérifie automatiquement les li
 
 - **Liens.** Développe les liens raccourcis et les vérifie avec VirusTotal. Détecte aussi les domaines qui imitent une marque réelle, comme `rnicrosoft.com` ou `discord.com.evil.io`, sans consommer de quota.
 - **Fichiers.** Recherche des malwares jusqu'à 32 Mo. Le type est décidé par ses octets, pas par l'extension : un `.png` qui est en réalité un exécutable est envoyé à VirusTotal.
-- **Images.** SightEngine détecte la nudité, le gore, les armes, l'alcool et le contenu offensant.
+- **Images.** SightEngine détecte la nudité, le gore, les armes et le contenu offensant.
 - **Noms trompeurs.** Double extension (`.pdf.exe`) ou une extension qui ne correspond pas au contenu.
 - **Pas de faux « sûr ».** S'il n'y a plus de quota, si l'API échoue ou si le fichier est trop gros, le verdict est `error`, jamais `seguro`.
-- **Mode strict facultatif.** Par défaut, il signale seulement. Si vous l'activez, il supprime les malwares et contenus NSFW confirmés ; le contenu restreint (alcool, armes) n'est jamais supprimé.
+- **Mode strict facultatif.** Par défaut, il signale seulement. Si vous l'activez, il supprime les malwares et contenus NSFW confirmés ; le contenu restreint (armes) n'est jamais supprimé.
 
 Verdicts possibles : `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`, `phishing` et `error`. Chaque message reçoit une seule réaction : celle de son résultat le plus grave.
 
@@ -29,7 +29,7 @@ Verdicts possibles : `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`,
 
 - **Tout le monde :** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
 - **Administration :** `/status`, `/settings`
-- **Modération :** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
+- **Modération :** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/kick`, `/ban`
 - **Propriétaire du bot uniquement :** `/eval`, `/reboot`
 
 `/settings` ouvre le panneau de configuration du serveur : alertes, contenu, modération, canal de journalisation et domaines de confiance. Un clic droit sur un message → **Analyser avec Threat**.

@@ -15,6 +15,7 @@ class ReputacionCog(commands.Cog):
     @app_commands.command(name="usercheck", description="Muestra las infracciones de seguridad de un usuario")
     @app_commands.describe(usuario="Usuario a consultar")
     @app_commands.default_permissions(manage_messages=True)
+    @app_commands.guild_only()
     async def usercheck(self, interaction: discord.Interaction, usuario: discord.Member) -> None:
         lang = await idioma_de_interaccion(interaction)
         if interaction.guild is None:

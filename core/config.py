@@ -67,7 +67,6 @@ UMBRALES_CONTENIDO: dict[str, float] = {
     "nudity_partial": 0.45,
     "gore": 0.5,
     "offensive": 0.7,
-    "alcohol": 0.7,
     "weapon": 0.6,
 }
 
@@ -110,9 +109,12 @@ DOMINIOS_PROTEGIDOS: list[str] = [
     "steampowered.com", "steamcommunity.com",
 ]
 
-ANTISPAM_ANALYSIS_PER_HOUR: int = 30
-ANTISPAM_COOLDOWN: int = 10
-ANTISPAM_WINDOW: int = 3600
+# Límites de uso por usuario (antiabuso). Ver core/rate_limit.py.
+LIMITE_USUARIO_COOLDOWN: int = 10
+LIMITE_USUARIO_POR_HORA: int = 30
+LIMITE_USUARIO_VT_POR_MINUTO: int = 4
+VENTANA_HORA: int = 3600
+VENTANA_MINUTO: int = 60
 
 VT_MAX_ANALYSES_PER_MINUTE: int = 4
 VT_MAX_ANALYSES_PER_DAY: int = 500

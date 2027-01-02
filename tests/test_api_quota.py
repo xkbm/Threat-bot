@@ -244,7 +244,7 @@ class TestCuotaDelPlanGratuito:
         assert SE_MAX_OPS_PER_MONTH // SE_OPS_PER_CALL == 500
 
     def test_el_tope_que_manda_es_el_mensual(self):
-        """500/día permitirían 3000 al mes, pero el plan solo da 2000."""
+        """500/día permitirían 3750 al mes, pero el plan solo da 2000."""
         from core.config import SE_MAX_OPS_PER_DAY, SE_MAX_OPS_PER_MONTH, SE_OPS_PER_CALL
 
         por_dia = SE_MAX_OPS_PER_DAY // SE_OPS_PER_CALL

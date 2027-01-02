@@ -20,8 +20,8 @@ def senales_de(*veredictos, **flags) -> Senales:
     return s
 
 class TestVeredictos:
-    def test_alcohol_no_es_nsfw(self):
-        """Una cerveza no es pornografía. Compartían veredicto y borrado."""
+    def test_restringido_no_es_nsfw(self):
+        """Un arma no es pornografía. Compartían veredicto y borrado."""
         assert Veredicto.RESTRINGIDO is not Veredicto.NSFW
         assert Veredicto.RESTRINGIDO.valor if False else Veredicto.RESTRINGIDO.value == "restringido"
 

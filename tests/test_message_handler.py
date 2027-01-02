@@ -369,7 +369,7 @@ class TestElDetalleLlegaAlLog:
         async def _se(content_hash, data, umbrales=None):
             return False, 0.8, {
                 "nudity_raw": 0.0, "nudity_partial": 0.0, "gore": 0.0,
-                "offensive": 0.0, "alcohol": 0.82, "weapon": 0.0,
+                "offensive": 0.0, "weapon": 0.82,
             }, False
 
         async def _nada(*a, **k):
@@ -416,7 +416,7 @@ class TestElDetalleLlegaAlLog:
             state.bot = original
 
         assert tipo == "restringido", (tipo, models)
-        assert "Alcohol" in models.get("detalle", ""), (
+        assert "Armas" in models.get("detalle", ""), (
             f"el detalle no llegó al log, y el log habría puesto su texto genérico: {models}"
         )
 
@@ -426,7 +426,7 @@ class TestElDetalleLlegaAlLog:
 
         veredicto, confianza, detalle = _veredicto_de_contenido({}, {
             "nudity_raw": 0.0, "nudity_partial": 0.0, "gore": 0.0,
-            "offensive": 0.0, "alcohol": 0.0, "weapon": 0.0,
+            "offensive": 0.0, "weapon": 0.0,
         })
         assert veredicto.value == "seguro"
         assert detalle == ""

@@ -18,10 +18,10 @@ Threat is a Discord security bot. It automatically checks links, files, and imag
 
 - **Links.** Expands URL shorteners and checks them with VirusTotal. Also detects domains that imitate a real brand, such as `rnicrosoft.com` or `discord.com.evil.io`, without spending quota.
 - **Files.** Scans for malware up to 32 MB. Its bytes decide the type, not the extension: a `.png` that is actually an executable goes to VirusTotal.
-- **Images.** SightEngine detects nudity, gore, weapons, alcohol, and offensive content.
+- **Images.** SightEngine detects nudity, gore, weapons, and offensive content.
 - **Deceptive names.** Double extension (`.pdf.exe`) or an extension that doesn't match the content.
 - **No false "safe".** If quota is missing, the API fails, or the file is too large, it stays `error`, never `safe`.
-- **Optional strict mode.** By default it only warns. If you enable it, it deletes confirmed malware and NSFW content; restricted content (alcohol, weapons) is never deleted.
+- **Optional strict mode.** By default it only warns. If you enable it, it deletes confirmed malware and NSFW content; restricted content (weapons) is never deleted.
 
 Possible verdicts: `safe`, `suspicious`, `restricted`, `nsfw`, `malicious`, `phishing`, and `error`. Each message gets one reaction: the one for its most severe result.
 
@@ -29,7 +29,7 @@ Possible verdicts: `safe`, `suspicious`, `restricted`, `nsfw`, `malicious`, `phi
 
 - **Anyone:** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
 - **Administration:** `/status`, `/settings`
-- **Moderation:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
+- **Moderation:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/kick`, `/ban`
 - **Bot owner only:** `/eval`, `/reboot`
 
 `/settings` opens the server configuration panel: alerts, content, moderation, log channel, and trusted domains. You can also right-click a message → **Scan with Threat**.

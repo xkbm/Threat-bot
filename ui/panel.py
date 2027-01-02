@@ -356,6 +356,34 @@ class SelectorAccion(discord.ui.Select):
         await _guardar(interaction, self.nombre, self.values[0])
 
 
+class SelectorWarnsKick(discord.ui.Select):
+    """Cuántos avisos hacen falta para expulsar automáticamente. 0 lo desactiva."""
+
+    CANTIDADES = (0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20)
+
+    def __init__(self, actual: int, lang: str = "es"):
+        self.actual = int(actual)
+        opciones = []
+        for n in self.CANTIDADES:
+            etiqueta = t("panel.disabled", lang) if n == 0 else _warns_label(n, lang)
+            opciones.append(discord.SelectOption(
+                label=etiqueta[:100], value=str(n), default=(n == self.actual)))
+        if not any(o.default for o in opciones):
+            etiqueta = _warns_label(self.actual, lang)
+            opciones.append(discord.SelectOption(
+                label=etiqueta[:100], value=str(self.actual), default=True))
+        super().__init__(
+            placeholder=t("panel.warns_placeholder", lang),
+            min_values=1,
+            max_values=1,
+            custom_id=f"{UMBRAL}warns_para_kick",
+            options=opciones,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await _guardar(interaction, "warns_para_kick", int(self.values[0]))
+
+
 class BotonBool(discord.ui.Button):
     """Interruptor. Solo sabe su clave; el valor vive en la config del guild."""
 
@@ -421,6 +449,11 @@ class PanelConfig(discord.ui.View):
                     self.add_item(SelectorUmbral(
                         clave.nombre, _etiqueta(clave.nombre, lang, clave.etiqueta),
                         float(config.get(clave.nombre, clave.default))))
+
+        for clave in esq.claves_de(self.seccion):
+            if clave.nombre == "warns_para_kick":
+                self.add_item(SelectorWarnsKick(
+                    int(config.get(clave.nombre, clave.default) or 0), lang))
 
         claves = [c for c in esq.claves_de(self.seccion) if c.tipo == "bool"]
 
@@ -519,6 +552,12 @@ def _notificar_legible(seleccion: list[str], lang: str) -> str:
     )
 
 
+def _warns_label(n: int, lang: str) -> str:
+    if int(n) == 1:
+        return t("panel.warns_one", lang)
+    return t("panel.warns_number", lang, n=int(n))
+
+
 def _legible(clave: esq.Clave, valor, lang: str) -> str:
     if clave.tipo == "bool":
         return t("panel.enabled", lang) if valor else t("panel.disabled", lang)
@@ -529,6 +568,8 @@ def _legible(clave: esq.Clave, valor, lang: str) -> str:
     if clave.nombre == "language":
         codigo = str(valor or "es")
         return IDIOMAS.get(codigo, codigo)
+    if clave.nombre == "warns_para_kick":
+        return t("panel.disabled", lang) if not valor else _warns_label(valor, lang)
     if clave.tipo == "list":
         if not valor:
             return t("panel.none", lang)

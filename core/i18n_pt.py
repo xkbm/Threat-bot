@@ -30,7 +30,7 @@ TRADUCCIONES_PT: dict[str, str] = {
     "help.mod_name": "Moderação",
     "help.mod_value": (
         "Requer gerir mensagens.\n"
-        "`/warn` `/warnings` `/unwarn` `/timeout` `/kick` `/ban`\n"
+        "`/warn` `/warnings` `/unwarn` `/timeout` `/untimeout` `/kick` `/ban`\n"
         "`/history` `/usercheck` `/report`"
     ),
     "help.emojis_name": "O que significa cada emoji",
@@ -56,7 +56,7 @@ TRADUCCIONES_PT: dict[str, str] = {
     "about.detects_value": (
         "• **Malware** em links, ficheiros e imagens\n"
         "• **{nsfw} Conteúdo NSFW**: nudez, gore e conteúdo ofensivo\n"
-        "• **{flag} Conteúdo restrito**: álcool e armas (apenas avisa)\n"
+        "• **{flag} Conteúdo restrito**: armas (apenas avisa)\n"
         "• **{phish} Falsificação de marca**: domínios que imitam marcas reais\n"
         "• **Nomes enganosos**: dupla extensão ou extensão que não corresponde ao conteúdo"
     ),
@@ -125,12 +125,8 @@ TRADUCCIONES_PT: dict[str, str] = {
     "history.ago_day": "há {n} d",
     "history.menu_name": "Analisar com o Threat",
     "history.no_target": "Esta mensagem não tem nenhum link para analisar.",
-    "history.cooldown": "Ritmo de análises demasiado rápido: {wait}.",
-    "history.wait_min": "espera {m} min",
-    "history.wait_sec": "espera {s} s",
     "history.analyzing_file": "A analisar o anexo…",
     "history.analyzing": "A analisar…",
-    "history.limit": "Atingiste o teu limite de análises.",
 
     # Ficheiro de utilizador
     "usercheck.title": "Reputação de segurança",
@@ -144,14 +140,13 @@ TRADUCCIONES_PT: dict[str, str] = {
     "usercheck.need_mod": "Precisas de ser moderador para usar este comando.",
 
     # /scan
+    "rate_limit.cooldown": "Está demasiado rápido: aguarda **{wait}** antes de analisar novamente.",
+    "rate_limit.hora": "Atingiste o limite de {per_hour} análises por hora. Poderás analisar novamente em **{wait}**.",
+    "rate_limit.vt_minuto": "Fizeste demasiadas análises novas em pouco tempo. Poderás analisar novamente em **{wait}**.",
     "scan.need_file": "Anexa um ficheiro para analisar.",
     "scan.need_value": "Introduz um valor para {tipo}.",
     "scan.too_large": "`{name}` excede o tamanho máximo que pode ser analisado.",
     "scan.too_large_detail": "Limite de {mb} MB por ficheiro.",
-    "scan.limit_hour": (
-        "Atingido o limite de {per_hour} análises por hora (com {cooldown}s mínimos "
-        "entre análises). Poderás analisar novamente em **{wait}**."
-    ),
     "scan.download_failed": "Não foi possível descarregar o ficheiro.",
     "scan.http_code": "`{name}` · o servidor respondeu com o código {code}.",
     "scan.connection_failed": "Não foi possível descarregar o ficheiro.",
@@ -164,7 +159,6 @@ TRADUCCIONES_PT: dict[str, str] = {
     "scan.redirection_name": "Redirecionamento",
     "scan.redirection_value": "Original: `{original}`\nExpandido: `{expanded}`",
     "scan.analysis_failed": "Não foi possível concluir a análise.",
-    "scan.cooldown_retry": "Aguarda **{seconds:.1f}s** antes de usar `/scan` novamente.",
     "scan.file_type": "Tipo de ficheiro",
 
     # /status e /settings
@@ -262,7 +256,6 @@ TRADUCCIONES_PT: dict[str, str] = {
     "schema.umbral_partial.label": "Nudez parcial",
     "schema.umbral_gore.label": "Gore",
     "schema.umbral_offensive.label": "Ofensivo",
-    "schema.umbral_alcohol.label": "Álcool",
     "schema.umbral_weapon.label": "Armas",
     "schema.detectar_phishing.label": "Procurar links que imitam uma marca",
     "schema.strict_mode.label": "Apagar as mensagens perigosas",
@@ -277,7 +270,7 @@ TRADUCCIONES_PT: dict[str, str] = {
     "cat.nsfw.label": "NSFW",
     "cat.nsfw.desc": "Nudez, gore e conteúdo ofensivo em imagens",
     "cat.restringido.label": "Restrito",
-    "cat.restringido.desc": "Álcool e armas; apenas avisa, não apaga",
+    "cat.restringido.desc": "Armas; apenas avisa, não apaga",
     "cat.sospechoso.label": "Suspeito",
     "cat.sospechoso.desc": "Sinal fraco do VirusTotal, sem confirmação",
     "cat.nombre_sospechoso.label": "Nome enganoso",
@@ -344,13 +337,14 @@ TRADUCCIONES_PT: dict[str, str] = {
     "mod.timeout.duration": "Duração em minutos (1-40320)",
     "mod.timeout.invalid_duration": "{error} A duração deve estar entre 1 e 40320 minutos.",
     "mod.reason": "Motivo",
+    "mod.dm_field": "DM",
     "mod.dm_kick": "Foste expulso de {guild}.\n**Motivo:** {reason}",
     "mod.dm_ban": "Foste banido de {guild}.\n**Motivo:** {reason}",
     "mod.dm_timeout": "Recebeste um timeout em {guild} durante {minutes} min.\n**Motivo:** {reason}",
     "mod.dm_failed": "Não foi possível avisar o utilizador por DM.",
     "mod.error_hierarchy": "{error} Não posso sancionar {user}: tem um cargo igual ou superior ao meu.",
     "mod.error_self": "{error} Não podes sancionar-te a ti próprio.",
-    "mod.error_bot": "{error} Não posso sancionar o bot.",
+    "mod.error_bot": "{error} Não posso sancionar um bot.",
     "mod.error_member": "{error} Esse utilizador não está no servidor.",
     "mod.error_owner": "{error} Não posso sancionar o dono do servidor.",
     "mod.error_discord": "{error} O Discord rejeitou a ação: {detail}",
@@ -410,7 +404,8 @@ TRADUCCIONES_PT: dict[str, str] = {
     "live.count_one": "**{total}** elemento analisado na mensagem de {author}:",
     "live.count_many": "**{total}** elementos analisados na mensagem de {author}:",
     "live.omitted": "{emoji} **{n}** ficheiro(s) omitido(s) (limite {max} por mensagem)",
-    "live.cooldown": "{emoji} Atingido o limite de análises: os links não foram verificados",
+    "live.cooldown": "{emoji} A mensagem não foi verificada: atingido o limite de análises.",
+    "live.cooldown_wait": "Poderás analisar novamente em **{wait}**.",
     "live.whitelist": (
         "{emoji} **{n}** link(s) permitido(s) pela tua lista de confiança, não analisados"
     ),
@@ -483,7 +478,6 @@ TRADUCCIONES_PT: dict[str, str] = {
     "content.nudity_partial": "Nudez parcial",
     "content.gore": "Gore",
     "content.offensive": "Ofensivo",
-    "content.alcohol": "Álcool",
     "content.weapon": "Armas",
     "log.nsfw_title": "Conteúdo NSFW detetado",
     "log.threat_title": "Ameaça detetada",
@@ -544,4 +538,20 @@ TRADUCCIONES_PT: dict[str, str] = {
     "log.ban_cancelled": "Ban cancelado.",
     "log.btn.confirm_ban": "Confirmar ban",
     "log.btn.cancel": "Cancelar",
+
+    "schema.warns_para_kick.label": "Expulsão automática por avisos",
+    "panel.warns_one": "1 aviso",
+    "panel.warns_number": "{n} avisos",
+    "panel.warns_placeholder": "Expulsar ao acumular avisos.",
+    "mod.untimeout.desc": "Remove o silêncio temporário (timeout) de um utilizador",
+    "mod.untimeout.success": "{ok} {user} já pode voltar a escrever.",
+    "mod.untimeout.not_timed_out": "{error} {user} não está em silêncio.",
+    "mod.dm_untimeout": "O teu silêncio em {guild} foi removido.\n**Motivo:** {reason}",
+    "mod.log.untimeout": "Timeout removido",
+    "mod.auto_kick.reason": "Atingiu {count} avisos",
+    "mod.dm_auto_kick": "Foste expulso de {guild}.\n**Motivo:** {reason}",
+    "mod.log.auto_kick": "Expulsão automática",
+    "mod.warn.auto_kick_field": "Expulsão automática",
+    "mod.warn.auto_kick_ok": "{ok} Atingiu {count} avisos e foi expulso automaticamente.",
+    "mod.warn.auto_kick_failed": "Atingiu {count} avisos, mas não foi possível expulsar automaticamente (verifica permissões e hierarquia de cargos).",
 }

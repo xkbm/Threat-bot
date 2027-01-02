@@ -24,6 +24,7 @@ def _senales(*elementos, **flags) -> Senales:
         s.anadir(e)
     s.omitidos = flags.get("omitidos", 0)
     s.cooldown = flags.get("cooldown", False)
+    s.cooldown_espera = flags.get("cooldown_espera", 0)
     s.whitelist_omitidos = flags.get("whitelist_omitidos", 0)
     return s
 
@@ -36,7 +37,7 @@ async def _construir(senales):
 class TestContadoresCuadran:
     @pytest.mark.asyncio
     async def test_restringido_no_cuenta_como_seguro(self):
-        """El bug: una foto con alcohol salía como "Seguros: 1"."""
+        """El bug: una foto con un arma salía como "Seguros: 1"."""
         e = await _construir(_senales(_img("cerveza.png", Veredicto.RESTRINGIDO)))
         assert "Seguros: **0**" in e.description
         assert "Restringidos: **1**" in e.description
@@ -85,7 +86,7 @@ class TestContadoresCuadran:
 class TestTituloYColor:
     @pytest.mark.asyncio
     async def test_restringido_no_dice_todo_seguro(self):
-        """El bug más grave: título verde de "todo seguro" con una foto con alcohol."""
+        """El bug más grave: título verde de "todo seguro" con una foto con un arma."""
         e = await _construir(_senales(_img("cerveza.png", Veredicto.RESTRINGIDO)))
         assert "Todos los elementos son seguros" not in e.title
         assert "restringido" in e.title.lower()
@@ -154,9 +155,9 @@ class TestDetallesDeSightEngine:
     async def test_nombra_lo_detectado(self):
         """El bug: leía `models['nudity']`, que ya no existe, y nunca nombraba nada."""
         e = await _construir(_senales(
-            _img("x.png", Veredicto.RESTRINGIDO, detalle_contenido="Alcohol 95%")))
+            _img("x.png", Veredicto.RESTRINGIDO, detalle_contenido="Armas 95%")))
         linea = next(f for f in e.fields if f.name.endswith("Imágenes (adjuntas)"))
-        assert "Alcohol 95%" in linea.value
+        assert "Armas 95%" in linea.value
 
     @pytest.mark.asyncio
     async def test_sin_detalle_usa_el_titulo_del_veredicto(self):
@@ -166,9 +167,9 @@ class TestDetallesDeSightEngine:
 
     @pytest.mark.asyncio
     async def test_el_detalle_viene_del_models_al_bridge(self):
-        tuplas = [("x.png", "restringido", {"detalle": "Alcohol 80%", "alcohol": 0.8}, "hash")]
+        tuplas = [("x.png", "restringido", {"detalle": "Armas 80%", "weapon": 0.8}, "hash")]
         senales = desde_tuplas(img_results=tuplas)
-        assert senales.elementos[0].detalle_contenido == "Alcohol 80%"
+        assert senales.elementos[0].detalle_contenido == "Armas 80%"
         assert senales.elementos[0].veredicto is Veredicto.RESTRINGIDO
 
 class TestMotivosDeError:
@@ -203,6 +204,14 @@ class TestDatosAdicionales:
     async def test_cooldown_reportado(self):
         e = await _construir(_senales(_img("a.png", Veredicto.SEGURO), cooldown=True))
         assert "límite de análisis" in e.description.lower()
+
+    @pytest.mark.asyncio
+    async def test_cooldown_dice_cuanto_esperar(self):
+        e = await _construir(_senales(
+            _img("a.png", Veredicto.SEGURO), cooldown=True, cooldown_espera=42,
+        ))
+        assert "**42s**" in e.description
+        assert "analizar de nuevo" in e.description.lower()
 
     @pytest.mark.asyncio
     async def test_redireccion_aparece(self):
@@ -275,9 +284,8 @@ class TestElLookupDeImagenNoEsConfigurable:
         mh.obtener_analisis_db = _vacia
         mh.guardar_analisis_db = _vacia
 
-        async def _permitido(*a, **k):
-            return True
-        mh.check_vt_user_limit = _permitido
+        from core.rate_limit import Limite
+        mh.reservar_vt = lambda *a, **k: Limite(True)
         mh.registrar_infraccion = _vacia
 
         bot = _t.SimpleNamespace()
@@ -318,8 +326,8 @@ class TestPanel:
         from ui import panel as pan
 
         bot = types.SimpleNamespace(
-            guilds_data={}, user_scan_history={}, antispam_scan={},
-            vt_user_requests={}, vt_key_usage={}, se_key_usage={},
+            guilds_data={}, limites_uso={},
+            vt_key_usage={}, se_key_usage={},
         )
         anterior = state.bot
         state.bot = bot

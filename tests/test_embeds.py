@@ -360,7 +360,7 @@ class TestElLogDiceLoQueRealmentePasa:
         return type("U", (), {"mention": "<@42>", "id": 42})()
 
     def test_restringido_no_se_dice_malicioso(self):
-        e = emb.amenaza("Contenido restringido", "image.png", "Alcohol 80%", self._usuario(),
+        e = emb.amenaza("Contenido restringido", "image.png", "Armas 80%", self._usuario(),
                         veredicto="restringido")
         assert "malicioso" not in (e.description or "").lower(), e.description
         assert "restringido" in (e.description or "").lower(), e.description
@@ -372,7 +372,7 @@ class TestElLogDiceLoQueRealmentePasa:
 
     def test_restringido_no_es_el_color_de_malware(self):
         """El rojo es "requiere acción". Una cerveza no es lo mismo que un malware."""
-        r = emb.amenaza("Contenido restringido", "i.png", "Alcohol", self._usuario(),
+        r = emb.amenaza("Contenido restringido", "i.png", "Armas", self._usuario(),
                         veredicto="restringido")
         m = emb.amenaza("URL", "http://x", "3 detecciones", self._usuario(),
                         veredicto="malicioso")
@@ -385,7 +385,7 @@ class TestElLogDiceLoQueRealmentePasa:
 
     def test_el_pie_no_sigue_diciendo_amenaza_a_todo(self):
         """El pie dice "Amenaza · Contenido restringido", que sí es un poco incoherente, pero cambiarlo rompería el contrato de títulos; lo que no puede..."""
-        e = emb.amenaza("Contenido restringido", "i.png", "Alcohol", self._usuario(),
+        e = emb.amenaza("Contenido restringido", "i.png", "Armas", self._usuario(),
                         veredicto="restringido")
         assert "Amenaza" in (e.footer.text if e.footer else "")
 
@@ -538,12 +538,12 @@ class TestAmenazaAgrupada:
     def test_las_detecciones_aparecen_en_el_cuerpo(self):
         e = self._embed([
             ("URL", "https://a.test/1", "3 detecciones", "url:https://a.test/1"),
-            ("Contenido restringido", "foto.png", "Alcohol 80%", "nsfw:abc123"),
+            ("Contenido restringido", "foto.png", "Armas 80%", "nsfw:abc123"),
         ])
         cuerpo = " ".join(f.value for f in e.fields)
         assert "https://a.test/1" in cuerpo
         assert "foto.png" in cuerpo
-        assert "Alcohol 80%" in cuerpo
+        assert "Armas 80%" in cuerpo
 
     def test_el_titulo_dice_cuantas(self):
         """El canal de logs se lee de un vistazo: el título tiene que decir cuántas."""

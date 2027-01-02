@@ -136,7 +136,7 @@ _TRADUCCIONES["es"] = {
     "help.mod_name": "Moderación",
     "help.mod_value": (
         "Requiere gestionar mensajes.\n"
-        "`/warn` `/warnings` `/unwarn` `/timeout` `/kick` `/ban`\n"
+        "`/warn` `/warnings` `/unwarn` `/timeout` `/untimeout` `/kick` `/ban`\n"
         "`/history` `/usercheck` `/report`"
     ),
     "help.emojis_name": "Qué significa cada emoji",
@@ -162,7 +162,7 @@ _TRADUCCIONES["es"] = {
     "about.detects_value": (
         "• **Malware** en enlaces, archivos e imágenes\n"
         "• **{nsfw} Contenido NSFW**: desnudez, gore y contenido ofensivo\n"
-        "• **{flag} Contenido restringido**: alcohol y armas (solo avisa)\n"
+        "• **{flag} Contenido restringido**: armas (solo avisa)\n"
         "• **{phish} Suplantación de marca**: dominios que imitan marcas reales\n"
         "• **Nombres engañosos**: doble extensión o extensión que no coincide con el contenido"
     ),
@@ -231,12 +231,8 @@ _TRADUCCIONES["es"] = {
     "history.ago_day": "hace {n} d",
     "history.menu_name": "Analizar con Threat",
     "history.no_target": "Este mensaje no tiene ningún enlace que analizar.",
-    "history.cooldown": "Racha de escaneos muy rápida: {wait}.",
-    "history.wait_min": "espera {m} min",
-    "history.wait_sec": "espera {s} s",
     "history.analyzing_file": "Analizando el adjunto…",
     "history.analyzing": "Analizando…",
-    "history.limit": "Has alcanzado tu límite de escaneos.",
 
     # Expediente de usuario
     "usercheck.title": "Reputación de seguridad",
@@ -250,14 +246,13 @@ _TRADUCCIONES["es"] = {
     "usercheck.need_mod": "Necesitas ser moderador para usar este comando.",
 
     # /scan
+    "rate_limit.cooldown": "Ve demasiado rápido: espera **{wait}** antes de analizar de nuevo.",
+    "rate_limit.hora": "Has alcanzado el límite de {per_hour} análisis por hora. Podrás analizar de nuevo en **{wait}**.",
+    "rate_limit.vt_minuto": "Has hecho demasiados análisis nuevos en poco tiempo. Podrás analizar de nuevo en **{wait}**.",
     "scan.need_file": "Adjunta un archivo para analizar.",
     "scan.need_value": "Introduce un valor para {tipo}.",
     "scan.too_large": "`{name}` supera el tamaño máximo que se puede analizar.",
     "scan.too_large_detail": "Límite de {mb} MB por archivo.",
-    "scan.limit_hour": (
-        "Alcanzado el límite de {per_hour} análisis por hora (con {cooldown}s mínimos "
-        "entre análisis). Podrás analizar de nuevo en **{wait}**."
-    ),
     "scan.download_failed": "No se pudo descargar el archivo.",
     "scan.http_code": "`{name}` · el servidor respondió con el código {code}.",
     "scan.connection_failed": "No se pudo descargar el archivo.",
@@ -270,7 +265,6 @@ _TRADUCCIONES["es"] = {
     "scan.redirection_name": "Redirección",
     "scan.redirection_value": "Original: `{original}`\nExpandida: `{expanded}`",
     "scan.analysis_failed": "No se pudo completar el análisis.",
-    "scan.cooldown_retry": "Espera **{seconds:.1f}s** antes de usar `/scan` de nuevo.",
     "scan.file_type": "Tipo de archivo",
 
     # /status y /settings
@@ -368,7 +362,6 @@ _TRADUCCIONES["es"] = {
     "schema.umbral_partial.label": "Desnudez parcial",
     "schema.umbral_gore.label": "Gore",
     "schema.umbral_offensive.label": "Ofensivo",
-    "schema.umbral_alcohol.label": "Alcohol",
     "schema.umbral_weapon.label": "Armas",
     "schema.detectar_phishing.label": "Buscar enlaces que imitan a una marca",
     "schema.strict_mode.label": "Borrar los mensajes peligrosos",
@@ -383,7 +376,7 @@ _TRADUCCIONES["es"] = {
     "cat.nsfw.label": "NSFW",
     "cat.nsfw.desc": "Desnudez, gore y contenido ofensivo en imágenes",
     "cat.restringido.label": "Restringido",
-    "cat.restringido.desc": "Alcohol y armas; solo avisa, no borra",
+    "cat.restringido.desc": "Armas; solo avisa, no borra",
     "cat.sospechoso.label": "Sospechoso",
     "cat.sospechoso.desc": "Señal débil de VirusTotal, sin confirmar",
     "cat.nombre_sospechoso.label": "Nombre engañoso",
@@ -450,13 +443,14 @@ _TRADUCCIONES["es"] = {
     "mod.timeout.duration": "Duración en minutos (1-40320)",
     "mod.timeout.invalid_duration": "{error} La duración debe estar entre 1 y 40320 minutos.",
     "mod.reason": "Motivo",
+    "mod.dm_field": "DM",
     "mod.dm_kick": "Fuiste expulsado de {guild}.\n**Motivo:** {reason}",
     "mod.dm_ban": "Fuiste baneado de {guild}.\n**Motivo:** {reason}",
     "mod.dm_timeout": "Has recibido un timeout en {guild} durante {minutes} min.\n**Motivo:** {reason}",
     "mod.dm_failed": "No se pudo avisar al usuario por DM.",
     "mod.error_hierarchy": "{error} No puedo sancionar a {user}: tiene un rol igual o superior al mío.",
     "mod.error_self": "{error} No puedes sancionarte a ti mismo.",
-    "mod.error_bot": "{error} No puedo sancionar al bot.",
+    "mod.error_bot": "{error} No puedo sancionar a un bot.",
     "mod.error_member": "{error} Ese usuario no está en el servidor.",
     "mod.error_owner": "{error} No puedo sancionar al propietario del servidor.",
     "mod.error_discord": "{error} Discord rechazó la acción: {detail}",
@@ -516,7 +510,8 @@ _TRADUCCIONES["es"] = {
     "live.count_one": "**{total}** elemento analizado en el mensaje de {author}:",
     "live.count_many": "**{total}** elementos analizados en el mensaje de {author}:",
     "live.omitted": "{emoji} **{n}** archivo(s) omitido(s) (límite {max} por mensaje)",
-    "live.cooldown": "{emoji} Se alcanzó el límite de análisis: no se revisaron los enlaces",
+    "live.cooldown": "{emoji} No se revisó el mensaje: se alcanzó el límite de análisis.",
+    "live.cooldown_wait": "Podrás analizar de nuevo en **{wait}**.",
     "live.whitelist": (
         "{emoji} **{n}** enlace(s) permitido(s) por tu lista de confianza, no analizados"
     ),
@@ -586,11 +581,27 @@ _TRADUCCIONES["es"] = {
     "phishing.reason.clean": "el dominio no imita a ninguna marca conocida",
 
     # Contenido (etiquetas del analizador)
+    "schema.warns_para_kick.label": "Expulsión automática por avisos",
+    "panel.warns_one": "1 aviso",
+    "panel.warns_number": "{n} avisos",
+    "panel.warns_placeholder": "Expulsar al acumular avisos.",
+    "mod.untimeout.desc": "Quita el silencio temporal (timeout) a un usuario",
+    "mod.untimeout.success": "{ok} {user} ya puede volver a escribir.",
+    "mod.untimeout.not_timed_out": "{error} {user} no está en silencio.",
+    "mod.dm_untimeout": "Se te ha quitado el silencio en {guild}.\n**Motivo:** {reason}",
+    "mod.log.untimeout": "Timeout retirado",
+    "mod.auto_kick.reason": "Alcanzó {count} avisos",
+    "mod.dm_auto_kick": "Has sido expulsado de {guild}.\n**Motivo:** {reason}",
+    "mod.log.auto_kick": "Expulsión automática",
+    "mod.warn.auto_kick_field": "Expulsión automática",
+    "mod.warn.auto_kick_ok": "{ok} Alcanzó {count} avisos y fue expulsado automáticamente.",
+    "mod.warn.auto_kick_failed": "Alcanzó {count} avisos, pero no se pudo expulsar automáticamente (revisa permisos y jerarquía de roles).",
+
+    # Contenido (etiquetas del analizador)
     "content.nudity_raw": "Desnudez explícita",
     "content.nudity_partial": "Desnudez parcial",
     "content.gore": "Gore",
     "content.offensive": "Ofensivo",
-    "content.alcohol": "Alcohol",
     "content.weapon": "Armas",
 
     # Logs de amenaza
@@ -681,7 +692,7 @@ _TRADUCCIONES["en"] = {
     "help.mod_name": "Moderation",
     "help.mod_value": (
         "Requires Manage Messages.\n"
-        "`/warn` `/warnings` `/unwarn` `/timeout` `/kick` `/ban`\n"
+        "`/warn` `/warnings` `/unwarn` `/timeout` `/untimeout` `/kick` `/ban`\n"
         "`/history` `/usercheck` `/report`"
     ),
     "help.emojis_name": "What each emoji means",
@@ -705,7 +716,7 @@ _TRADUCCIONES["en"] = {
     "about.detects_value": (
         "• **Malware** in links, files and images\n"
         "• **{nsfw} NSFW content**: nudity, gore and offensive content\n"
-        "• **{flag} Restricted content**: alcohol and weapons (alerts only)\n"
+        "• **{flag} Restricted content**: weapons (alerts only)\n"
         "• **{phish} Brand impersonation**: domains imitating real brands\n"
         "• **Deceptive names**: double extension or extension that doesn't match the content"
     ),
@@ -770,12 +781,8 @@ _TRADUCCIONES["en"] = {
     "history.ago_day": "{n} d ago",
     "history.menu_name": "Scan with Threat",
     "history.no_target": "This message has no link to scan.",
-    "history.cooldown": "Scanning too fast: {wait}.",
-    "history.wait_min": "wait {m} min",
-    "history.wait_sec": "wait {s} s",
     "history.analyzing_file": "Scanning attachment…",
     "history.analyzing": "Scanning…",
-    "history.limit": "You have reached your scan limit.",
     "usercheck.title": "Security reputation",
     "usercheck.user": "User",
     "usercheck.id": "ID",
@@ -785,14 +792,13 @@ _TRADUCCIONES["en"] = {
     "usercheck.status_many": "Has **{count}** recorded infractions.",
     "usercheck.status_none": "No recorded infractions.",
     "usercheck.need_mod": "You need to be a moderator to use this command.",
+    "rate_limit.cooldown": "You are going too fast: wait **{wait}** before scanning again.",
+    "rate_limit.hora": "You have reached the limit of {per_hour} scans per hour. You can scan again in **{wait}**.",
+    "rate_limit.vt_minuto": "Too many new scans in a short time. You can scan again in **{wait}**.",
     "scan.need_file": "Attach a file to scan.",
     "scan.need_value": "Enter a value for {tipo}.",
     "scan.too_large": "`{name}` exceeds the maximum size that can be scanned.",
     "scan.too_large_detail": "Limit of {mb} MB per file.",
-    "scan.limit_hour": (
-        "Reached the limit of {per_hour} scans per hour (with at least {cooldown}s "
-        "between scans). You can scan again in **{wait}**."
-    ),
     "scan.download_failed": "Could not download the file.",
     "scan.http_code": "`{name}` · the server responded with code {code}.",
     "scan.connection_failed": "Could not download the file.",
@@ -805,7 +811,6 @@ _TRADUCCIONES["en"] = {
     "scan.redirection_name": "Redirect",
     "scan.redirection_value": "Original: `{original}`\nExpanded: `{expanded}`",
     "scan.analysis_failed": "Could not complete the scan.",
-    "scan.cooldown_retry": "Wait **{seconds:.1f}s** before using `/scan` again.",
     "scan.file_type": "File type",
     "status.title": "Threat — status",
     "status.no_scan": (
@@ -893,7 +898,6 @@ _TRADUCCIONES["en"] = {
     "schema.umbral_partial.label": "Partial nudity",
     "schema.umbral_gore.label": "Gore",
     "schema.umbral_offensive.label": "Offensive",
-    "schema.umbral_alcohol.label": "Alcohol",
     "schema.umbral_weapon.label": "Weapons",
     "schema.detectar_phishing.label": "Detect brand-imitating links",
     "schema.strict_mode.label": "Delete dangerous messages",
@@ -906,7 +910,7 @@ _TRADUCCIONES["en"] = {
     "cat.nsfw.label": "NSFW",
     "cat.nsfw.desc": "Nudity, gore and offensive content in images",
     "cat.restringido.label": "Restricted",
-    "cat.restringido.desc": "Alcohol and weapons; alerts only, never deletes",
+    "cat.restringido.desc": "Weapons; alerts only, never deletes",
     "cat.sospechoso.label": "Suspicious",
     "cat.sospechoso.desc": "Weak VirusTotal signal, unconfirmed",
     "cat.nombre_sospechoso.label": "Deceptive name",
@@ -971,13 +975,14 @@ _TRADUCCIONES["en"] = {
     "mod.timeout.duration": "Duration in minutes (1-40320)",
     "mod.timeout.invalid_duration": "{error} Duration must be between 1 and 40320 minutes.",
     "mod.reason": "Reason",
+    "mod.dm_field": "DM",
     "mod.dm_kick": "You were kicked from {guild}.\n**Reason:** {reason}",
     "mod.dm_ban": "You were banned from {guild}.\n**Reason:** {reason}",
     "mod.dm_timeout": "You received a timeout in {guild} for {minutes} min.\n**Reason:** {reason}",
     "mod.dm_failed": "Could not notify the user by DM.",
     "mod.error_hierarchy": "{error} I can't moderate {user}: they have a role equal to or higher than mine.",
     "mod.error_self": "{error} You can't moderate yourself.",
-    "mod.error_bot": "{error} I can't moderate myself.",
+    "mod.error_bot": "{error} I can't moderate a bot.",
     "mod.error_member": "{error} That user is not in the server.",
     "mod.error_owner": "{error} I can't moderate the server owner.",
     "mod.error_discord": "{error} Discord rejected the action: {detail}",
@@ -1032,7 +1037,8 @@ _TRADUCCIONES["en"] = {
     "live.count_one": "**{total}** item scanned in {author}'s message:",
     "live.count_many": "**{total}** items scanned in {author}'s message:",
     "live.omitted": "{emoji} **{n}** file(s) skipped (limit {max} per message)",
-    "live.cooldown": "{emoji} Scan limit reached: links were not checked",
+    "live.cooldown": "{emoji} The message was not checked: the scan limit was reached.",
+    "live.cooldown_wait": "You can scan again in **{wait}**.",
     "live.whitelist": "{emoji} **{n}** link(s) allowed by your trusted list, not scanned",
     "live.field.urls": "URLs",
     "live.field.images_url": "Images (URL)",
@@ -1099,11 +1105,26 @@ _TRADUCCIONES["en"] = {
     "phishing.reason.suspicious_tld": ".{tld} extension typical of phishing, with a scam word in the link",
     "phishing.reason.clean": "the domain does not imitate any known brand",
 
+    "schema.warns_para_kick.label": "Auto-kick on warnings",
+    "panel.warns_one": "1 warning",
+    "panel.warns_number": "{n} warnings",
+    "panel.warns_placeholder": "Kick after warnings.",
+    "mod.untimeout.desc": "Remove a user's timeout",
+    "mod.untimeout.success": "{ok} {user} can write again.",
+    "mod.untimeout.not_timed_out": "{error} {user} is not timed out.",
+    "mod.dm_untimeout": "Your timeout in {guild} was removed.\n**Reason:** {reason}",
+    "mod.log.untimeout": "Timeout removed",
+    "mod.auto_kick.reason": "Reached {count} warnings",
+    "mod.dm_auto_kick": "You were kicked from {guild}.\n**Reason:** {reason}",
+    "mod.log.auto_kick": "Automatic kick",
+    "mod.warn.auto_kick_field": "Automatic kick",
+    "mod.warn.auto_kick_ok": "{ok} Reached {count} warnings and was automatically kicked.",
+    "mod.warn.auto_kick_failed": "Reached {count} warnings, but could not be automatically kicked (check permissions and role hierarchy).",
+
     "content.nudity_raw": "Explicit nudity",
     "content.nudity_partial": "Partial nudity",
     "content.gore": "Gore",
     "content.offensive": "Offensive",
-    "content.alcohol": "Alcohol",
     "content.weapon": "Weapons",
     "log.nsfw_title": "NSFW content detected",
     "log.threat_title": "Threat detected",

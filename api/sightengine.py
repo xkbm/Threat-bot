@@ -27,7 +27,6 @@ CLAVE_NUDITY_RAW = "nudity_raw"
 CLAVE_NUDITY_PARTIAL = "nudity_partial"
 CLAVE_GORE = "gore"
 CLAVE_WEAPON = "weapon"
-CLAVE_ALCOHOL = "alcohol"
 CLAVE_OFFENSIVE = "offensive"
 
 CLAVES_CONTENIDO = (
@@ -35,7 +34,6 @@ CLAVES_CONTENIDO = (
     CLAVE_NUDITY_PARTIAL,
     CLAVE_GORE,
     CLAVE_WEAPON,
-    CLAVE_ALCOHOL,
     CLAVE_OFFENSIVE,
 )
 
@@ -78,6 +76,25 @@ def _es_cuota_agotada(cuerpo, status: int) -> bool:
         for palabra in ("quota", "credit", "plan", "billing", "payment required",
                         "exceeded", "upgrade", "insufficient")
     )
+
+def _operaciones_de_respuesta(result) -> Optional[int]:
+    """Operaciones que cobró de verdad la petición, según `request.operations`.
+
+    La documentación de SightEngine marca ese campo como la fuente de verdad;
+    según el modelo o el plan puede no coincidir con el número de modelos pedidos.
+    """
+    if not isinstance(result, dict):
+        return None
+    request = result.get("request")
+    fuentes = (request if isinstance(request, dict) else {}, result)
+    for fuente in fuentes:
+        valor = fuente.get("operations")
+        if isinstance(valor, bool):
+            continue
+        if isinstance(valor, (int, float)) and valor >= 0:
+            return int(valor)
+    return None
+
 
 def _clasificar_400(cuerpo: Optional[dict]) -> tuple[str, str]:
     """Un 400 de SightEngine puede ser tamaño, modelo no disponible o parámetro inválido."""
@@ -184,8 +201,6 @@ def parsear_modelos(result: dict) -> Dict[str, float]:
     }
     modelos[CLAVE_WEAPON] = max((_a_float(v) for v in clases.values()), default=0.0)
 
-    modelos[CLAVE_ALCOHOL] = _prob_de(_bloque_crudo(result, "alcohol"))
-
     offensive = _dato_modelo(result, "offensive")
     modelos[CLAVE_OFFENSIVE] = _a_float(offensive.get("prob"))
 
@@ -196,14 +211,6 @@ def _a_float(valor) -> float:
         return float(valor)
     except (TypeError, ValueError):
         return 0.0
-
-def _prob_de(bloque) -> float:
-    """La probabilidad de un bloque que puede venir como objeto o como número."""
-    if isinstance(bloque, (int, float)) and not isinstance(bloque, bool):
-        return _a_float(bloque)
-    if isinstance(bloque, dict):
-        return _a_float(bloque.get("prob"))
-    return 0.0
 
 def _modelos_ilegibles(result: dict, pedidos) -> list:
     """De los modelos pedidos, los que la respuesta no trajo en forma utilizable."""
@@ -247,7 +254,6 @@ def evaluar_contenido(
             detectados.append((t(clave_i18n, lang), valor, es_nsfw))
 
     for clave, clave_i18n in (
-        (CLAVE_ALCOHOL, "content.alcohol"),
         (CLAVE_WEAPON, "content.weapon"),
     ):
         umbral = lim.get(clave, 1.0)
@@ -366,6 +372,15 @@ async def analizar_imagen_multimodelo(
         detalle = "ninguna combinación de modelos fue aceptada"
         await _cachear_fallo(clave, ERROR_MODELO_NO_DISPONIBLE, detalle)
         return _fallo(ERROR_MODELO_NO_DISPONIBLE, detalle)
+
+    # La reserva fue por modelos pedidos; ajustar a las operaciones reales.
+    operaciones_reales = _operaciones_de_respuesta(result)
+    if operaciones_reales is not None and operaciones_reales != reservadas:
+        if operaciones_reales < reservadas:
+            await liberar_se_key(pair, reservadas - operaciones_reales)
+        else:
+            await reservar_se_key(pair, operaciones_reales - reservadas)
+            reservadas = operaciones_reales
 
     pedidos = [m.strip() for m in str(modelos).split(",") if m.strip()]
     ilegibles = _modelos_ilegibles(result, pedidos)

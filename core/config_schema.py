@@ -35,7 +35,7 @@ CATEGORIAS: dict[str, tuple[str, str]] = {
     "malicioso": ("Malware", "Archivos y enlaces confirmados como maliciosos"),
     "phishing": ("Suplantación de marca", "Dominios que imitan a una marca real"),
     "nsfw": ("NSFW", "Desnudez, gore y contenido ofensivo en imágenes"),
-    "restringido": ("Restringido", "Alcohol y armas; solo avisa, no borra"),
+    "restringido": ("Restringido", "Armas; solo avisa, no borra"),
     "sospechoso": ("Sospechoso", "Señal débil de VirusTotal, sin confirmar"),
     "nombre_sospechoso": ("Nombre engañoso", "Doble extensión o extensión que no cuadra"),
     "sin_cuota": ("Cuota agotada", "Sin cuota en la API: el bot no puede analizar"),
@@ -172,9 +172,6 @@ ESQUEMA: tuple[Clave, ...] = (
     _n("umbral_offensive", CONTENIDO, "Ofensivo", 0.7, 0.0, 1.0,
        ayuda="Símbolos ofensivos y contenido de odio. Más alto que el resto porque "
              "casi nunca es intencionado."),
-    _n("umbral_alcohol", CONTENIDO, "Alcohol", 0.7, 0.0, 1.0,
-       ayuda="Cuenta como 'restringido': avisa, pero no borra. Súbelo para ignorar "
-             "cervezas en un meme."),
     _n("umbral_weapon", CONTENIDO, "Armas", 0.6, 0.0, 1.0,
        ayuda="También cuenta como 'restringido': avisa, pero no borra. Los juguetes y "
              "los gestos con las manos no cuentan como arma."),
@@ -184,8 +181,12 @@ ESQUEMA: tuple[Clave, ...] = (
 
     _b("strict_mode", MODERACION, "Borrar los mensajes peligrosos", False,
        "Apagado de serie: Threat avisa pero no borra hasta que lo actives. Solo borra "
-       "ante malware y NSFW confirmados; el alcohol, las armas y los enlaces sospechosos "
+       "ante malware y NSFW confirmados; las armas y los enlaces sospechosos "
        "nunca se borran."),
+    Clave("warns_para_kick", "int", MODERACION, "Expulsión automática por avisos", 5,
+          minimo=0, maximo=20,
+          ayuda="Expulsa automáticamente al usuario al acumular este número de avisos. "
+                "Con 0, nunca se expulsa por avisos."),
 
     Clave("whitelist", "list", EXCLUSIONES, "Dominios en los que no se mira", [],
           ayuda="Los enlaces a estos dominios no se analizan. Útil para sitios "
@@ -244,7 +245,6 @@ def aplicar_config(umbrales: Optional[dict] = None) -> dict:
         "umbral_partial": "nudity_partial",
         "umbral_gore": "gore",
         "umbral_offensive": "offensive",
-        "umbral_alcohol": "alcohol",
         "umbral_weapon": "weapon",
     }
     for clave_esquema, clave_se in equivalencia.items():

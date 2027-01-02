@@ -15,7 +15,7 @@ const verdicts = [
     tone: 'verdict-danger',
     chip: 'NSFW',
     title: 'Contenido NSFW detectado',
-    desc: 'SightEngine revisa las imágenes (desnudez, gore, armas, alcohol y contenido ofensivo) y avisa si no son aptas para tu servidor.',
+    desc: 'SightEngine revisa las imágenes (desnudez, gore, armas y contenido ofensivo) y avisa si no son aptas para tu servidor.',
     action: 'Avisa siempre en el canal',
   },
   {
@@ -41,9 +41,9 @@ const stack = [
     desc: 'Más de 70 antivirus revisan enlaces, archivos, hashes e IPs. Los enlaces acortados se expanden antes de analizarlos para ver su destino real.',
   },
   {
-    figure: '5',
+    figure: '4',
     name: 'SightEngine',
-    desc: 'Cinco análisis de imagen: desnudez, gore, armas, alcohol y contenido ofensivo. Puedes ajustar la sensibilidad en /settings.',
+    desc: 'Cuatro análisis de imagen: desnudez, gore, armas y contenido ofensivo. Puedes ajustar la sensibilidad en /settings.',
   },
   {
     figure: '7 días',
@@ -67,7 +67,7 @@ const commands = [
 const faqs = [
   {
     q: '¿Qué hace Threat exactamente?',
-    a: 'Revisa automáticamente los enlaces, archivos e imágenes que se envían en tu servidor. Usa VirusTotal para detectar malware y phishing, y SightEngine para detectar contenido NSFW (desnudez, gore, armas, alcohol y contenido ofensivo). Si encuentra algo peligroso, te avisa en el canal. También limita el abuso del bot y avisa de dominios que imitan a una marca real.',
+    a: 'Revisa automáticamente los enlaces, archivos e imágenes que se envían en tu servidor. Usa VirusTotal para detectar malware y phishing, y SightEngine para detectar contenido NSFW (desnudez, gore, armas y contenido ofensivo). Si encuentra algo peligroso, te avisa en el canal. También limita el abuso del bot y avisa de dominios que imitan a una marca real.',
   },
   {
     q: '¿Tengo que configurar algo después de invitarlo?',
@@ -75,7 +75,7 @@ const faqs = [
   },
   {
     q: '¿Threat borra los mensajes automáticamente?',
-    a: 'Por defecto no: avisa con un mensaje y un emoji, y deja el mensaje donde está. Si quieres que borre el malware y el contenido NSFW confirmados, activa el modo estricto en /settings, dentro de Moderación. El alcohol, las armas y los enlaces sospechosos nunca se borran.',
+    a: 'Por defecto no: avisa con un mensaje y un emoji, y deja el mensaje donde está. Si quieres que borre el malware y el contenido NSFW confirmados, activa el modo estricto en /settings, dentro de Moderación. Las armas y los enlaces sospechosos nunca se borran.',
   },
   {
     q: '¿Qué pasa si el bot se equivoca?',

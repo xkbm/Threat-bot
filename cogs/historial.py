@@ -13,9 +13,8 @@ from discord.ext import commands
 from api.virustotal import analizar_url
 from core.database import obtener_eventos
 from core.i18n import idioma_de_interaccion, t
-from core.utils import (
-    PATRON_URL_D, check_vt_user_limit, comprobar_antispam, limpiar_url,
-)
+from core.rate_limit import iniciar_analisis, mensaje_limite
+from core.utils import PATRON_URL_D, limpiar_url
 from core.veredictos import Veredicto
 from ui import embed as emb
 
@@ -40,6 +39,7 @@ class HistorialCog(commands.Cog):
         name="history",
         description="Muestra los últimos análisis de un canal (solo mods)",
     )
+    @app_commands.guild_only()
     @app_commands.default_permissions(manage_messages=True)
     @app_commands.describe(
         canal="Canal a consultar. Por defecto, el actual.",
@@ -154,12 +154,14 @@ async def _analizar_mensaje(interaction: discord.Interaction, message: discord.M
         )
         return
 
-    permitido, espera = await comprobar_antispam(bot, interaction.guild_id, interaction.user.id)
-    if not permitido:
-        mins = max(1, espera // 60) if espera >= 60 else 0
-        texto = (t("history.wait_min", lang, m=mins) if mins
-                 else t("history.wait_sec", lang, s=espera))
-        await _responder(interaction, f"{bot.EMOJI_COOLDOWN} {t('history.cooldown', lang, wait=texto)}")
+    limite = iniciar_analisis(
+        bot, interaction.guild_id, interaction.user.id, virus_total=True,
+    )
+    if not limite.permitido:
+        await _responder(
+            interaction,
+            f"{bot.EMOJI_COOLDOWN} {mensaje_limite(limite, lang)}",
+        )
         return
 
     tipo, valor = objetivo
@@ -169,9 +171,6 @@ async def _analizar_mensaje(interaction: discord.Interaction, message: discord.M
         await _responder(interaction, f"{bot.EMOJI_LOADING} {t('history.analyzing_file', lang)}")
         _veredicto, e, _m = await bot.analizar_archivo(message.attachments[0], guild_id=guild_id)
     else:
-        if not await check_vt_user_limit(bot, guild_id, interaction.user.id):
-            await _responder(interaction, f"{bot.EMOJI_COOLDOWN} {t('history.limit', lang)}")
-            return
         await _responder(interaction, f"{bot.EMOJI_LOADING} {t('history.analyzing', lang)}")
         _veredicto, e, _m = await analizar_url(
             valor, guild_id=guild_id, guardar_cache=True, registrar_para=interaction.user

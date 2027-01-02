@@ -36,8 +36,8 @@ def vt(monkeypatch):
             estado["cache"][clave] = {"tipo": resultado, "mal": mal,
                                       "vt_link": None, "top": None}
 
-    async def _permitido(*a, **k):
-        return True
+    from core.rate_limit import Limite
+    from functools import partial
 
     async def _nada(*a, **k):
         return None
@@ -46,7 +46,7 @@ def vt(monkeypatch):
     monkeypatch.setattr(mh, "obtener_analisis_db", _obtener)
     monkeypatch.setattr(mh, "obtener_datos_analisis", _obtener_datos)
     monkeypatch.setattr(mh, "guardar_analisis_db", _guardar)
-    monkeypatch.setattr(mh, "check_vt_user_limit", _permitido)
+    monkeypatch.setattr(mh, "reservar_vt", partial(lambda *a, **k: Limite(True)))
     monkeypatch.setattr(mh, "registrar_infraccion", _nada)
     monkeypatch.setattr(mh, "set_cache_mem", _nada)
     monkeypatch.setattr(mh, "VT_API_KEYS", ["clave"])

@@ -18,10 +18,10 @@ Threat è un bot di sicurezza per Discord. Controlla automaticamente link, file 
 
 - **Link.** Espande i link accorciati e li controlla con VirusTotal. Rileva anche domini che imitano un marchio reale, come `rnicrosoft.com` o `discord.com.evil.io`, senza consumare quota.
 - **File.** Cerca malware fino a 32 MB. Il tipo si decide dai byte, non dall'estensione: un `.png` che in realtà è un eseguibile va a VirusTotal.
-- **Immagini.** SightEngine rileva nudità, gore, armi, alcol e contenuti offensivi.
+- **Immagini.** SightEngine rileva nudità, gore, armi e contenuti offensivi.
 - **Nomi ingannevoli.** Doppia estensione (`.pdf.exe`) o un'estensione non corrispondente al contenuto.
 - **Nessun falso «sicuro».** Se manca la quota, l'API fallisce o il file è troppo grande, resta come `error`, mai come `seguro`.
-- **Modalità rigorosa opzionale.** Per impostazione predefinita si limita ad avvisare. Se attivata, elimina malware e NSFW confermati; i contenuti ristretti (alcol, armi) non vengono mai eliminati.
+- **Modalità rigorosa opzionale.** Per impostazione predefinita si limita ad avvisare. Se attivata, elimina malware e NSFW confermati; i contenuti ristretti (armi) non vengono mai eliminati.
 
 Verdetti possibili: `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`, `phishing` e `error`. Ogni messaggio riceve una sola reazione, quella del suo risultato più grave.
 
@@ -29,7 +29,7 @@ Verdetti possibili: `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`, 
 
 - **Chiunque:** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
 - **Amministrazione:** `/status`, `/settings`
-- **Moderazione:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
+- **Moderazione:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/untimeout`, `/kick`, `/ban`
 - **Solo proprietario del bot:** `/eval`, `/reboot`
 
 `/settings` apre il pannello di configurazione del server: avvisi, contenuti, moderazione, canale di log e domini fidati. Clic destro su un messaggio → **Analizza con Threat**.
