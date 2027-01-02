@@ -26,8 +26,7 @@ if str(RAIZ) not in sys.path:
 
 from core import config_schema as esq  # noqa: E402
 from core import state  # noqa: E402
-from core.analisis_extra import analizar_archivo_extra  # noqa: E402
-from core.i18n import IDIOMAS, t  # noqa: E402
+from core.i18n import IDIOMAS  # noqa: E402
 from core.senales import Elemento, Senales  # noqa: E402
 from core.veredictos import Veredicto  # noqa: E402
 
