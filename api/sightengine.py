@@ -15,6 +15,7 @@ from core.config import (
     UMBRALES_CONTENIDO,
 )
 from core.database import guardar_analisis_db, obtener_analisis_db, guardar_datos
+from core.i18n import t
 from core.veredictos import Veredicto
 from api.virustotal import esperar_turno_se, obtener_siguiente_se_key, reservar_se_key, liberar_se_key
 
@@ -218,6 +219,7 @@ def _modelos_ilegibles(result: dict, pedidos) -> list:
 def evaluar_contenido(
     models: Dict[str, Any],
     umbrales: Optional[Dict[str, float]] = None,
+    lang: str = "es",
 ) -> Tuple[Veredicto, float, str]:
     """Traduce probabilidades a veredicto."""
     if models is None:
@@ -229,42 +231,39 @@ def evaluar_contenido(
     if umbrales:
         lim.update({k: v for k, v in umbrales.items() if v is not None})
 
-    detectados: list[Tuple[str, float]] = []
+    detectados: list[Tuple[str, float, bool]] = []
 
-    for clave, etiqueta in (
-        (CLAVE_NUDITY_RAW, "Desnudez explícita"),
-        (CLAVE_NUDITY_PARTIAL, "Desnudez parcial"),
-        (CLAVE_GORE, "Gore"),
-        (CLAVE_OFFENSIVE, "Ofensivo"),
+    for clave, clave_i18n, es_nsfw in (
+        (CLAVE_NUDITY_RAW, "content.nudity_raw", True),
+        (CLAVE_NUDITY_PARTIAL, "content.nudity_partial", True),
+        (CLAVE_GORE, "content.gore", True),
+        (CLAVE_OFFENSIVE, "content.offensive", True),
     ):
         umbral = lim.get(clave, 1.0)
         if umbral == 0.0:
             continue
         valor = _a_float(models.get(clave))
         if valor >= umbral:
-            detectados.append((etiqueta, valor))
+            detectados.append((t(clave_i18n, lang), valor, es_nsfw))
 
-    for clave, etiqueta in (
-        (CLAVE_ALCOHOL, "Alcohol"),
-        (CLAVE_WEAPON, "Armas"),
+    for clave, clave_i18n in (
+        (CLAVE_ALCOHOL, "content.alcohol"),
+        (CLAVE_WEAPON, "content.weapon"),
     ):
         umbral = lim.get(clave, 1.0)
         if umbral == 0.0:
             continue
         valor = _a_float(models.get(clave))
         if valor >= umbral:
-            detectados.append((etiqueta, valor))
+            detectados.append((t(clave_i18n, lang), valor, False))
 
     if not detectados:
         return Veredicto.SEGURO, 0.0, ""
 
-    confianza = max(valor for _, valor in detectados)
-    detalle = ", ".join(f"{etiqueta} {valor * 100:.0f}%" for etiqueta, valor in detectados)
+    confianza = max(valor for _, valor, _ in detectados)
+    detalle = ", ".join(f"{etiqueta} {valor * 100:.0f}%" for etiqueta, valor, _ in detectados)
 
-    ns_fw = any(
-        etiqueta in ("Desnudez explícita", "Desnudez parcial", "Gore", "Ofensivo")
-        for etiqueta, _ in detectados
-    )
+    ns_fw = any(es_nsfw for _, _, es_nsfw in detectados)
     return (Veredicto.NSFW if ns_fw else Veredicto.RESTRINGIDO), confianza, detalle
 
 async def analizar_imagen_multimodelo(

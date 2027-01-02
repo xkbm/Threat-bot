@@ -1,4 +1,4 @@
-"""Lo que ve un owner el día 0: el DM de bienvenida y `/setup`."""
+"""Lo que ve un owner el día 0: el DM de bienvenida y `/status`."""
 
 import sys
 
@@ -53,7 +53,7 @@ class TestDmDeBienvenida:
         texto = owner.enviados[0].description
         assert "no borro nada" in texto
         assert "/settings" in texto
-        assert "/setup" in texto
+        assert "/status" in texto
 
     @pytest.mark.asyncio
     async def test_cae_a_rest_cuando_el_owner_no_esta_en_cache(self):
@@ -179,7 +179,7 @@ class TestComandoSetup:
         assert interaccion.enviados, "debe contestar algo aunque no haya servidor"
 
 def _config(valores):
-    """Config mínima con lo que `/setup` lee. Lo que falte, su default."""
+    """Config mínima con lo que `/status` lee. Lo que falte, su default."""
     from core import config_schema as esq
 
     base = esq.defaults()
@@ -194,7 +194,7 @@ def _devuelve(valores):
     return _fake
 
 class _ComandoSetup:
-    """Invoca el callback de `/setup` con un cog mínimo."""
+    """Invoca el callback de `/status` con un cog mínimo."""
 
     def __init__(self, mod):
         self.bot = _BotMinimo()

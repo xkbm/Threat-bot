@@ -168,14 +168,17 @@ async def _construir_embed_unificado(
     conteo = Counter(e.veredicto for e in elementos)
 
     clave_cuenta = "live.count_one" if total == 1 else "live.count_many"
-    desc = t(clave_cuenta, lang, total=total, author=message.author.mention) + "\n"
+    contadores = []
     for v in ORDEN_CONTADORES:
         n = conteo.get(v, 0)
         if n or v is Veredicto.SEGURO:
             contador = t(f"verdict.{v.value}.counter", lang)
             if contador.startswith("verdict."):
                 contador = v.contador
-            desc += f"{v.emoji} {contador}: **{n}**\n"
+            contadores.append(f"{v.emoji} {contador}: **{n}**")
+    desc = t(clave_cuenta, lang, total=total, author=message.author.mention) + "\n"
+    if contadores:
+        desc += " · ".join(contadores) + "\n"
     if senales.omitidos:
         desc += t("live.omitted", lang, emoji=EMOJI_COOLDOWN, n=senales.omitidos,
                   max=MAX_ADJUNTOS_POR_MENSAJE) + "\n"
@@ -334,9 +337,9 @@ def _lineas_de_senales(elementos: list[Elemento], lang: str) -> list[str]:
                             nombre=nombre, texto=texto))
     return lineas
 
-def _veredicto_de_contenido(config: dict, models: dict) -> tuple[Veredicto, float, str]:
+def _veredicto_de_contenido(config: dict, models: dict, lang: str = "es") -> tuple[Veredicto, float, str]:
     """Veredicto de contenido de una imagen, con los umbrales de SU servidor."""
-    return evaluar_contenido(models, config.get("_umbrales"))
+    return evaluar_contenido(models, config.get("_umbrales"), lang=lang)
 
 def _motivo_de_error(modelos: Optional[dict], idioma: str = "es") -> str:
     """Texto legible para un elemento que no se pudo comprobar."""
@@ -456,7 +459,8 @@ async def _procesar_imagen(
             async with ANALYSIS_SEMAPHORE:
                 is_nsfw, confidence, models, from_cache = await analizar_imagen_multimodelo(
                     content_hash, img_data, config.get("_umbrales"))
-            veredicto, confianza, detalle = _veredicto_de_contenido(config, models)
+            veredicto, confianza, detalle = _veredicto_de_contenido(
+                config, models, idioma_de_config(config))
 
             vt_veredicto, vt_mal, vt_link, vt_top = await _reputacion_de_imagen(
                 bot, content_hash, guild_id, message.author.id,
@@ -798,7 +802,8 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
                             is_nsfw, confidence, models, from_cache = await analizar_imagen_multimodelo(
                                 cached_hash, b"", config.get("_umbrales"))
                             if from_cache:
-                                _v, _conf, detalles_str = _veredicto_de_contenido(config, models)
+                                _v, _conf, detalles_str = _veredicto_de_contenido(
+                                    config, models, idioma_de_config(config))
                                 img_url_results.append(ImgUrlResult(
                                     url, _v.value, detalles_str, f"nsfw:{cached_hash}"))
                                 if _v in (Veredicto.NSFW, Veredicto.RESTRINGIDO) and guild_id:
@@ -833,7 +838,8 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
                                     if models.get("error") == "too_large":
                                         img_url_results.append(ImgUrlResult(url, "error", "Supera el límite de Sightengine"))
                                     else:
-                                        _v, _conf, detalles_str = _veredicto_de_contenido(config, models)
+                                        _v, _conf, detalles_str = _veredicto_de_contenido(
+                                            config, models, idioma_de_config(config))
                                         img_url_results.append(ImgUrlResult(
                                             url, _v.value, detalles_str, f"nsfw:{content_hash}"))
                                         if _v in (Veredicto.NSFW, Veredicto.RESTRINGIDO) and guild_id:
@@ -1053,13 +1059,13 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
     _liberar_controlador(bot, message)
 
     if log_channel_id:
+        idioma_guild = idioma_de_config(config)
         origen = "" if borrado else emb.enlace_mensaje(
             guild_id, message.channel.id, message.id
         )
         if motivo_borrado:
             canal_log = state.bot.get_channel(log_channel_id) if state.bot else None
             if canal_log is not None:
-                idioma_guild = idioma_de_config(config)
                 aviso = emb.aviso(
                     t("live.delete_fail_title", idioma_guild),
                     motivo_borrado,
@@ -1077,28 +1083,37 @@ async def procesar_analisis(bot: commands.Bot, message: discord.Message) -> None
             if r.tipo == "malicioso":
                 if r.elemento_id:
                     await registrar_infraccion(guild_id, message.author.id, r.elemento_id)
-                detalle = f"{r.mal} detecci{'ón' if r.mal == 1 else 'ones'}"
+                clave_det = "live.detections_one" if r.mal == 1 else "live.detections_many"
+                detalle = t(clave_det, idioma_guild, n=r.mal)
                 if r.vt_link:
                     detalle += f"\n{emb.enlace_informe(r.vt_link, con_emoji=False)}"
                 detecciones.append(("URL", r.url, detalle, r.elemento_id or ""))
         for r in img_url_results:
             if r.tipo in ("nsfw", "restringido"):
+                etiqueta = t(
+                    "log.kind.image_nsfw" if r.tipo == "nsfw" else "log.kind.restricted",
+                    idioma_guild,
+                )
                 detecciones.append((
-                    "Imagen NSFW" if r.tipo == "nsfw" else "Contenido restringido",
-                    r.url, r.detalles, r.elemento_id or "",
+                    etiqueta, r.url, r.detalles, r.elemento_id or "",
                 ))
         for filename, tipo, models, content_hash in img_results:
             if tipo in ("nsfw", "restringido") and content_hash:
+                etiqueta = t(
+                    "log.kind.image_nsfw" if tipo == "nsfw" else "log.kind.restricted",
+                    idioma_guild,
+                )
                 detecciones.append((
-                    "Imagen NSFW" if tipo == "nsfw" else "Contenido restringido",
-                    filename, models.get("detalle") or "Detectado en análisis múltiple",
+                    etiqueta, filename,
+                    models.get("detalle") or t("log.detected_multi", idioma_guild),
                     f"nsfw:{content_hash}",
                 ))
         for filename, tipo, mal, file_hash, _wm, _doble_ext in arch_results:
             if tipo == "malicioso":
+                clave_det = "live.detections_one" if mal == 1 else "live.detections_many"
                 detecciones.append((
-                    "Archivo (múltiples)", filename,
-                    f"{mal} detecci{'ón' if mal == 1 else 'ones'}",
+                    t("log.kind.file_multi", idioma_guild), filename,
+                    t(clave_det, idioma_guild, n=mal),
                     f"filehash:{file_hash}" if file_hash else "",
                 ))
 

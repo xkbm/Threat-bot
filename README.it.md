@@ -28,7 +28,7 @@ Verdetti possibili: `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`, 
 ## Comandi
 
 - **Chiunque:** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
-- **Amministrazione:** `/setup`, `/settings`
+- **Amministrazione:** `/status`, `/settings`
 - **Moderazione:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
 - **Solo proprietario del bot:** `/eval`, `/reboot`
 

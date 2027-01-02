@@ -16,13 +16,13 @@ log = logging.getLogger("configuracion")
 def _que_reviso(config: dict, lang: str = "es") -> str:
     """Primera línea del explicador, según lo que el servidor tenga activado."""
     if not config.get("auto_scan_enabled", True):
-        return t("setup.no_scan", lang)
+        return t("status.no_scan", lang)
     enlaces = (
-        t("setup.scan_links_extra", lang)
+        t("status.scan_links_extra", lang)
         if config.get("detectar_phishing", True)
-        else t("setup.scan_links_plain", lang)
+        else t("status.scan_links_plain", lang)
     )
-    return t("setup.scan_links", lang, enlaces=enlaces)
+    return t("status.scan_links", lang, enlaces=enlaces)
 
 
 class ConfiguracionCog(commands.Cog):
@@ -74,7 +74,7 @@ class ConfiguracionCog(commands.Cog):
         await self._safe_followup(interaction, embed=embed, view=vista, ephemeral=True)
 
     @app_commands.command(
-        name="setup",
+        name="status",
         description="Qué hace el bot en este servidor y en qué estado está",
     )
     @app_commands.default_permissions(administrator=True)
@@ -93,37 +93,32 @@ class ConfiguracionCog(commands.Cog):
         revisa = config.get("auto_scan_enabled", True)
 
         if not revisa:
-            borrado = ""
-        elif config.get("strict_mode", False):
-            borrado = t("setup.delete_now", lang)
+            descripcion = _que_reviso(config, lang)
         else:
-            borrado = t("setup.no_delete", lang)
-
-        partes = [_que_reviso(config, lang)]
-        if borrado:
-            partes.append(borrado)
-        if revisa:
-            partes.append(t("setup.whitelist", lang, n=len(config.get("whitelist") or [])))
-        partes.append(t("setup.ready", lang))
-        descripcion = "\n\n".join(partes)
+            borrado = (
+                t("status.delete_now", lang)
+                if config.get("strict_mode", False)
+                else t("status.no_delete", lang)
+            )
+            descripcion = f"{_que_reviso(config, lang)}\n\n{borrado}"
 
         campos = []
-        for seccion in (esq.GENERAL, esq.MODERACION):
-            for clave in esq.claves_de(seccion):
-                etiqueta = t(f"schema.{clave.nombre}.label", lang)
-                if etiqueta == f"schema.{clave.nombre}.label":
-                    etiqueta = clave.etiqueta
-                valor = _legible_local(clave, config.get(clave.nombre, clave.default), lang)
-                campos.append((etiqueta, valor, True))
+        for nombre in ("auto_scan_enabled", "strict_mode", "whitelist"):
+            clave = esq.POR_NOMBRE[nombre]
+            etiqueta = t(f"schema.{nombre}.label", lang)
+            if etiqueta == f"schema.{nombre}.label":
+                etiqueta = clave.etiqueta
+            valor = _legible_local(clave, config.get(nombre, clave.default), lang)
+            campos.append((etiqueta, valor, True))
 
         embed = emb.aviso(
-            t("setup.title", lang),
+            t("status.title", lang),
             descripcion,
             campos,
             icono=self.bot.EMOJI_SHIELD,
-            pie_texto=t("setup.footer", lang),
+            pie_texto=t("status.footer", lang),
         )
-        log.debug(f"SETUP → guild={interaction.guild.id}")
+        log.debug(f"STATUS → guild={interaction.guild.id}")
         await self._safe_followup(interaction, embed=embed, ephemeral=True)
 
 

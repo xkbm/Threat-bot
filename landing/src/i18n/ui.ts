@@ -399,7 +399,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ctaAdd: 'Añadir a Discord',
     heroAlert: 'Ver una alerta real',
     heroNoteHtml:
-      'Gratis y sin planes de pago. No hace falta configurar nada; si quieres cambiar algo, usa <code class="code code-night">/setup</code> y <code class="code code-night">/settings</code>.',
+      'Gratis y sin planes de pago. No hace falta configurar nada; si quieres cambiar algo, usa <code class="code code-night">/status</code> y <code class="code code-night">/settings</code>.',
     mockToday: 'hoy, 21:04',
     mockAnalyzedHtml: `Se analizó ${STRONG}1</strong> elemento:`,
     mockSafeLabel: 'Seguros',
@@ -508,7 +508,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       'Estos son los atajos para consultar el estado o cambiar algo.',
     commands: [
       {
-        name: '/setup',
+        name: '/status',
         desc: 'Te dice qué está haciendo Threat en tu servidor y si ya está todo listo. Solo administradores.',
       },
       {
@@ -538,7 +538,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: '¿Tengo que configurar algo después de invitarlo?',
-        a: 'No. Nada más añadir Threat al servidor ya empieza a revisar los mensajes y a avisar en el canal. No hace falta crear canales ni tocar ajustes. Si quieres cambiar algo, ejecuta /setup para ver el estado y /settings para abrir el panel de configuración.',
+        a: 'No. Nada más añadir Threat al servidor ya empieza a revisar los mensajes y a avisar en el canal. No hace falta crear canales ni tocar ajustes. Si quieres cambiar algo, ejecuta /status para ver el estado y /settings para abrir el panel de configuración.',
       },
       {
         q: '¿Threat borra los mensajes automáticamente?',
@@ -559,7 +559,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ],
     ctaTitle: 'Añade Threat a tu servidor',
     ctaIntroHtml:
-      'Invítalo: empieza a revisar los mensajes al momento y avisa en el canal si detecta algo. No hay que configurar nada; con <code class="code code-night">/setup</code> ves su estado.',
+      'Invítalo: empieza a revisar los mensajes al momento y avisa en el canal si detecta algo. No hay que configurar nada; con <code class="code code-night">/status</code> ves su estado.',
     ctaGithub: 'Ver el código en GitHub',
     ctaNote: 'Gratis, sin planes de pago. Código abierto bajo AGPL-3.0',
     descMalHtml: `Se analizó ${STRONG}1</strong> elemento:<br/>{CHECK} Seguros: ${STRONG}0</strong><br/>{WARN} Maliciosos: ${STRONG}1</strong>`,
@@ -584,7 +584,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ctaAdd: 'Add to Discord',
     heroAlert: 'See a real alert',
     heroNoteHtml:
-      'Free, with no paid plans. Nothing to set up; if you want to change something, use <code class="code code-night">/setup</code> and <code class="code code-night">/settings</code>.',
+      'Free, with no paid plans. Nothing to set up; if you want to change something, use <code class="code code-night">/status</code> and <code class="code code-night">/settings</code>.',
     mockToday: 'today, 21:04',
     mockAnalyzedHtml: `Analyzed ${STRONG}1</strong> element:`,
     mockSafeLabel: 'Safe',
@@ -693,7 +693,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       'These are the shortcuts to check the status or change something.',
     commands: [
       {
-        name: '/setup',
+        name: '/status',
         desc: 'Tells you what Threat is doing on your server and whether everything is ready. Administrators only.',
       },
       {
@@ -723,7 +723,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: 'Do I need to set anything up after inviting it?',
-        a: 'No. As soon as you add Threat to the server it starts checking messages and warning in the channel. You do not need to create channels or touch any settings. If you want to change something, run /setup to see the status and /settings to open the configuration panel.',
+        a: 'No. As soon as you add Threat to the server it starts checking messages and warning in the channel. You do not need to create channels or touch any settings. If you want to change something, run /status to see the status and /settings to open the configuration panel.',
       },
       {
         q: 'Does Threat delete messages automatically?',
@@ -744,7 +744,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ],
     ctaTitle: 'Add Threat to your server',
     ctaIntroHtml:
-      "Invite it: it starts checking messages right away and warns in the channel if it detects anything. Nothing to configure; with <code class=\"code code-night\">/setup</code> you can see its status.",
+      "Invite it: it starts checking messages right away and warns in the channel if it detects anything. Nothing to configure; with <code class=\"code code-night\">/status</code> you can see its status.",
     ctaGithub: 'See the code on GitHub',
     ctaNote: 'Free, no paid plans. Open source under AGPL-3.0',
     descMalHtml: `Analyzed ${STRONG}1</strong> element:<br/>{CHECK} Safe: ${STRONG}0</strong><br/>{WARN} Malicious: ${STRONG}1</strong>`,
@@ -769,7 +769,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ctaAdd: 'Adicionar ao Discord',
     heroAlert: 'Ver um alerta real',
     heroNoteHtml:
-      'Grátis e sem planos pagos. Não precisa configurar nada; se quiser mudar algo, use <code class="code code-night">/setup</code> e <code class="code code-night">/settings</code>.',
+      'Grátis e sem planos pagos. Não precisa configurar nada; se quiser mudar algo, use <code class="code code-night">/status</code> e <code class="code code-night">/settings</code>.',
     mockToday: 'hoje, 21:04',
     mockAnalyzedHtml: `Analisado ${STRONG}1</strong> elemento:`,
     mockSafeLabel: 'Seguros',
@@ -878,7 +878,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       'Estes são os atalhos para consultar o status ou mudar algo.',
     commands: [
       {
-        name: '/setup',
+        name: '/status',
         desc: 'Diz o que o Threat está fazendo no seu servidor e se já está tudo pronto. Apenas administradores.',
       },
       {
@@ -908,7 +908,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: 'Preciso configurar algo depois de convidá-lo?',
-        a: 'Não. Assim que você adiciona o Threat ao servidor ele já começa a verificar as mensagens e a avisar no canal. Não é preciso criar canais nem mexer em configurações. Se quiser mudar algo, execute /setup para ver o status e /settings para abrir o painel de configuração.',
+        a: 'Não. Assim que você adiciona o Threat ao servidor ele já começa a verificar as mensagens e a avisar no canal. Não é preciso criar canais nem mexer em configurações. Se quiser mudar algo, execute /status para ver o status e /settings para abrir o painel de configuração.',
       },
       {
         q: 'O Threat apaga mensagens automaticamente?',
@@ -929,7 +929,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ],
     ctaTitle: 'Adicione o Threat ao seu servidor',
     ctaIntroHtml:
-      'Convide: ele começa a verificar as mensagens na hora e avisa no canal se detectar algo. Não há nada para configurar; com <code class="code code-night">/setup</code> você vê o status.',
+      'Convide: ele começa a verificar as mensagens na hora e avisa no canal se detectar algo. Não há nada para configurar; com <code class="code code-night">/status</code> você vê o status.',
     ctaGithub: 'Ver o código no GitHub',
     ctaNote: 'Grátis, sem planos pagos. Código aberto sob AGPL-3.0',
     descMalHtml: `Analisado ${STRONG}1</strong> elemento:<br/>{CHECK} Seguros: ${STRONG}0</strong><br/>{WARN} Maliciosos: ${STRONG}1</strong>`,
@@ -954,7 +954,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ctaAdd: 'Ajouter à Discord',
     heroAlert: 'Voir une vraie alerte',
     heroNoteHtml:
-      "Gratuit et sans formules payantes. Rien à configurer ; si vous voulez changer quelque chose, utilisez <code class=\"code code-night\">/setup</code> et <code class=\"code code-night\">/settings</code>.",
+      "Gratuit et sans formules payantes. Rien à configurer ; si vous voulez changer quelque chose, utilisez <code class=\"code code-night\">/status</code> et <code class=\"code code-night\">/settings</code>.",
     mockToday: "aujourd'hui, 21:04",
     mockAnalyzedHtml: `${STRONG}1</strong> élément analysé :`,
     mockSafeLabel: 'Sûrs',
@@ -1063,7 +1063,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       "Voici les raccourcis pour consulter l'état ou modifier quelque chose.",
     commands: [
       {
-        name: '/setup',
+        name: '/status',
         desc: "Vous dit ce que Threat fait sur votre serveur et si tout est prêt. Administrateurs uniquement.",
       },
       {
@@ -1093,7 +1093,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: "Faut-il configurer quelque chose après l'avoir invité ?",
-        a: "Non. Dès que vous ajoutez Threat au serveur, il commence à vérifier les messages et à prévenir dans le salon. Inutile de créer des salons ou de toucher aux réglages. Si vous voulez changer quelque chose, lancez /setup pour voir l'état et /settings pour ouvrir le panneau de configuration.",
+        a: "Non. Dès que vous ajoutez Threat au serveur, il commence à vérifier les messages et à prévenir dans le salon. Inutile de créer des salons ou de toucher aux réglages. Si vous voulez changer quelque chose, lancez /status pour voir l'état et /settings pour ouvrir le panneau de configuration.",
       },
       {
         q: 'Threat supprime-t-il les messages automatiquement ?',
@@ -1114,7 +1114,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ],
     ctaTitle: 'Ajoutez Threat à votre serveur',
     ctaIntroHtml:
-      "Invitez-le : il commence à vérifier les messages immédiatement et prévient dans le salon s'il détecte quelque chose. Rien à configurer ; avec <code class=\"code code-night\">/setup</code> vous voyez son état.",
+      "Invitez-le : il commence à vérifier les messages immédiatement et prévient dans le salon s'il détecte quelque chose. Rien à configurer ; avec <code class=\"code code-night\">/status</code> vous voyez son état.",
     ctaGithub: 'Voir le code sur GitHub',
     ctaNote: 'Gratuit, sans formule payante. Open source sous AGPL-3.0',
     descMalHtml: `${STRONG}1</strong> élément analysé :<br/>{CHECK} Sûrs : ${STRONG}0</strong><br/>{WARN} Malveillants : ${STRONG}1</strong>`,
@@ -1139,7 +1139,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ctaAdd: 'Zu Discord hinzufügen',
     heroAlert: 'Echte Warnung ansehen',
     heroNoteHtml:
-      'Kostenlos, ohne Bezahlpläne. Nichts einzurichten; wenn du etwas ändern willst, nutze <code class="code code-night">/setup</code> und <code class="code code-night">/settings</code>.',
+      'Kostenlos, ohne Bezahlpläne. Nichts einzurichten; wenn du etwas ändern willst, nutze <code class="code code-night">/status</code> und <code class="code code-night">/settings</code>.',
     mockToday: 'heute, 21:04',
     mockAnalyzedHtml: `${STRONG}1</strong> Element analysiert:`,
     mockSafeLabel: 'Sicher',
@@ -1248,7 +1248,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       'Das sind die Abkürzungen, um den Status abzufragen oder etwas zu ändern.',
     commands: [
       {
-        name: '/setup',
+        name: '/status',
         desc: 'Sagt dir, was Threat auf deinem Server macht und ob schon alles bereit ist. Nur für Administratoren.',
       },
       {
@@ -1278,7 +1278,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: 'Muss ich nach dem Einladen etwas einrichten?',
-        a: 'Nein. Sobald du Threat zum Server hinzufügst, beginnt es Nachrichten zu prüfen und im Kanal zu warnen. Du musst keine Kanäle anlegen oder Einstellungen anfassen. Wenn du etwas ändern willst, führe /setup aus, um den Status zu sehen, und /settings, um das Konfigurationspanel zu öffnen.',
+        a: 'Nein. Sobald du Threat zum Server hinzufügst, beginnt es Nachrichten zu prüfen und im Kanal zu warnen. Du musst keine Kanäle anlegen oder Einstellungen anfassen. Wenn du etwas ändern willst, führe /status aus, um den Status zu sehen, und /settings, um das Konfigurationspanel zu öffnen.',
       },
       {
         q: 'Löscht Threat Nachrichten automatisch?',
@@ -1299,7 +1299,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ],
     ctaTitle: 'Füge Threat zu deinem Server hinzu',
     ctaIntroHtml:
-      'Lade es ein: Es beginnt sofort mit der Prüfung der Nachrichten und warnt im Kanal, wenn es etwas erkennt. Nichts zu konfigurieren; mit <code class="code code-night">/setup</code> siehst du den Status.',
+      'Lade es ein: Es beginnt sofort mit der Prüfung der Nachrichten und warnt im Kanal, wenn es etwas erkennt. Nichts zu konfigurieren; mit <code class="code code-night">/status</code> siehst du den Status.',
     ctaGithub: 'Den Code auf GitHub ansehen',
     ctaNote: 'Kostenlos, keine Bezahlpläne. Open Source unter AGPL-3.0',
     descMalHtml: `${STRONG}1</strong> Element analysiert:<br/>{CHECK} Sicher: ${STRONG}0</strong><br/>{WARN} Bösartig: ${STRONG}1</strong>`,
@@ -1324,7 +1324,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ctaAdd: 'Aggiungi a Discord',
     heroAlert: 'Vedi un avviso reale',
     heroNoteHtml:
-      'Gratuito e senza piani a pagamento. Non bisogna configurare nulla; se vuoi cambiare qualcosa, usa <code class="code code-night">/setup</code> e <code class="code code-night">/settings</code>.',
+      'Gratuito e senza piani a pagamento. Non bisogna configurare nulla; se vuoi cambiare qualcosa, usa <code class="code code-night">/status</code> e <code class="code code-night">/settings</code>.',
     mockToday: 'oggi, 21:04',
     mockAnalyzedHtml: `Analizzato ${STRONG}1</strong> elemento:`,
     mockSafeLabel: 'Sicuri',
@@ -1433,7 +1433,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       'Queste sono le scorciatoie per controllare lo stato o cambiare qualcosa.',
     commands: [
       {
-        name: '/setup',
+        name: '/status',
         desc: 'Ti dice cosa sta facendo Threat sul tuo server e se è già tutto pronto. Solo amministratori.',
       },
       {
@@ -1463,7 +1463,7 @@ export const homeContent: Record<Lang, HomeContent> = {
       },
       {
         q: 'Devo configurare qualcosa dopo averlo invitato?',
-        a: 'No. Appena aggiungi Threat al server inizia a controllare i messaggi e ad avvisare nel canale. Non serve creare canali né toccare le impostazioni. Se vuoi cambiare qualcosa, esegui /setup per vedere lo stato e /settings per aprire il pannello di configurazione.',
+        a: 'No. Appena aggiungi Threat al server inizia a controllare i messaggi e ad avvisare nel canale. Non serve creare canali né toccare le impostazioni. Se vuoi cambiare qualcosa, esegui /status per vedere lo stato e /settings per aprire il pannello di configurazione.',
       },
       {
         q: 'Threat elimina i messaggi automaticamente?',
@@ -1484,7 +1484,7 @@ export const homeContent: Record<Lang, HomeContent> = {
     ],
     ctaTitle: 'Aggiungi Threat al tuo server',
     ctaIntroHtml:
-      'Invitalo: inizia subito a controllare i messaggi e avvisa nel canale se rileva qualcosa. Non c\'è nulla da configurare; con <code class="code code-night">/setup</code> vedi lo stato.',
+      'Invitalo: inizia subito a controllare i messaggi e avvisa nel canale se rileva qualcosa. Non c\'è nulla da configurare; con <code class="code code-night">/status</code> vedi lo stato.',
     ctaGithub: 'Vedi il codice su GitHub',
     ctaNote: 'Gratuito, senza piani a pagamento. Open source con licenza AGPL-3.0',
     descMalHtml: `Analizzato ${STRONG}1</strong> elemento:<br/>{CHECK} Sicuri: ${STRONG}0</strong><br/>{WARN} Malevoli: ${STRONG}1</strong>`,

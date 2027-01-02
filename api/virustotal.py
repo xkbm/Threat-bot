@@ -19,6 +19,7 @@ from core.utils import obtener_top_antivirus, es_hash_valido, clave_analisis
 from ui.views import LogActionView
 from ui import embed as emb
 from core.guild_config import obtener_config_guild, update_stats
+from core.i18n import idioma_de_config, t
 
 log = logging.getLogger("virustotal")
 
@@ -201,9 +202,11 @@ async def enviar_log_agrupado(guild_id: int, detecciones: list[tuple[str, str, s
     if channel is None:
         return None
 
-    embed = emb.amenaza_agrupada(detecciones, usuario, mensaje=origen)
+    lang = idioma_de_config(config)
+    embed = emb.amenaza_agrupada(detecciones, usuario, mensaje=origen, lang=lang)
     view = LogActionView(guild_id, usuario.id,
-                         elementos_id=[eid for _, _, _, eid in detecciones if eid])
+                         elementos_id=[eid for _, _, _, eid in detecciones if eid],
+                         lang=lang)
     try:
         msg = await channel.send(embed=embed, view=view)
         view.message = msg
@@ -225,12 +228,13 @@ async def enviar_log_guild(guild_id: int, tipo: str, valor: str, detalles: str, 
     channel = state.bot.get_channel(log_channel_id)
     if channel is None:
         return None
+    lang = idioma_de_config(config)
     if veredicto == "nsfw":
-        embed = emb.nsfw(tipo, valor, detalles, usuario, mensaje=mensaje or "")
+        embed = emb.nsfw(tipo, valor, detalles, usuario, mensaje=mensaje or "", lang=lang)
     else:
         embed = emb.amenaza(tipo, valor, detalles, usuario, vt_link=url_vt,
-                            veredicto=veredicto, mensaje=mensaje or "")
-    view = LogActionView(guild_id, usuario.id, elemento_id=elemento_id)
+                            veredicto=veredicto, mensaje=mensaje or "", lang=lang)
+    view = LogActionView(guild_id, usuario.id, elemento_id=elemento_id, lang=lang)
     try:
         msg = await channel.send(embed=embed, view=view)
         view.message = msg
@@ -699,11 +703,15 @@ async def _post_threat_side_effects(guild_id: int, tipo_str: str, valor: str, ma
     try:
         await update_stats(guild_id, "malicioso")
         if mensaje_original is None:
+            config = await obtener_config_guild(guild_id)
+            lang = idioma_de_config(config)
+            clave = "live.detections_one" if mal == 1 else "live.detections_many"
+            detalle = t(clave, lang, n=mal)
             if vt_link:
-                await enviar_log_guild(guild_id, tipo_str, valor, f"{mal} detecciones",
+                await enviar_log_guild(guild_id, tipo_str, valor, detalle,
                                        autor, vt_link, elemento_id=eid)
             else:
-                await enviar_log_guild(guild_id, tipo_str, valor, f"{mal} detecciones",
+                await enviar_log_guild(guild_id, tipo_str, valor, detalle,
                                        autor, elemento_id=eid)
             return
 

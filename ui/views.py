@@ -4,11 +4,18 @@ from typing import Optional
 import discord
 
 from core.config import EMOJI_BAN, EMOJI_KICK, EMOJI_CLEAN, EMOJI_FINGERPRINT, EMOJI_SHIELD, EMOJI_LINK, EMOJI_COOLDOWN
+from core.i18n import idioma_de_interaccion, t
 from ui import embed as emb
 
 log = logging.getLogger("views")
 
-class RazonModal(discord.ui.Modal, title="Razón de la acción"):
+async def _lang(interaction: discord.Interaction, fallback: str = "es") -> str:
+    try:
+        return await idioma_de_interaccion(interaction)
+    except Exception:
+        return fallback
+
+class RazonModal(discord.ui.Modal):
     razon = discord.ui.TextInput(
         label="Razón (opcional)",
         style=discord.TextStyle.short,
@@ -17,22 +24,29 @@ class RazonModal(discord.ui.Modal, title="Razón de la acción"):
         max_length=200,
     )
 
-    def __init__(self, accion: str, parent_view: 'LogActionView', parent_interaction: discord.Interaction) -> None:
-        super().__init__()
+    def __init__(self, accion: str, parent_view: 'LogActionView', parent_interaction: discord.Interaction,
+                 lang: str = "es") -> None:
+        super().__init__(title=t("log.modal.title", lang))
+        self.razon.label = t("log.modal.reason_label", lang)
+        self.razon.placeholder = t("log.modal.reason_placeholder", lang)
         self.accion = accion
         self.parent_view = parent_view
         self.parent_interaction = parent_interaction
-        self.razon_texto: str = "Sin razón"
+        self.lang = lang
+        self.razon_texto: str = t("log.reason_none", lang)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
-        self.razon_texto = self.razon.value.strip() if self.razon.value and self.razon.value.strip() else "Sin razón"
+        lang = await _lang(interaction, self.lang)
+        self.razon_texto = (self.razon.value.strip() if self.razon.value and self.razon.value.strip()
+                            else t("log.reason_none", lang))
         if self.accion == "ban":
             confirm_view = ConfirmBanView(
                 self.parent_view.guild, self.parent_view._target_user,
-                self.parent_view, self.parent_interaction, self.razon_texto
+                self.parent_view, self.parent_interaction, self.razon_texto, lang=lang,
             )
             await interaction.response.send_message(
-                f"¿Estás seguro de banear a {self.parent_view._target_user.mention}?\n**Razón:** {self.razon_texto}",
+                t("log.confirm_ban", lang,
+                  user=self.parent_view._target_user.mention, reason=self.razon_texto),
                 view=confirm_view, ephemeral=True
             )
         elif self.accion == "kick":
@@ -41,19 +55,23 @@ class RazonModal(discord.ui.Modal, title="Razón de la acción"):
             razon_completa = f"Threat Bot: {self.razon_texto}"
             try:
                 await guild.kick(user, reason=razon_completa)
-                await interaction.response.send_message(f"{user.mention} ha sido expulsado.\n**Razón:** {self.razon_texto}", ephemeral=True)
+                await interaction.response.send_message(
+                    t("log.kicked", lang, user=user.mention, reason=self.razon_texto),
+                    ephemeral=True)
             except discord.Forbidden:
-                await interaction.response.send_message("No tengo permisos para expulsar a ese usuario.", ephemeral=True)
+                await interaction.response.send_message(t("log.no_perm_kick", lang), ephemeral=True)
             except Exception as e:
-                await interaction.response.send_message(f"Error inesperado: {e}", ephemeral=True)
+                await interaction.response.send_message(
+                    t("log.unexpected_error", lang, error=e), ephemeral=True)
             else:
-                await self.parent_view._finalizar_accion(interaction, "Kick", self.razon_texto)
+                await self.parent_view._finalizar_accion(
+                    interaction, "log.action.kick", self.razon_texto)
         elif self.accion == "ignore":
             from core.guild_config import ignorar_infraccion
             elementos = self.parent_view.elementos_id
             if not elementos:
                 await interaction.response.send_message(
-                    "No se pudo identificar la infracción.", ephemeral=True)
+                    t("log.no_infraction", lang), ephemeral=True)
                 return
             try:
                 for elemento in elementos:
@@ -63,18 +81,21 @@ class RazonModal(discord.ui.Modal, title="Razón de la acción"):
             except Exception as e:
                 log.error(f"Ignorar no pudo borrar la infracción: {e}")
                 await interaction.response.send_message(
-                    "No se pudo eliminar la infracción. Inténtalo de nuevo.", ephemeral=True)
+                    t("log.infraction_delete_fail", lang), ephemeral=True)
                 return
             await interaction.response.send_message(
-                f"Infracción eliminada.\n**Razón:** {self.razon_texto}", ephemeral=True)
-            await self.parent_view._finalizar_accion(interaction, "Ignorar", self.razon_texto)
+                t("log.ignored", lang, reason=self.razon_texto), ephemeral=True)
+            await self.parent_view._finalizar_accion(
+                interaction, "log.action.ignore", self.razon_texto)
 
     async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
-        await interaction.response.send_message(f"Error: {error}", ephemeral=True)
+        lang = await _lang(interaction, self.lang)
+        await interaction.response.send_message(
+            t("log.error", lang, error=error), ephemeral=True)
 
 class LogActionView(discord.ui.View):
     def __init__(self, guild_id: int, user_id: int, elemento_id: Optional[str] = None,
-                 elementos_id: Optional[list[str]] = None) -> None:
+                 elementos_id: Optional[list[str]] = None, lang: str = "es") -> None:
         super().__init__(timeout=None)
         self.guild_id = guild_id
         self.user_id = user_id
@@ -85,6 +106,10 @@ class LogActionView(discord.ui.View):
         self.message: Optional[discord.Message] = None
         self.guild: Optional[discord.Guild] = None
         self._target_user: Optional[discord.Member] = None
+        self.lang = lang
+        self.banear_btn.label = t("log.btn.ban", lang)
+        self.kick_btn.label = t("log.btn.kick", lang)
+        self.ignorar_btn.label = t("log.btn.ignore", lang)
         if not self.elementos_id:
             self.remove_item(self.ignorar_btn)
 
@@ -92,20 +117,21 @@ class LogActionView(discord.ui.View):
         for child in self.children:
             child.disabled = True
         if self.message:
+            lang = await _lang(interaction, self.lang)
             try:
                 embed = self.message.embeds[0].copy()
                 embed.add_field(
-                    name=f"{EMOJI_FINGERPRINT} Moderador",
+                    name=f"{EMOJI_FINGERPRINT} {t('log.field.moderator', lang)}",
                     value=f"{interaction.user.mention}",
                     inline=True
                 )
                 embed.add_field(
-                    name=f"{EMOJI_SHIELD} Acción",
-                    value=accion,
+                    name=f"{EMOJI_SHIELD} {t('log.field.action', lang)}",
+                    value=t(accion, lang),
                     inline=True
                 )
                 embed.add_field(
-                    name=f"{EMOJI_LINK} Razón",
+                    name=f"{EMOJI_LINK} {t('log.field.reason', lang)}",
                     value=razon,
                     inline=False
                 )
@@ -115,59 +141,68 @@ class LogActionView(discord.ui.View):
 
     @discord.ui.button(label="Banear usuario", style=discord.ButtonStyle.danger, emoji=EMOJI_BAN)
     async def banear_btn(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        lang = await _lang(interaction, self.lang)
         if not interaction.user.guild_permissions.ban_members:
-            await interaction.response.send_message("No tienes permisos para banear.", ephemeral=True)
+            await interaction.response.send_message(
+                t("log.no_perm_ban_user", lang), ephemeral=True)
             return
         guild = interaction.guild
         user = guild.get_member(self.user_id) if guild else None
         if user is None:
-            await interaction.response.send_message("El usuario ya no está en el servidor.", ephemeral=True)
+            await interaction.response.send_message(t("log.user_gone", lang), ephemeral=True)
             return
         self.guild = guild
         self._target_user = user
-        modal = RazonModal("ban", self, interaction)
+        modal = RazonModal("ban", self, interaction, lang=lang)
         await interaction.response.send_modal(modal)
 
     @discord.ui.button(label="Expulsar usuario", style=discord.ButtonStyle.danger, emoji=EMOJI_KICK)
     async def kick_btn(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        lang = await _lang(interaction, self.lang)
         if not interaction.user.guild_permissions.kick_members:
-            await interaction.response.send_message("No tienes permisos para expulsar.", ephemeral=True)
+            await interaction.response.send_message(
+                t("log.no_perm_kick_user", lang), ephemeral=True)
             return
         guild = interaction.guild
         user = guild.get_member(self.user_id) if guild else None
         if user is None:
-            await interaction.response.send_message("El usuario ya no está en el servidor.", ephemeral=True)
+            await interaction.response.send_message(t("log.user_gone", lang), ephemeral=True)
             return
         self.guild = guild
         self._target_user = user
-        modal = RazonModal("kick", self, interaction)
+        modal = RazonModal("kick", self, interaction, lang=lang)
         await interaction.response.send_modal(modal)
 
     @discord.ui.button(label="Ignorar (quitar infracción)", style=discord.ButtonStyle.secondary, emoji=EMOJI_CLEAN)
     async def ignorar_btn(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        lang = await _lang(interaction, self.lang)
         if not interaction.user.guild_permissions.administrator:
-            await interaction.response.send_message("Solo administradores pueden ignorar infracciones.", ephemeral=True)
+            await interaction.response.send_message(
+                t("log.need_admin_ignore", lang), ephemeral=True)
             return
         if not self.elementos_id:
-            await interaction.response.send_message("No se pudo identificar la infracción.", ephemeral=True)
+            await interaction.response.send_message(t("log.no_infraction", lang), ephemeral=True)
             return
         from core.guild_config import tiene_infraccion
         if not any(await tiene_infraccion(self.guild_id, self.user_id, eid)
                    for eid in self.elementos_id):
-            await interaction.response.send_message("Esa infracción ya no existe.", ephemeral=True)
+            await interaction.response.send_message(t("log.infraction_gone", lang), ephemeral=True)
             return
-        modal = RazonModal("ignore", self, interaction)
+        modal = RazonModal("ignore", self, interaction, lang=lang)
         await interaction.response.send_modal(modal)
 
 class ConfirmBanView(discord.ui.View):
-    def __init__(self, guild: discord.Guild, user: discord.User, parent_view: LogActionView, parent_interaction: discord.Interaction, razon: str = "Sin razón") -> None:
+    def __init__(self, guild: discord.Guild, user: discord.User, parent_view: LogActionView, parent_interaction: discord.Interaction, razon: Optional[str] = None, lang: str = "es") -> None:
         super().__init__(timeout=30)
         self.message: Optional[discord.Message] = None
         self.guild = guild
         self.user = user
         self.parent_view = parent_view
         self.parent_interaction = parent_interaction
-        self.razon = razon
+        self.lang = lang
+        self.razon = razon or t("log.reason_none", lang)
+        self.confirm_btn.label = t("log.btn.confirm_ban", lang)
+        self.cancel_btn.label = t("log.btn.cancel", lang)
 
     async def on_timeout(self) -> None:
         for child in self.children:
@@ -175,27 +210,33 @@ class ConfirmBanView(discord.ui.View):
         if self.message:
             try:
                 await self.message.edit(
-                    content=f"{EMOJI_COOLDOWN} Tiempo de confirmación agotado.", view=self
+                    content=f"{EMOJI_COOLDOWN} {t('log.confirm_timeout', self.lang)}", view=self
                 )
             except discord.NotFound:
                 pass
 
     @discord.ui.button(label="Confirmar Ban", style=discord.ButtonStyle.danger)
     async def confirm_btn(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        lang = await _lang(interaction, self.lang)
         razon_completa = f"Threat Bot: {self.razon}"
         try:
             await self.guild.ban(self.user, reason=razon_completa)
-            await interaction.response.edit_message(content=f"{self.user.mention} ha sido baneado.\n**Razón:** {self.razon}", view=None)
+            await interaction.response.edit_message(
+                content=t("log.banned", lang, user=self.user.mention, reason=self.razon),
+                view=None)
         except discord.Forbidden:
-            await interaction.response.edit_message(content="No tengo permisos para banear a ese usuario.", view=None)
+            await interaction.response.edit_message(
+                content=t("log.no_perm_ban", lang), view=None)
         except Exception as e:
-            await interaction.response.edit_message(content=f"Error inesperado: {e}", view=None)
+            await interaction.response.edit_message(
+                content=t("log.unexpected_error", lang, error=e), view=None)
         else:
-            await self.parent_view._finalizar_accion(interaction, "Ban", self.razon)
+            await self.parent_view._finalizar_accion(interaction, "log.action.ban", self.razon)
 
     @discord.ui.button(label="Cancelar", style=discord.ButtonStyle.secondary)
     async def cancel_btn(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
-        await interaction.response.edit_message(content="Ban cancelado.", view=None)
+        lang = await _lang(interaction, self.lang)
+        await interaction.response.edit_message(content=t("log.ban_cancelled", lang), view=None)
 
 class WhitelistPaginatorView(discord.ui.View):
     def __init__(self, guild_name: str, domains: list[str], shield_emoji: str, per_page: int = 20) -> None:

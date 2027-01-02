@@ -28,7 +28,7 @@ Possible verdicts: `safe`, `suspicious`, `restricted`, `nsfw`, `malicious`, `phi
 ## Commands
 
 - **Anyone:** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
-- **Administration:** `/setup`, `/settings`
+- **Administration:** `/status`, `/settings`
 - **Moderation:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
 - **Bot owner only:** `/eval`, `/reboot`
 

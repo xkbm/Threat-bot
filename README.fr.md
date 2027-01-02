@@ -28,7 +28,7 @@ Verdicts possibles : `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`,
 ## Commandes
 
 - **Tout le monde :** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
-- **Administration :** `/setup`, `/settings`
+- **Administration :** `/status`, `/settings`
 - **Modération :** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
 - **Propriétaire du bot uniquement :** `/eval`, `/reboot`
 

@@ -22,7 +22,7 @@ class ReputacionCog(commands.Cog):
                 f"{self.bot.EMOJI_INCORRECTO} {t('common.server_only', lang)}", ephemeral=True)
             return
 
-        if not interaction.permissions.moderator:
+        if not interaction.permissions.manage_messages:
             await interaction.response.send_message(t("usercheck.need_mod", lang), ephemeral=True)
             return
 

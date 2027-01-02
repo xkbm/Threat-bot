@@ -285,37 +285,37 @@ async def _embed_panel(lang: str):
 
 ETIQUETAS: dict[str, list[str]] = {
     "es": [
-        "Ayuda (/help)", "Estado (/setup)", "Estadísticas (/stats)",
+        "Ayuda (/help)", "Estado (/status)", "Estadísticas (/stats)",
         "Reporte (/report)", "Aviso de suplantación de marca",
         "Análisis de mensaje con señales extra", "Moderación (/warn)",
         "Panel (/settings · General)",
     ],
     "en": [
-        "Help (/help)", "Status (/setup)", "Statistics (/stats)",
+        "Help (/help)", "Status (/status)", "Statistics (/stats)",
         "Report (/report)", "Brand impersonation notice",
         "Message analysis with extra signals", "Moderation (/warn)",
         "Panel (/settings · General)",
     ],
     "pt": [
-        "Ajuda (/help)", "Estado (/setup)", "Estatísticas (/stats)",
+        "Ajuda (/help)", "Estado (/status)", "Estatísticas (/stats)",
         "Relatório (/report)", "Aviso de falsificação de marca",
         "Análise de mensagem com sinais extra", "Moderação (/warn)",
         "Painel (/settings · Geral)",
     ],
     "fr": [
-        "Aide (/help)", "État (/setup)", "Statistiques (/stats)",
+        "Aide (/help)", "État (/status)", "Statistiques (/stats)",
         "Rapport (/report)", "Alerte d'usurpation de marque",
         "Analyse de message avec signaux supplémentaires", "Modération (/warn)",
         "Panneau (/settings · Général)",
     ],
     "de": [
-        "Hilfe (/help)", "Status (/setup)", "Statistiken (/stats)",
+        "Hilfe (/help)", "Status (/status)", "Statistiken (/stats)",
         "Bericht (/report)", "Hinweis auf Marken-Imitation",
         "Nachrichtenanalyse mit zusätzlichen Signalen", "Moderation (/warn)",
         "Panel (/settings · Allgemein)",
     ],
     "it": [
-        "Guida (/help)", "Stato (/setup)", "Statistiche (/stats)",
+        "Guida (/help)", "Stato (/status)", "Statistiche (/stats)",
         "Report (/report)", "Avviso di impersonificazione di marca",
         "Analisi del messaggio con segnali extra", "Moderazione (/warn)",
         "Pannello (/settings · Generale)",

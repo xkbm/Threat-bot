@@ -143,13 +143,19 @@ class EstadisticasCog(commands.Cog):
                 except Exception:
                     guild_stats = None
             if guild_stats and guild_stats.get("total_analisis", 0) > 0:
+                gt = guild_stats.get("total_analisis", 0)
+                hallazgos = sum(guild_stats.get(k, 0) for k in (
+                    "sospechosos", "maliciosos", "nsfw", "restringidos", "phishing"))
+                pct_g = (hallazgos / gt * 100) if gt else 0.0
                 embed.add_field(
                     name=f"{self.bot.EMOJI_SHIELD} {t('stats.server_title', lang)}",
-                    value=t("stats.server_intro", lang),
+                    value=t(
+                        "report.summary_value", lang,
+                        total=gt, threats=hallazgos,
+                        pct=formatear_porcentaje(pct_g, lang, 1),
+                    ),
                     inline=False,
                 )
-                for clave, valor in self._filas_de_stats(guild_stats):
-                    embed.add_field(name=t(clave, lang), value=f"**{valor}**", inline=True)
 
             emb.pie(embed, t("stats.footer", lang, total=total))
             await interaction.followup.send(embed=embed)

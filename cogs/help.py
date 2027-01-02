@@ -13,7 +13,7 @@ log = logging.getLogger("help")
 # que los tests puedan comprobar que /help no anuncia comandos inexistentes y
 # que no se olvida de ninguno.
 _COMANDOS = (
-    "/scan /setup /settings /warn /warnings /unwarn /timeout /kick /ban "
+    "/scan /status /settings /warn /warnings /unwarn /timeout /kick /ban "
     "/history /usercheck /report /stats /about /uptime /ping /help"
 )
 
@@ -25,7 +25,7 @@ class HelpCog(commands.Cog):
     @app_commands.command(name="help", description="Todos los comandos de Threat")
     async def help_command(self, interaction: discord.Interaction) -> None:
         log.debug(f"HELP → usuario={interaction.user.id} guild={interaction.guild.id if interaction.guild else None}")
-        await interaction.response.defer()
+        await interaction.response.defer(ephemeral=True)
         lang = await idioma_de_interaccion(interaction)
 
         embed = emb.aviso(
@@ -66,12 +66,6 @@ class HelpCog(commands.Cog):
                 cool=self.bot.EMOJI_COOLDOWN,
                 load=self.bot.EMOJI_LOADING,
             ),
-            inline=False,
-        )
-
-        embed.add_field(
-            name=f"{self.bot.EMOJI_GUARDIAN} {t('help.actions_name', lang)}",
-            value=t("help.actions_value", lang),
             inline=False,
         )
 

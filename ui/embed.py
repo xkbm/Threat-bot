@@ -10,6 +10,7 @@ from core.config import (
     SEVERIDAD_COLOR,
     EMOJI_SHIELD, EMOJI_FILE, EMOJI_FINGERPRINT, EMOJI_GUARDIAN, EMOJI_LINK, EMOJI_NSFW,
 )
+from core.i18n import t
 
 MARCA = "Threat"
 
@@ -195,22 +196,26 @@ def enlace_mensaje(guild_id: Optional[int], channel_id: Optional[int],
             f"[Mensaje](https://discord.com/channels/{guild_id}/{channel_id}/{message_id})")
 
 def nsfw(tipo: str, valor: str, detalles: str, usuario: discord.abc.User,
-         mensaje: str = "") -> discord.Embed:
+         mensaje: str = "", lang: str = "es") -> discord.Embed:
     """Log de contenido NSFW o restringido."""
-    embed = _nuevo(TITULOS["nsfw"], COLOR_NSFW, f"**{tipo}** con contenido NSFW")
-    embed.add_field(name=f"{EMOJI_NSFW} Elemento", value=f"```{valor}```", inline=False)
-    embed.add_field(name=f"{EMOJI_GUARDIAN} Usuario", value=usuario.mention, inline=True)
+    embed = _nuevo(t("log.nsfw_title", lang), COLOR_NSFW,
+                   t("log.nsfw_desc", lang, tipo=tipo))
+    embed.add_field(name=f"{EMOJI_NSFW} {t('log.field.element', lang)}",
+                    value=f"```{valor}```", inline=False)
+    embed.add_field(name=f"{EMOJI_GUARDIAN} {t('log.field.user', lang)}",
+                    value=usuario.mention, inline=True)
     if detalles:
-        embed.add_field(name=f"{EMOJI_SHIELD} Detectado por", value=detalles, inline=True)
-    embed.add_field(name="ID", value=f"`{usuario.id}`", inline=True)
+        embed.add_field(name=f"{EMOJI_SHIELD} {t('log.field.detected_by', lang)}",
+                        value=detalles, inline=True)
+    embed.add_field(name=t("log.field.id", lang), value=f"`{usuario.id}`", inline=True)
     if mensaje:
-        embed.add_field(name="Origen", value=mensaje, inline=False)
-    return pie(embed, f"NSFW · {tipo}")
+        embed.add_field(name=t("log.field.origin", lang), value=mensaje, inline=False)
+    return pie(embed, t("log.footer_nsfw", lang, tipo=tipo))
 
 _HEADLINE = {
-    "malicioso": "resultó **malicioso**",
-    "restringido": "es contenido **restringido**",
-    "sospechoso": "resultó **sospechoso**",
+    "malicioso": "log.headline.malicioso",
+    "restringido": "log.headline.restringido",
+    "sospechoso": "log.headline.sospechoso",
 }
 _COLOR_POR_VEREDICTO = {
     "malicioso": COLOR_MALICIOSO,
@@ -220,20 +225,24 @@ _COLOR_POR_VEREDICTO = {
 
 def amenaza(tipo: str, valor: str, detalles: str, usuario: discord.abc.User,
             vt_link: Optional[str] = None, veredicto: str = "malicioso",
-            mensaje: str = "") -> discord.Embed:
+            mensaje: str = "", lang: str = "es") -> discord.Embed:
     """Log de amenaza enviado al canal del servidor."""
-    headline = _HEADLINE.get(veredicto, _HEADLINE["malicioso"])
+    clave_headline = _HEADLINE.get(veredicto, _HEADLINE["malicioso"])
+    headline = t(clave_headline, lang)
     color = _COLOR_POR_VEREDICTO.get(veredicto, COLOR_MALICIOSO)
-    embed = _nuevo(TITULOS["amenaza"], color, f"**{tipo.upper()}** {headline}")
-    embed.add_field(name=f"{EMOJI_FINGERPRINT} Valor", value=f"```{valor}```", inline=False)
-    embed.add_field(name=f"{EMOJI_GUARDIAN} Usuario", value=usuario.mention, inline=True)
-    embed.add_field(name=f"{EMOJI_SHIELD} Detalles", value=detalles, inline=True)
-    embed.add_field(name="ID", value=f"`{usuario.id}`", inline=True)
+    embed = _nuevo(t("log.threat_title", lang), color, f"**{tipo.upper()}** {headline}")
+    embed.add_field(name=f"{EMOJI_FINGERPRINT} {t('log.field.value', lang)}",
+                    value=f"```{valor}```", inline=False)
+    embed.add_field(name=f"{EMOJI_GUARDIAN} {t('log.field.user', lang)}",
+                    value=usuario.mention, inline=True)
+    embed.add_field(name=f"{EMOJI_SHIELD} {t('log.field.details', lang)}",
+                    value=detalles, inline=True)
+    embed.add_field(name=t("log.field.id", lang), value=f"`{usuario.id}`", inline=True)
     if vt_link:
         embed.add_field(name=f"{EMOJI_LINK} VirusTotal", value=enlace_informe(vt_link, con_emoji=False), inline=False)
     if mensaje:
-        embed.add_field(name="Origen", value=mensaje, inline=False)
-    return pie(embed, f"Amenaza · {tipo}")
+        embed.add_field(name=t("log.field.origin", lang), value=mensaje, inline=False)
+    return pie(embed, t("log.footer_threat", lang, tipo=tipo))
 
 def topgg(mensaje: str) -> discord.Embed:
     return aviso("Eres parte de la comunidad", mensaje, color=COLOR_TOPGG)
@@ -254,14 +263,15 @@ __all__ = [
 
 def amenaza_agrupada(detecciones: list[tuple[str, str, str, Optional[str]]],
                      usuario: discord.abc.User,
-                     mensaje: str = "") -> discord.Embed:
+                     mensaje: str = "", lang: str = "es") -> discord.Embed:
     """Un solo log con TODAS las detecciones de un mismo mensaje."""
     total = len(detecciones)
-    plural = "detección" if total == 1 else "detecciones"
+    titulo_base = t("log.threat_title", lang)
+    clave_titulo = "log.grouped.title_one" if total == 1 else "log.grouped.title_many"
+    clave_pie = "log.grouped.footer_one" if total == 1 else "log.grouped.footer_many"
     embed = discord.Embed(
-        title=f"{TITULOS['amenaza']} · {total} {plural}",
-        description=("Todo lo encontrado en **un mismo mensaje**." if total > 1
-                     else "Encontrado en un mismo mensaje."),
+        title=t(clave_titulo, lang, title=titulo_base, n=total),
+        description=t("log.grouped.desc_one" if total == 1 else "log.grouped.desc_many", lang),
         color=discord.Color(COLOR_MALICIOSO),
     )
 
@@ -274,17 +284,19 @@ def amenaza_agrupada(detecciones: list[tuple[str, str, str, Optional[str]]],
             detalles.append(f"**{etiqueta}** — {detalle}")
     if detalles:
         embed.add_field(
-            name=f"{EMOJI_SHIELD} Detalles", value="\n".join(detalles)[:1024], inline=False
+            name=f"{EMOJI_SHIELD} {t('log.field.details', lang)}",
+            value="\n".join(detalles)[:1024], inline=False
         )
     if total > MAX_CAMPOS:
         embed.add_field(
-            name=f"y {total - MAX_CAMPOS} más",
-            value="El mensaje traía más detecciones de las que caben aquí.",
+            name=t("log.grouped.more_title", lang, n=total - MAX_CAMPOS),
+            value=t("log.grouped.more_value", lang),
             inline=False,
         )
 
-    embed.add_field(name=f"{EMOJI_GUARDIAN} Usuario", value=usuario.mention, inline=True)
-    embed.add_field(name="ID", value=f"`{usuario.id}`", inline=True)
+    embed.add_field(name=f"{EMOJI_GUARDIAN} {t('log.field.user', lang)}",
+                    value=usuario.mention, inline=True)
+    embed.add_field(name=t("log.field.id", lang), value=f"`{usuario.id}`", inline=True)
     if mensaje:
-        embed.add_field(name="Origen", value=mensaje, inline=False)
-    return pie(embed, f"Amenaza · {total} {plural}")
+        embed.add_field(name=t("log.field.origin", lang), value=mensaje, inline=False)
+    return pie(embed, t(clave_pie, lang, n=total))

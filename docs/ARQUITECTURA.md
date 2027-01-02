@@ -52,7 +52,7 @@ funciones que `bot.py` inyecta en la instancia del bot.
 | `ui/views.py` | Botones de moderación en el canal de registro, confirmación de ban y paginador de dominios de confianza. |
 | `cogs/analisis.py` | Comando `/scan` (URL, IP, hash, archivo) y su cooldown. |
 | `cogs/historial.py` | `/history` y el menú contextual "Analizar con Threat". |
-| `cogs/configuracion.py` | `/settings` y `/setup`. |
+| `cogs/configuracion.py` | `/settings` y `/status`. |
 | `cogs/stats.py`, `cogs/about.py`, `cogs/help.py`, `cogs/rep.py` | `/stats`, `/about` + `/ping` + `/uptime`, `/help`, `/usercheck`. |
 | `cogs/eval.py`, `cogs/reboot.py` | Comandos exclusivos del owner (`OWNER_ID`). |
 | `tests/` | Suite de pytest; no usa frameworks de UI, simula Discord y las APIs. |

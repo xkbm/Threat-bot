@@ -28,7 +28,7 @@ Mögliche Verdikte: `sicher`, `verdächtig`, `eingeschränkt`, `nsfw`, `bösarti
 ## Befehle
 
 - **Jeder:** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
-- **Administration:** `/setup`, `/settings`
+- **Administration:** `/status`, `/settings`
 - **Moderation:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
 - **Nur Bot-Besitzer:** `/eval`, `/reboot`
 

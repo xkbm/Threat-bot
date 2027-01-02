@@ -10,54 +10,38 @@ TRADUCCIONES_DE: dict[str, str] = {
     "common.unknown_setting": "Unbekannte Einstellung: `{nombre}`.",
 
     # Hilfe
+    # Hilfe
     "help.title": "Threat-Hilfe",
     "help.intro": (
-        "Du musst nichts einrichten, um loszulegen: Threat prüft Nachrichten auf dem "
-        "Server schon von selbst. Tippe in Discord `/`, um einen beliebigen Befehl zu nutzen."
+        "Threat prüft die Nachrichten deines Servers schon von selbst. "
+        "Tippe `/`, um die Befehle zu sehen."
     ),
-    "help.scan_name": "Etwas manuell scannen",
+    "help.scan_name": "Manuell prüfen",
     "help.scan_value": (
-        "`/scan` — scannt eine URL, Datei, einen Hash oder eine IP, wann immer du willst.\n"
-        "Du kannst auch mit Rechtsklick auf eine Nachricht → **Mit Threat scannen**."
+        "`/scan` — prüft eine URL, Datei, einen Hash oder eine IP.\n"
+        "Rechtsklick auf eine Nachricht → **Mit Threat scannen**."
     ),
-    "help.config_name": "Server einrichten",
+    "help.config_name": "Server konfigurieren",
     "help.config_value": (
-        "Erfordert Administratorberechtigungen.\n"
-        "`/setup` — sieh, was Threat gerade tut und ob alles bereit ist\n"
-        "`/settings` — Hinweise, geprüfte Inhalte, Sprache oder vertrauenswürdige Domains ändern"
+        "Nur Administratoren.\n"
+        "`/status` — aktueller Bot-Status\n"
+        "`/settings` — Hinweise, Inhalte, Sprache und vertrauenswürdige Domains"
     ),
     "help.mod_name": "Moderation",
     "help.mod_value": (
-        "Erfordert die Berechtigung „Nachrichten verwalten“.\n"
-        "`/warn` und `/warnings` — einen Nutzer verwarnen und seine Verwarnungen sehen\n"
-        "`/unwarn` — die letzte Verwarnung eines Nutzers entfernen\n"
-        "`/timeout`, `/kick` und `/ban` — Moderationsmaßnahmen mit Protokollierung\n"
-        "`/history` — letzte Scans in einem Kanal\n"
-        "`/usercheck` — Verstoßhistorie eines Nutzers"
+        "Erfordert Nachrichten verwalten.\n"
+        "`/warn` `/warnings` `/unwarn` `/timeout` `/kick` `/ban`\n"
+        "`/history` `/usercheck` `/report`"
     ),
     "help.emojis_name": "Bedeutung der Emojis",
     "help.emojis_value": (
         "{ok} Sicher · {guardian} Verdächtig · {flag} Eingeschränkt · {nsfw} NSFW\n"
-        "{warn} Bedrohung · {phish} Täuschung · {error} Nicht geprüft · "
-        "{cool} Limit · {load} Wird gescannt"
-    ),
-    "help.actions_name": "Reaktion auf die einzelnen Hinweise",
-    "help.actions_value": (
-        "Standardmäßig warnt Threat und setzt ein Emoji, aber **löscht nichts**.\n"
-        "**Eingeschränkt** (Alkohol oder Waffen) warnt nur; wird nie gelöscht.\n"
-        "Wenn du den strengen Modus in `/settings` aktivierst, werden nur Nachrichten "
-        "mit bestätigter **Bedrohung** oder bestätigtem **NSFW** gelöscht.\n"
-        "**Nicht geprüft** bedeutet, dass der Scan fehlgeschlagen ist oder das Kontingent "
-        "aufgebraucht war: wird nie als sicher angezeigt."
+        "{warn} Bedrohung · {phish} Identitätsdiebstahl · {error} Ungeprüft · {cool} Limit · {load} Wird geprüft"
     ),
     "help.info_name": "Informationen",
     "help.info_value": (
-        "`/about` — was Threat macht\n"
-        "`/stats` — Nutzungsstatistiken (global und Server)\n"
-        "`/report` — Bedrohungsübersicht der letzten Tage\n"
-        "`/uptime` — Online-Zeit\n"
-        "`/ping` — Latenz\n"
-        "`/help` — diese Hilfe"
+        "`/about` `/stats` `/uptime` `/ping` `/help`\n"
+        "Standardmäßig warnt Threat nur und löscht nichts; der Strengmodus wird in `/settings` aktiviert."
     ),
     "help.footer": "Hilfe",
 
@@ -184,27 +168,26 @@ TRADUCCIONES_DE: dict[str, str] = {
     "scan.cooldown_retry": "Warte **{seconds:.1f}s**, bevor du `/scan` erneut nutzt.",
     "scan.file_type": "Dateityp",
 
-    # /setup und /settings
-    "setup.title": "Threat · Bot-Status",
-    "setup.no_scan": (
+    # /status und /settings
+    # /status und /settings
+    "status.title": "Threat — Status",
+    "status.no_scan": (
         "Ich prüfe die Nachrichten dieses Servers nicht von selbst. "
         "Ich scanne nur, wenn jemand `/scan` nutzt."
     ),
-    "setup.scan_links": "Ich prüfe jede Nachricht auf diesem Server: {enlaces}, Anhänge und Bilder.",
-    "setup.scan_links_extra": "Links (auch solche, die eine bekannte Marke nachahmen)",
-    "setup.scan_links_plain": "Links",
-    "setup.delete_now": (
-        "**Jetzt lösche ich:** Wenn ich Malware oder bestätigten NSFW erkenne, wird die "
-        "Nachricht entfernt und kann nicht wiederhergestellt werden."
+    "status.scan_links": "Ich prüfe jede Nachricht auf diesem Server: {enlaces}, Anhänge und Bilder.",
+    "status.scan_links_extra": "Links (auch solche, die eine bekannte Marke nachahmen)",
+    "status.scan_links_plain": "Links",
+    "status.delete_now": (
+        "**Jetzt lösche ich:** bestätigte Malware und NSFW werden entfernt "
+        "und sind nicht wiederherstellbar."
     ),
-    "setup.no_delete": (
-        "**Jetzt lösche ich nichts.** Wenn ich etwas Gefährliches finde, warne ich mit "
-        "einer Nachricht und einer Reaktion; die Nachricht bleibt veröffentlicht. Um "
-        "bestätigte Malware und NSFW zu löschen, aktiviere den strengen Modus in `/settings`."
+    "status.no_delete": (
+        "**Im Moment lösche ich nichts:** ich warne mit einer Nachricht und einer "
+        "Reaktion; die Nachricht bleibt stehen. Um bestätigte Malware und NSFW zu "
+        "löschen, aktiviere den Strengmodus in `/settings`."
     ),
-    "setup.whitelist": "Links zu {n} Domains auf deiner Vertrauensliste prüfe ich nicht.",
-    "setup.ready": "Alles andere funktioniert von selbst: keine weitere Einrichtung nötig.",
-    "setup.footer": "Du kannst alle Einstellungen in /settings ändern",
+    "status.footer": "Du kannst alle Einstellungen in /settings ändern",
 
     # Einstellungsbereich
     "panel.select_section": "Einstellungsbereich…",
@@ -401,7 +384,7 @@ TRADUCCIONES_DE: dict[str, str] = {
         "`/settings` → Moderation den strengen Modus.\n"
         "• Wenn ich etwas nicht prüfen kann, sage ich es; ich halte es nie für sicher.\n\n"
         "**Nützliche Abkürzungen**\n"
-        "• `/setup` — sieh, was ich gerade auf deinem Server tue.\n"
+        "• `/status` — sieh, was ich gerade auf deinem Server tue.\n"
         "• `/settings` — Hinweise, Inhaltsgrenzen, Sprache oder vertrauenswürdige Domains ändern.\n"
         "• `/help` — alle Befehle anzeigen."
     ),
@@ -495,4 +478,70 @@ TRADUCCIONES_DE: dict[str, str] = {
     "phishing.reason.subdomain": "**{brand}** erscheint in der Subdomain, aber die echte Domain ist `{domain}`",
     "phishing.reason.suspicious_tld": "Endung .{tld} typisch für Phishing, mit einem Betrugswort im Link",
     "phishing.reason.clean": "die Domain imitiert keine bekannte Marke",
+
+    "content.nudity_raw": "Explizite Nacktheit",
+    "content.nudity_partial": "Teilweise Nacktheit",
+    "content.gore": "Gore",
+    "content.offensive": "Beleidigend",
+    "content.alcohol": "Alkohol",
+    "content.weapon": "Waffen",
+    "log.nsfw_title": "NSFW-Inhalt erkannt",
+    "log.threat_title": "Bedrohung erkannt",
+    "log.nsfw_desc": "**{tipo}** mit NSFW-Inhalt",
+    "log.field.element": "Element",
+    "log.field.value": "Wert",
+    "log.field.user": "Nutzer",
+    "log.field.id": "ID",
+    "log.field.detected_by": "Erkannt von",
+    "log.field.details": "Details",
+    "log.field.origin": "Herkunft",
+    "log.footer_nsfw": "NSFW · {tipo}",
+    "log.footer_threat": "Bedrohung · {tipo}",
+    "log.headline.malicioso": "war **bösartig**",
+    "log.headline.restringido": "ist **eingeschränkter** Inhalt",
+    "log.headline.sospechoso": "war **verdächtig**",
+    "log.grouped.title_one": "{title} · {n} Erkennung",
+    "log.grouped.title_many": "{title} · {n} Erkennungen",
+    "log.grouped.desc_one": "In derselben Nachricht gefunden.",
+    "log.grouped.desc_many": "Alles, was in **derselben Nachricht** gefunden wurde.",
+    "log.grouped.more_title": "und {n} mehr",
+    "log.grouped.more_value": "Die Nachricht enthielt mehr Erkennungen, als hier Platz finden.",
+    "log.grouped.footer_one": "Bedrohung · {n} Erkennung",
+    "log.grouped.footer_many": "Bedrohung · {n} Erkennungen",
+    "log.kind.image_nsfw": "NSFW-Bild",
+    "log.kind.restricted": "Eingeschränkter Inhalt",
+    "log.kind.file_multi": "Datei (mehrere)",
+    "log.detected_multi": "Bei der Mehrfachanalyse erkannt",
+    "log.modal.title": "Grund der Aktion",
+    "log.modal.reason_label": "Grund (optional)",
+    "log.modal.reason_placeholder": "Beschreibe den Grund für diese Aktion...",
+    "log.reason_none": "Kein Grund",
+    "log.confirm_ban": "Bist du sicher, dass du {user} bannen willst?\n**Grund:** {reason}",
+    "log.kicked": "{user} wurde entfernt.\n**Grund:** {reason}",
+    "log.no_perm_kick": "Ich habe keine Berechtigung, diesen Nutzer zu entfernen.",
+    "log.no_perm_ban": "Ich habe keine Berechtigung, diesen Nutzer zu bannen.",
+    "log.action.ban": "Bann",
+    "log.action.kick": "Entfernung",
+    "log.action.ignore": "Ignorieren",
+    "log.field.moderator": "Moderator",
+    "log.field.action": "Aktion",
+    "log.field.reason": "Grund",
+    "log.ignored": "Verstoß entfernt.\n**Grund:** {reason}",
+    "log.no_infraction": "Der Verstoß konnte nicht identifiziert werden.",
+    "log.infraction_delete_fail": "Der Verstoß konnte nicht entfernt werden. Versuche es erneut.",
+    "log.unexpected_error": "Unerwarteter Fehler: {error}",
+    "log.error": "Fehler: {error}",
+    "log.btn.ban": "Nutzer bannen",
+    "log.btn.kick": "Nutzer entfernen",
+    "log.btn.ignore": "Ignorieren (Verstoß entfernen)",
+    "log.no_perm_ban_user": "Du hast keine Berechtigung zu bannen.",
+    "log.no_perm_kick_user": "Du hast keine Berechtigung zu entfernen.",
+    "log.need_admin_ignore": "Nur Administratoren können Verstöße ignorieren.",
+    "log.user_gone": "Der Nutzer ist nicht mehr auf dem Server.",
+    "log.infraction_gone": "Dieser Verstoß existiert nicht mehr.",
+    "log.confirm_timeout": "Bestätigungszeit abgelaufen.",
+    "log.banned": "{user} wurde gebannt.\n**Grund:** {reason}",
+    "log.ban_cancelled": "Bann abgebrochen.",
+    "log.btn.confirm_ban": "Bann bestätigen",
+    "log.btn.cancel": "Abbrechen",
 }

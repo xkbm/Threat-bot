@@ -55,7 +55,7 @@ const stack = [
 // Todos estos comandos existen en el bot. `tests/test_landing_comandos.py` lo comprueba
 // contra el árbol real: si alguno desaparece, el test falla.
 const commands = [
-  { name: '/setup', desc: 'Te dice qué está haciendo Threat en tu servidor y si ya está todo listo. Solo administradores.' },
+  { name: '/status', desc: 'Te dice qué está haciendo Threat en tu servidor y si ya está todo listo. Solo administradores.' },
   { name: '/settings', desc: 'Abre el panel para cambiar qué avisa, qué imágenes considera peligrosas, si borra mensajes y qué dominios de confianza deja pasar.' },
   { name: '/scan', desc: 'Analiza una URL, un archivo, un hash o una IP cuando quieras.' },
   { name: '/history', desc: 'Los últimos análisis de un canal. Solo moderadores.' },
@@ -71,7 +71,7 @@ const faqs = [
   },
   {
     q: '¿Tengo que configurar algo después de invitarlo?',
-    a: 'No. Nada más añadir Threat al servidor ya empieza a revisar los mensajes y a avisar en el canal. No hace falta crear canales ni tocar ajustes. Si quieres cambiar algo, ejecuta /setup para ver el estado y /settings para abrir el panel de configuración.',
+    a: 'No. Nada más añadir Threat al servidor ya empieza a revisar los mensajes y a avisar en el canal. No hace falta crear canales ni tocar ajustes. Si quieres cambiar algo, ejecuta /status para ver el estado y /settings para abrir el panel de configuración.',
   },
   {
     q: '¿Threat borra los mensajes automáticamente?',
@@ -151,7 +151,7 @@ const appJsonLd = JSON.stringify({
           </a>
         </div>
         <p class="mt-5 text-[14px] font-medium text-night-400">
-          Gratis y sin planes de pago. No hace falta configurar nada; si quieres cambiar algo, usa <code class="code code-night">/setup</code> y <code class="code code-night">/settings</code>.
+          Gratis y sin planes de pago. No hace falta configurar nada; si quieres cambiar algo, usa <code class="code code-night">/status</code> y <code class="code code-night">/settings</code>.
         </p>
       </div>
 
@@ -472,7 +472,7 @@ const appJsonLd = JSON.stringify({
           Añade Threat a tu servidor
         </h2>
         <p class="mt-6 max-w-[560px] text-[18px] leading-[1.55] text-night-300 sm:text-[20px]">
-          Invítalo y ya está: empieza a revisar los mensajes al momento y te avisa en el canal si detecta algo. No hay que configurar nada; con <code class="code code-night">/setup</code> ves su estado.
+          Invítalo y ya está: empieza a revisar los mensajes al momento y te avisa en el canal si detecta algo. No hay que configurar nada; con <code class="code code-night">/status</code> ves su estado.
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
           <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" class="btn btn-night btn-lg">

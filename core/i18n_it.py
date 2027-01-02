@@ -8,53 +8,38 @@ TRADUCCIONES_IT: dict[str, str] = {
     "common.website": "Sito web",
     "common.unknown_setting": "Impostazione sconosciuta: `{nombre}`.",
 
+    # Guida
     "help.title": "Guida di Threat",
     "help.intro": (
-        "Non devi configurare nulla per iniziare: Threat controlla già i messaggi "
-        "del server da solo. Digita `/` su Discord per usare qualsiasi comando."
+        "Threat controlla già i messaggi del server da solo. "
+        "Digita `/` per vedere i comandi."
     ),
-    "help.scan_name": "Analizzare qualcosa manualmente",
+    "help.scan_name": "Analizzare manualmente",
     "help.scan_value": (
-        "`/scan` — analizza un URL, un file, un hash o un IP quando vuoi.\n"
-        "Puoi anche fare clic destro su un messaggio → **Analizza con Threat**."
+        "`/scan` — analizza un URL, un file, un hash o un IP.\n"
+        "Clic destro su un messaggio → **Analizza con Threat**."
     ),
     "help.config_name": "Configurare il server",
     "help.config_value": (
-        "Richiede i permessi di amministratore.\n"
-        "`/setup` — vedi cosa sta facendo Threat in questo momento e se è tutto pronto\n"
-        "`/settings` — cambia gli avvisi, i contenuti controllati, la lingua o i domini fidati"
+        "Solo amministratori.\n"
+        "`/status` — stato attuale del bot\n"
+        "`/settings` — avvisi, contenuti, lingua e domini fidati"
     ),
     "help.mod_name": "Moderazione",
     "help.mod_value": (
-        "Richiede il permesso di gestire i messaggi.\n"
-        "`/warn` e `/warnings` — avvisa un utente e vedi i suoi avvisi\n"
-        "`/unwarn` — rimuovi l'ultimo avviso a un utente\n"
-        "`/timeout`, `/kick` e `/ban` — sanzioni di moderazione con registro\n"
-        "`/history` — ultime analisi di un canale\n"
-        "`/usercheck` — storico delle infrazioni di un utente"
+        "Richiede Gestisci messaggi.\n"
+        "`/warn` `/warnings` `/unwarn` `/timeout` `/kick` `/ban`\n"
+        "`/history` `/usercheck` `/report`"
     ),
     "help.emojis_name": "Cosa significa ogni emoji",
     "help.emojis_value": (
-        "{ok} Sicuro · {guardian} Sospetto · {flag} Limitato · {nsfw} NSFW\n"
-        "{warn} Minaccia · {phish} Impersonificazione · {error} Non verificato · "
-        "{cool} Limite · {load} Analisi in corso"
-    ),
-    "help.actions_name": "Come agire per ogni avviso",
-    "help.actions_value": (
-        "Per impostazione predefinita Threat avvisa e mette un'emoji, ma **non cancella nulla**.\n"
-        "**Limitato** (alcol o armi) avvisa solo; non viene mai cancellato.\n"
-        "Se attivi la modalità rigorosa in `/settings`, vengono cancellati solo i messaggi "
-        "con **Minaccia** o **NSFW** confermati.\n"
-        "**Non verificato** significa che l'analisi è fallita o mancava la quota: non viene mai mostrato come sicuro."
+        "{ok} Sicuro · {guardian} Sospetto · {flag} Ristretto · {nsfw} NSFW\n"
+        "{warn} Minaccia · {phish} Impersonificazione · {error} Non verificato · {cool} Limite · {load} In analisi"
     ),
     "help.info_name": "Informazioni",
     "help.info_value": (
-        "`/about` — cosa fa Threat\n"
-        "`/stats` — statistiche di utilizzo (globali e del server)\n"
-        "`/report` — riepilogo delle minacce degli ultimi giorni\n"
-        "`/uptime` — tempo di attività\n"
-        "`/ping` — latenza\n"
-        "`/help` — questa guida"
+        "`/about` `/stats` `/uptime` `/ping` `/help`\n"
+        "Per impostazione predefinita avvisa e non cancella nulla; la modalità rigorosa si attiva in `/settings`."
     ),
     "help.footer": "Guida",
 
@@ -175,26 +160,25 @@ TRADUCCIONES_IT: dict[str, str] = {
     "scan.cooldown_retry": "Attendi **{seconds:.1f}s** prima di usare di nuovo `/scan`.",
     "scan.file_type": "Tipo di file",
 
-    "setup.title": "Threat · stato del bot",
-    "setup.no_scan": (
-        "Non sto controllando i messaggi di questo server da solo. "
+    # /status e /settings
+    "status.title": "Threat — stato",
+    "status.no_scan": (
+        "Non controllo i messaggi di questo server da solo. "
         "Analizzo solo quando qualcuno usa `/scan`."
     ),
-    "setup.scan_links": "Sto controllando ogni messaggio di questo server: {enlaces}, allegati e immagini.",
-    "setup.scan_links_extra": "link (anche quelli che imitano un marchio noto)",
-    "setup.scan_links_plain": "link",
-    "setup.delete_now": (
-        "**Ora sì che cancello:** se rilevo malware o NSFW confermati, il messaggio "
-        "viene eliminato e non può essere recuperato."
+    "status.scan_links": "Controllo ogni messaggio di questo server: {enlaces}, allegati e immagini.",
+    "status.scan_links_extra": "link (anche quelli che imitano un marchio noto)",
+    "status.scan_links_plain": "link",
+    "status.delete_now": (
+        "**Ora cancello:** malware e NSFW confermati vengono eliminati "
+        "e non sono recuperabili."
     ),
-    "setup.no_delete": (
-        "**Ora non cancello nulla.** Se trovo qualcosa di pericoloso, avviso con un "
-        "messaggio e una reazione; il messaggio resta pubblicato. Per cancellare "
-        "malware e NSFW confermati, attiva la modalità rigorosa in `/settings`."
+    "status.no_delete": (
+        "**Ora non cancello nulla:** avviso con un messaggio e una reazione; "
+        "il messaggio resta pubblicato. Per cancellare malware e NSFW confermati, "
+        "attiva la modalità rigorosa in `/settings`."
     ),
-    "setup.whitelist": "Non analizzo i link verso {n} domini della tua lista di domini fidati.",
-    "setup.ready": "Il resto funziona già da solo: non serve configurare altro.",
-    "setup.footer": "Puoi cambiare qualsiasi impostazione in /settings",
+    "status.footer": "Puoi cambiare qualsiasi impostazione in /settings",
 
     "panel.select_section": "Sezione delle impostazioni…",
     "panel.reset_done": "Sezione {section} ripristinata ai valori predefiniti.",
@@ -386,7 +370,7 @@ TRADUCCIONES_IT: dict[str, str] = {
         "`/settings` → Moderazione.\n"
         "• Se non riesco a controllare qualcosa, lo dico; non lo considero mai sicuro.\n\n"
         "**Scorciatoie utili**\n"
-        "• `/setup` — vedi cosa sto facendo adesso nel tuo server.\n"
+        "• `/status` — vedi cosa sto facendo adesso nel tuo server.\n"
         "• `/settings` — cambia gli avvisi, i limiti di contenuto, la lingua o i domini fidati.\n"
         "• `/help` — vedi tutti i comandi."
     ),
@@ -479,4 +463,70 @@ TRADUCCIONES_IT: dict[str, str] = {
     "phishing.reason.subdomain": "**{brand}** appare nel sottodominio ma il dominio reale è `{domain}`",
     "phishing.reason.suspicious_tld": "Estensione .{tld} tipica del phishing, con una parola di truffa nel link",
     "phishing.reason.clean": "il dominio non imita nessun marchio noto",
+
+    "content.nudity_raw": "Nudità esplicita",
+    "content.nudity_partial": "Nudità parziale",
+    "content.gore": "Gore",
+    "content.offensive": "Offensivo",
+    "content.alcohol": "Alcol",
+    "content.weapon": "Armi",
+    "log.nsfw_title": "Contenuto NSFW rilevato",
+    "log.threat_title": "Minaccia rilevata",
+    "log.nsfw_desc": "**{tipo}** con contenuto NSFW",
+    "log.field.element": "Elemento",
+    "log.field.value": "Valore",
+    "log.field.user": "Utente",
+    "log.field.id": "ID",
+    "log.field.detected_by": "Rilevato da",
+    "log.field.details": "Dettagli",
+    "log.field.origin": "Origine",
+    "log.footer_nsfw": "NSFW · {tipo}",
+    "log.footer_threat": "Minaccia · {tipo}",
+    "log.headline.malicioso": "è risultato **malicioso**",
+    "log.headline.restringido": "è contenuto **limitato**",
+    "log.headline.sospechoso": "è risultato **sospetto**",
+    "log.grouped.title_one": "{title} · {n} rilevamento",
+    "log.grouped.title_many": "{title} · {n} rilevamenti",
+    "log.grouped.desc_one": "Trovato in un singolo messaggio.",
+    "log.grouped.desc_many": "Tutto ciò che è stato trovato **in un singolo messaggio**.",
+    "log.grouped.more_title": "e altri {n}",
+    "log.grouped.more_value": "Il messaggio conteneva più rilevamenti di quanti ne stiano qui.",
+    "log.grouped.footer_one": "Minaccia · {n} rilevamento",
+    "log.grouped.footer_many": "Minaccia · {n} rilevamenti",
+    "log.kind.image_nsfw": "Immagine NSFW",
+    "log.kind.restricted": "Contenuto limitato",
+    "log.kind.file_multi": "File (multipli)",
+    "log.detected_multi": "Rilevato in analisi multipla",
+    "log.modal.title": "Motivo dell'azione",
+    "log.modal.reason_label": "Motivo (facoltativo)",
+    "log.modal.reason_placeholder": "Descrivi il motivo di questa azione...",
+    "log.reason_none": "Nessun motivo",
+    "log.confirm_ban": "Sei sicuro di voler bannare {user}?\n**Motivo:** {reason}",
+    "log.kicked": "{user} è stato espulso.\n**Motivo:** {reason}",
+    "log.no_perm_kick": "Non ho il permesso di espellere quell'utente.",
+    "log.no_perm_ban": "Non ho il permesso di bannare quell'utente.",
+    "log.action.ban": "Ban",
+    "log.action.kick": "Espulsione",
+    "log.action.ignore": "Ignora",
+    "log.field.moderator": "Moderatore",
+    "log.field.action": "Azione",
+    "log.field.reason": "Motivo",
+    "log.ignored": "Infrazione rimossa.\n**Motivo:** {reason}",
+    "log.no_infraction": "Impossibile identificare l'infrazione.",
+    "log.infraction_delete_fail": "Impossibile rimuovere l'infrazione. Riprova.",
+    "log.unexpected_error": "Errore imprevisto: {error}",
+    "log.error": "Errore: {error}",
+    "log.btn.ban": "Banna utente",
+    "log.btn.kick": "Espelli utente",
+    "log.btn.ignore": "Ignora (rimuovi infrazione)",
+    "log.no_perm_ban_user": "Non hai il permesso di bannare.",
+    "log.no_perm_kick_user": "Non hai il permesso di espellere.",
+    "log.need_admin_ignore": "Solo gli amministratori possono ignorare le infrazioni.",
+    "log.user_gone": "L'utente non è più nel server.",
+    "log.infraction_gone": "Quell'infrazione non esiste più.",
+    "log.confirm_timeout": "Tempo di conferma scaduto.",
+    "log.banned": "{user} è stato bannato.\n**Motivo:** {reason}",
+    "log.ban_cancelled": "Ban annullato.",
+    "log.btn.confirm_ban": "Conferma ban",
+    "log.btn.cancel": "Annulla",
 }

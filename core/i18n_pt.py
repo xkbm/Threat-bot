@@ -10,54 +10,38 @@ TRADUCCIONES_PT: dict[str, str] = {
     "common.unknown_setting": "Configuração desconhecida: `{nombre}`.",
 
     # Ajuda
+    # Ajuda
     "help.title": "Ajuda do Threat",
     "help.intro": (
-        "Não precisas de configurar nada para começar: o Threat já verifica as "
-        "mensagens do servidor por conta própria. Escreve `/` no Discord para usar "
-        "qualquer comando."
+        "O Threat já verifica as mensagens do servidor por conta própria. "
+        "Escreve `/` para ver os comandos."
     ),
-    "help.scan_name": "Analisar algo manualmente",
+    "help.scan_name": "Analisar manualmente",
     "help.scan_value": (
-        "`/scan` — analisa um URL, um ficheiro, um hash ou um IP quando quiseres.\n"
-        "Também podes clicar com o botão direito numa mensagem → **Analisar com o Threat**."
+        "`/scan` — analisa um URL, ficheiro, hash ou IP.\n"
+        "Clic direito numa mensagem → **Analisar com o Threat**."
     ),
     "help.config_name": "Configurar o servidor",
     "help.config_value": (
-        "Requer permissões de administrador.\n"
-        "`/setup` — ver o que o Threat está a fazer neste momento e se está tudo pronto\n"
-        "`/settings` — alterar os avisos, o conteúdo que verifica, o idioma ou os domínios de confiança"
+        "Só administradores.\n"
+        "`/status` — estado atual do bot\n"
+        "`/settings` — avisos, conteúdo, idioma e domínios de confiança"
     ),
     "help.mod_name": "Moderação",
     "help.mod_value": (
-        "Requer permissão para gerir mensagens.\n"
-        "`/warn` e `/warnings` — avisar um utilizador e ver os seus avisos\n"
-        "`/unwarn` — remover o último aviso de um utilizador\n"
-        "`/timeout`, `/kick` e `/ban` — sanções de moderação com registo\n"
-        "`/history` — últimas análises de um canal\n"
-        "`/usercheck` — histórico de infrações de um utilizador"
+        "Requer gerir mensagens.\n"
+        "`/warn` `/warnings` `/unwarn` `/timeout` `/kick` `/ban`\n"
+        "`/history` `/usercheck` `/report`"
     ),
     "help.emojis_name": "O que significa cada emoji",
     "help.emojis_value": (
         "{ok} Seguro · {guardian} Suspeito · {flag} Restrito · {nsfw} NSFW\n"
-        "{warn} Ameaça · {phish} Falsificação · {error} Sem verificação · "
-        "{cool} Limite · {load} A analisar"
-    ),
-    "help.actions_name": "Como agir perante cada aviso",
-    "help.actions_value": (
-        "Por defeito o Threat avisa e coloca um emoji, mas **não apaga nada**.\n"
-        "**Restrito** (álcool ou armas) apenas avisa; nunca é apagado.\n"
-        "Se ativares o modo estrito em `/settings`, só são apagadas as mensagens "
-        "com **Ameaça** ou **NSFW** confirmados.\n"
-        "**Sem verificação** significa que a análise falhou ou faltou quota: nunca é apresentado como seguro."
+        "{warn} Ameaça · {phish} Falsificação · {error} Sem verificação · {cool} Limite · {load} A analisar"
     ),
     "help.info_name": "Informação",
     "help.info_value": (
-        "`/about` — o que o Threat faz\n"
-        "`/stats` — estatísticas de utilização (globais e do servidor)\n"
-        "`/report` — resumo de ameaças dos últimos dias\n"
-        "`/uptime` — tempo em linha\n"
-        "`/ping` — latência\n"
-        "`/help` — esta ajuda"
+        "`/about` `/stats` `/uptime` `/ping` `/help`\n"
+        "Por defeito só avisa e não apaga nada; o modo estrito ativa-se em `/settings`."
     ),
     "help.footer": "Ajuda",
 
@@ -183,27 +167,26 @@ TRADUCCIONES_PT: dict[str, str] = {
     "scan.cooldown_retry": "Aguarda **{seconds:.1f}s** antes de usar `/scan` novamente.",
     "scan.file_type": "Tipo de ficheiro",
 
-    # /setup e /settings
-    "setup.title": "Threat · estado do bot",
-    "setup.no_scan": (
+    # /status e /settings
+    # /status e /settings
+    "status.title": "Threat — estado",
+    "status.no_scan": (
         "Não estou a verificar as mensagens deste servidor por conta própria. "
         "Só analiso quando alguém usa `/scan`."
     ),
-    "setup.scan_links": "Estou a verificar cada mensagem deste servidor: {enlaces}, anexos e imagens.",
-    "setup.scan_links_extra": "links (também os que imitam uma marca conhecida)",
-    "setup.scan_links_plain": "links",
-    "setup.delete_now": (
-        "**Agora apago mesmo:** se detetar malware ou NSFW confirmado, a mensagem "
-        "é eliminada e não pode ser recuperada."
+    "status.scan_links": "Verifico cada mensagem deste servidor: {enlaces}, anexos e imagens.",
+    "status.scan_links_extra": "links (também os que imitam uma marca conhecida)",
+    "status.scan_links_plain": "links",
+    "status.delete_now": (
+        "**Agora apago mesmo:** o malware e o NSFW confirmados são eliminados "
+        "e não podem ser recuperados."
     ),
-    "setup.no_delete": (
-        "**Agora não apago nada.** Se encontrar algo perigoso, aviso com uma "
-        "mensagem e uma reação; a mensagem continua publicada. Para apagar "
-        "malware e NSFW confirmados, ativa o modo estrito em `/settings`."
+    "status.no_delete": (
+        "**Agora não apago nada:** aviso com uma mensagem e uma reação; a mensagem "
+        "continua publicada. Para apagar malware e NSFW confirmados, ativa o modo "
+        "estrito em `/settings`."
     ),
-    "setup.whitelist": "Não analiso os links para {n} domínios da tua lista de confiança.",
-    "setup.ready": "O resto já funciona sozinho: não é preciso configurar mais nada.",
-    "setup.footer": "Podes alterar qualquer definição em /settings",
+    "status.footer": "Podes alterar qualquer definição em /settings",
 
     # Painel de configuração
     "panel.select_section": "Secção das definições…",
@@ -401,7 +384,7 @@ TRADUCCIONES_PT: dict[str, str] = {
         "`/settings` → Moderação.\n"
         "• Se não conseguir verificar algo, di-lo; nunca o dou como seguro.\n\n"
         "**Atalhos úteis**\n"
-        "• `/setup` — ver o que estou a fazer neste momento no teu servidor.\n"
+        "• `/status` — ver o que estou a fazer neste momento no teu servidor.\n"
         "• `/settings` — alterar que avisos recebes, os limites de conteúdo, o idioma ou os domínios de confiança.\n"
         "• `/help` — ver todos os comandos."
     ),
@@ -495,4 +478,70 @@ TRADUCCIONES_PT: dict[str, str] = {
     "phishing.reason.subdomain": "**{brand}** aparece no subdomínio mas o domínio real é `{domain}`",
     "phishing.reason.suspicious_tld": "Extensão .{tld} típica de phishing, com uma palavra de fraude no link",
     "phishing.reason.clean": "o domínio não imita nenhuma marca conhecida",
+
+    "content.nudity_raw": "Nudez explícita",
+    "content.nudity_partial": "Nudez parcial",
+    "content.gore": "Gore",
+    "content.offensive": "Ofensivo",
+    "content.alcohol": "Álcool",
+    "content.weapon": "Armas",
+    "log.nsfw_title": "Conteúdo NSFW detetado",
+    "log.threat_title": "Ameaça detetada",
+    "log.nsfw_desc": "**{tipo}** com conteúdo NSFW",
+    "log.field.element": "Elemento",
+    "log.field.value": "Valor",
+    "log.field.user": "Utilizador",
+    "log.field.id": "ID",
+    "log.field.detected_by": "Detetado por",
+    "log.field.details": "Detalhes",
+    "log.field.origin": "Origem",
+    "log.footer_nsfw": "NSFW · {tipo}",
+    "log.footer_threat": "Ameaça · {tipo}",
+    "log.headline.malicioso": "foi **malicioso**",
+    "log.headline.restringido": "é conteúdo **restrito**",
+    "log.headline.sospechoso": "foi **suspeito**",
+    "log.grouped.title_one": "{title} · {n} deteção",
+    "log.grouped.title_many": "{title} · {n} deteções",
+    "log.grouped.desc_one": "Encontrado numa mesma mensagem.",
+    "log.grouped.desc_many": "Tudo o que foi encontrado **numa mesma mensagem**.",
+    "log.grouped.more_title": "e {n} mais",
+    "log.grouped.more_value": "A mensagem tinha mais deteções do que cabem aqui.",
+    "log.grouped.footer_one": "Ameaça · {n} deteção",
+    "log.grouped.footer_many": "Ameaça · {n} deteções",
+    "log.kind.image_nsfw": "Imagem NSFW",
+    "log.kind.restricted": "Conteúdo restrito",
+    "log.kind.file_multi": "Ficheiro (vários)",
+    "log.detected_multi": "Detetado em análise múltipla",
+    "log.modal.title": "Razão da ação",
+    "log.modal.reason_label": "Razão (opcional)",
+    "log.modal.reason_placeholder": "Descreve a razão desta ação...",
+    "log.reason_none": "Sem razão",
+    "log.confirm_ban": "Tens a certeza de que queres banir {user}?\n**Razão:** {reason}",
+    "log.kicked": "{user} foi expulso.\n**Razão:** {reason}",
+    "log.no_perm_kick": "Não tenho permissões para expulsar esse utilizador.",
+    "log.no_perm_ban": "Não tenho permissões para banir esse utilizador.",
+    "log.action.ban": "Banimento",
+    "log.action.kick": "Expulsão",
+    "log.action.ignore": "Ignorar",
+    "log.field.moderator": "Moderador",
+    "log.field.action": "Ação",
+    "log.field.reason": "Razão",
+    "log.ignored": "Infração eliminada.\n**Razão:** {reason}",
+    "log.no_infraction": "Não foi possível identificar a infração.",
+    "log.infraction_delete_fail": "Não foi possível eliminar a infração. Tenta novamente.",
+    "log.unexpected_error": "Erro inesperado: {error}",
+    "log.error": "Erro: {error}",
+    "log.btn.ban": "Banir utilizador",
+    "log.btn.kick": "Expulsar utilizador",
+    "log.btn.ignore": "Ignorar (remover infração)",
+    "log.no_perm_ban_user": "Não tens permissões para banir.",
+    "log.no_perm_kick_user": "Não tens permissões para expulsar.",
+    "log.need_admin_ignore": "Só administradores podem ignorar infrações.",
+    "log.user_gone": "O utilizador já não está no servidor.",
+    "log.infraction_gone": "Essa infração já não existe.",
+    "log.confirm_timeout": "Tempo de confirmação esgotado.",
+    "log.banned": "{user} foi banido.\n**Razão:** {reason}",
+    "log.ban_cancelled": "Ban cancelado.",
+    "log.btn.confirm_ban": "Confirmar ban",
+    "log.btn.cancel": "Cancelar",
 }

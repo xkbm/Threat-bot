@@ -28,7 +28,7 @@ Veredictos posibles: `seguro`, `sospechoso`, `restringido`, `nsfw`, `malicioso`,
 ## Comandos
 
 - **Cualquiera:** `/scan`, `/help`, `/about`, `/stats`, `/uptime`, `/ping`
-- **Administración:** `/setup`, `/settings`
+- **Administración:** `/status`, `/settings`
 - **Moderación:** `/history`, `/usercheck`, `/report`, `/warn`, `/warnings`, `/unwarn`, `/timeout`, `/kick`, `/ban`
 - **Solo dueño del bot:** `/eval`, `/reboot`
 
